@@ -71,9 +71,11 @@ skills:
   # - declapract.self.apply: the self-check failures name it at the moment it is owed
   # - typescript.probe: a niche probe, owed only when a typescript major is weighed
   # - route.concerns.dispose: owed only on a route's peer-review loop, where `--help` names its flags
+  # - check.timestamps.probe: the timestamp brief names it for any edit to the hook's pattern
   ref:
     - skills/use.apikeys.*
     - skills/husky.lock.restamp.sh
+    - skills/check.timestamps.probe.sh
     - skills/git.attr.get.sh
     - skills/declapract.self.apply.sh
     - skills/typescript.probe.sh
