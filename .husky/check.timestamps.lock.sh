@@ -17,7 +17,7 @@
 set -eu
 
 # the blob id of the declared hook (stamped by the practice on apply)
-TIMESTAMPS_LOCK_EXPECTED='5dc1bd14e46785d5a2947d7b34c1188bd0c9e4a0'
+TIMESTAMPS_LOCK_EXPECTED='f79d3e4d8d0f60612e3fa0f721d2c702d166c55e'
 
 # the hook under lock; $0 is the hook dir whether sourced by pre-commit or run direct
 TIMESTAMPS_LOCK_HOOK="$(dirname -- "$0")/check.timestamps.sh"
