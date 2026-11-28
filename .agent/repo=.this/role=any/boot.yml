@@ -73,6 +73,8 @@ skills:
   # - route.concerns.dispose: owed only on a route's peer-review loop, where `--help` names its flags
   # - check.timestamps.probe: the timestamp brief names it for any edit to the hook's pattern
   # - declapract.walk: a by-hand adopter-path probe, owed only when a verification stone asks for one
+  # - usekeyrack.boot: a niche by-hand walk of the tests-node keyrack boot; the invariant
+  #   brief define.invariant.test-suites-demand-only-own-keys sits beside it
   ref:
     - skills/declapract.walk.sh
     - skills/use.apikeys.*
@@ -82,3 +84,4 @@ skills:
     - skills/declapract.self.apply.sh
     - skills/typescript.probe.sh
     - skills/route.concerns.dispose.sh
+    - skills/usekeyrack.boot.sh
