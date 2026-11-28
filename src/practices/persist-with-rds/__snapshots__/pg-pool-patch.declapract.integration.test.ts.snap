@@ -126,22 +126,53 @@ exports[`persist-with-rds pg-pool patch given: [case5] a pg-pool release where t
 exports[`persist-with-rds pg-pool patch given: [case6] a bare rds adopter: pg, pg-pool, the shipped cycle check, and one src file that imports pg when: [t0] its cycle check runs, with the shipped patch then: the verdict an adopter reads matches snapshot: test:lint:cycles — with the shipped patch 1`] = `
 [
   "> pg-pool-patch-demo@ test:lint:cycles <tempdir>",
-  "> EXCL=$(node -p "(require('yaml').parse(require('fs').readFileSync('.dpdmrc.yaml','utf8'))?.exclude ?? []).join('|')") && dpdm --no-warning --no-tree --transform --exit-code circular:1 --exclude "$EXCL" 'src/**/!(*.test).ts'",
-  "• Circular Dependencies",
-  "  ✅ Congratulations, no circular dependency was found in your project.",
-  "- Start analyzing dependencies...",
-  "✔ [37/37] Analyze done!",
+  "> <the test:lint:cycles command, pinned in lint-cycles-command>",
+  "🐢 righteous!",
+  "🔁 test:lint:cycles",
+  "   ├─ src: 0 cycles",
+  "   ├─ deps: 0 cycles",
+  "   └─ upstream: 0 cycles in ehmpathy packages",
 ]
 `;
 
 exports[`persist-with-rds pg-pool patch given: [case6] a bare rds adopter: pg, pg-pool, the shipped cycle check, and one src file that imports pg when: [t1] its cycle check runs, with no patch then: the verdict an adopter reads matches snapshot: test:lint:cycles — with no patch 1`] = `
 [
   "> pg-pool-patch-demo@ test:lint:cycles <tempdir>",
-  "> EXCL=$(node -p "(require('yaml').parse(require('fs').readFileSync('.dpdmrc.yaml','utf8'))?.exclude ?? []).join('|')") && dpdm --no-warning --no-tree --transform --exit-code circular:1 --exclude "$EXCL" 'src/**/!(*.test).ts'",
-  "• Circular Dependencies",
-  "  1) node_modules/.pnpm/pg@<floor>/node_modules/pg/lib/index.js -> node_modules/.pnpm/pg-pool@3.14.0_pg@<floor>/node_modules/pg-pool/index.js",
-  " ELIFECYCLE  Command failed with exit code 1.",
-  "- Start analyzing dependencies...",
-  "✔ [37/37] Analyze done!",
+  "> <the test:lint:cycles command, pinned in lint-cycles-command>",
+  "🐢 righteous!",
+  "🔁 test:lint:cycles",
+  "   ├─ src: 0 cycles",
+  "   ├─ deps: 1 cycle, not graded",
+  "   │  └─ pg-pool@3.14.0 · brianc/node-postgres · 1 cycle",
+  "   └─ upstream: 0 cycles in ehmpathy packages",
 ]
+`;
+
+exports[`persist-with-rds pg-pool patch given: [case6] a bare rds adopter: pg, pg-pool, the shipped cycle check, and one src file that imports pg when: [t2] its cycle check runs, with no patch and a cycle in src then: the verdict an adopter reads matches snapshot: test:lint:cycles — with no patch and a cycle in src 1`] = `
+[
+  "> pg-pool-patch-demo@ test:lint:cycles <tempdir>",
+  "> <the test:lint:cycles command, pinned in lint-cycles-command>",
+  "🐢 bummer dude...",
+  "🔁 test:lint:cycles",
+  "   ├─ src: 1 cycle, graded",
+  "   │  └─ src/a.ts → src/b.ts → src/a.ts",
+  "   ├─ deps: 1 cycle, not graded",
+  "   │  └─ pg-pool@3.14.0 · brianc/node-postgres · 1 cycle",
+  "   └─ upstream: 0 cycles in ehmpathy packages",
+  "✋ ConstraintError: 1 cycle in this repo's own source",
+  "   ├─ loop: src/a.ts → src/b.ts → src/a.ts",
+  "   ├─ why: a cycle in this repo's source tree, or in a package it links, is this repo's to cure; a cycle inside a dep is not",
+  "   └─ fix: break each loop, e.g. move the shared piece into a module both import",
+]
+`;
+
+exports[`persist-with-rds pg-pool patch given: [case6] a bare rds adopter: pg, pg-pool, the shipped cycle check, and one src file that imports pg when: [t3] dpdm fails, with a clean report left from a prior run then: the blocked output an adopter reads matches snapshot: test:lint:cycles — dpdm fails, grader never runs 1`] = `
+{
+  "lines": [
+    "> pg-pool-patch-demo@ test:lint:cycles <tempdir>",
+    "> <the test:lint:cycles command, pinned in lint-cycles-command>",
+    "Error: No entry files were matched.",
+  ],
+  "status": 1,
+}
 `;

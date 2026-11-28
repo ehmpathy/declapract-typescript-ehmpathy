@@ -1843,4 +1843,467 @@ describe('repo skills', () => {
       });
     });
   });
+
+  given('[case11] test-fns.temp.free, in a worktree with its own temp dir and a peer', () => {
+    /**
+     * .what = a git repo, plus a fake temp root with the repo's own dir and a peer's
+     * .why  = TEST_FNS_ROOT points the skill at the fake root, so a run never reaches the real /tmp
+     */
+    const genScene = async (input: { slug: string }) => {
+      const repo = genTempDir({ slug: `${input.slug}-repo`, git: true });
+      const tmpRoot = realpathSync(genTempDir({ slug: `${input.slug}-root` }));
+      const name = path.basename(realpathSync(repo));
+      await fs.mkdir(path.join(tmpRoot, name, '.temp'), { recursive: true });
+      await fs.writeFile(path.join(tmpRoot, name, '.temp', 'install.txt'), 'x'.repeat(4096));
+      await fs.mkdir(path.join(tmpRoot, 'peer-worktree'), { recursive: true });
+      await fs.writeFile(path.join(tmpRoot, 'peer-worktree', 'keep.txt'), 'peer');
+      return { repo, tmpRoot, own: path.join(tmpRoot, name), peer: path.join(tmpRoot, 'peer-worktree') };
+    };
+
+    /**
+     * .what = the output with the bytes that vary per host and run cut: paths, host, sizes, disk
+     */
+    const asFreeStable = (input: { text: string; repo: string; tmpRoot: string }): string =>
+      asMasked({
+        text: asMasked({ text: input.text, tempDir: input.repo }),
+        tempDir: input.tmpRoot,
+      })
+        // the repo's dir name carries the clock and run id of its birth
+        .split(path.basename(realpathSync(input.repo)))
+        .join('[repo]')
+        .replace(/host: .+/g, 'host: [host]')
+        .replace(/disk: .+/g, 'disk: [disk]')
+        .replace(/\b\d+(\.\d+)?[KMGT]\b/g, '[size]');
+
+    const run = (input: { repo: string; tmpRoot: string; args: string[] }) =>
+      runSkill({
+        skill: 'test-fns.temp.free',
+        args: input.args,
+        cwd: input.repo,
+        stdin: null,
+        env: { TEST_FNS_ROOT: input.tmpRoot },
+      });
+
+    when('[t0] it runs with no args (plan)', () => {
+      const scene = useBeforeAll(async () => {
+        const made = await genScene({ slug: 'skill-free-plan' });
+        return { ...made, result: run({ ...made, args: [] }) };
+      });
+
+      then('it measures, deletes naught, and exits 0', async () => {
+        expect(scene.result.status).toEqual(0);
+        expect(scene.result.stdout).toContain('🐚 test-fns.temp.free --mode plan');
+        expect(scene.result.stdout).not.toContain('size: absent');
+        expect(scene.result.stdout).toContain('run with --mode apply to free it');
+        await expect(fs.stat(scene.own)).resolves.toBeDefined();
+      });
+
+      then('a plan measures once, so its list carries no `before`', () => {
+        expect(scene.result.stdout).toContain(`├─ all of ${scene.tmpRoot} (read only)`);
+        expect(scene.result.stdout).not.toContain('before the free');
+      });
+
+      then('the output matches snapshot', () => {
+        expect(asFreeStable({ text: scene.result.stdout, ...scene })).toMatchSnapshot(
+          'test-fns.temp.free — plan',
+        );
+      });
+    });
+
+    when('[t1] it runs with --mode apply', () => {
+      const scene = useBeforeAll(async () => {
+        const made = await genScene({ slug: 'skill-free-apply' });
+        return { ...made, result: run({ ...made, args: ['--mode', 'apply'] }) };
+      });
+
+      then('it frees its own dir, keeps the peer, and exits 0', async () => {
+        expect(scene.result.status).toEqual(0);
+        expect(scene.result.stdout).toContain('dir freed');
+        expect(scene.result.stdout).toContain(`├─ all of ${scene.tmpRoot}, before the free (read only)`);
+        await expect(fs.stat(scene.own)).rejects.toThrow('ENOENT');
+        await expect(fs.stat(path.join(scene.peer, 'keep.txt'))).resolves.toBeDefined();
+      });
+
+      then('the output matches snapshot', () => {
+        expect(asFreeStable({ text: scene.result.stdout, ...scene })).toMatchSnapshot(
+          'test-fns.temp.free — apply',
+        );
+      });
+    });
+
+    when('[t2] a jest run from this worktree is live', () => {
+      const scene = useBeforeAll(async () => {
+        const made = await genScene({ slug: 'skill-free-live' });
+        // .mock = a live jest run, as a sleep whose argv0 names jest and this worktree
+        // .why  = a real nested jest run inside this suite would be slow and racy
+        // .real = pgrep -af reads the same cmdline for a real `jest` from this worktree
+        const live = spawnSync(
+          'bash',
+          ['-c', `(exec -a "jest ${realpathSync(made.repo)}" sleep 30) >/dev/null 2>&1 & echo $!`],
+          { encoding: 'utf8' },
+        );
+        // a bad pid must fail the case; process.kill(0) would signal this whole process group
+        const pid = Number(live.stdout.trim());
+        if (live.error || live.status !== 0 || !Number.isInteger(pid) || pid <= 0)
+          throw new MalfunctionError('the mock live jest run failed to start', {
+            status: live.status,
+            stdout: live.stdout,
+            stderr: live.stderr,
+          });
+        try {
+          return { ...made, result: run({ ...made, args: ['--mode', 'apply'] }) };
+        } finally {
+          process.kill(pid);
+        }
+      });
+
+      then('it refuses with exit 2 and deletes naught', async () => {
+        expect(scene.result.status).toEqual(2);
+        expect(scene.result.stderr).toContain(
+          '✋ ConstraintError: a jest run from this worktree is live',
+        );
+        await expect(fs.stat(scene.own)).resolves.toBeDefined();
+      });
+
+      then('the refusal matches snapshot', () => {
+        expect(
+          asFreeStable({ text: scene.result.stderr, ...scene }).replace(/live: .+/, 'live: [process]'),
+        ).toMatchSnapshot('test-fns.temp.free — live run');
+      });
+
+      then('the report before the refusal matches snapshot', () => {
+        // the report closes on the disk line; the refusal on stderr says why, once
+        expect(scene.result.stdout).toContain('└─ disk: ');
+        expect(scene.result.stdout).not.toContain('live jest run');
+        expect(asFreeStable({ text: scene.result.stdout, ...scene })).toMatchSnapshot(
+          'test-fns.temp.free — live run, report',
+        );
+      });
+    });
+
+    when('[t5] it runs with --mode apply and its own dir is absent', () => {
+      const scene = useBeforeAll(async () => {
+        const made = await genScene({ slug: 'skill-free-absent' });
+        await fs.rm(made.own, { recursive: true, force: true });
+        return { ...made, result: run({ ...made, args: ['--mode', 'apply'] }) };
+      });
+
+      then('it says naught was freed, keeps the peer, and exits 0', async () => {
+        expect(scene.result.status).toEqual(0);
+        expect(scene.result.stdout).toContain('size: absent');
+        expect(scene.result.stdout).toContain('freed: naught, the dir is absent');
+        // the freed line says it once; the closer does not repeat it
+        expect(scene.result.stdout.trimEnd().split('\n').at(-1)).toEqual('🐢 righteous!');
+        expect(scene.result.stdout).not.toContain('naught to free');
+        expect(scene.result.stdout).not.toContain('dir freed');
+        await expect(fs.stat(path.join(scene.peer, 'keep.txt'))).resolves.toBeDefined();
+      });
+
+      then('the output matches snapshot', () => {
+        expect(asFreeStable({ text: scene.result.stdout, ...scene })).toMatchSnapshot(
+          'test-fns.temp.free — apply, dir absent',
+        );
+      });
+    });
+
+    when('[t6] it runs with --help', () => {
+      const scene = useBeforeAll(async () => {
+        const made = await genScene({ slug: 'skill-free-help' });
+        return { ...made, result: run({ ...made, args: ['--help'] }) };
+      });
+
+      then('it prints its header to stdout, no shell source, exit 0', () => {
+        expect(scene.result.status).toEqual(0);
+        expect(scene.result.stdout).toContain('usage:');
+        expect(scene.result.stdout).toContain('guarantee:');
+        // every flag a refusal names is in the help, the rhx selectors too
+        expect(scene.result.stdout).toContain('--mode plan|apply');
+        expect(scene.result.stdout).toContain('--skill|--repo|--role <v>');
+        expect(scene.result.stdout).not.toContain('set -euo pipefail');
+        expect(scene.result.stdout).not.toContain('#!/usr/bin/env bash');
+        expect(scene.result.stdout).toMatchSnapshot('test-fns.temp.free — help');
+      });
+    });
+
+    when('[t7] it is given an arg it does not know', () => {
+      const scene = useBeforeAll(async () => {
+        const made = await genScene({ slug: 'skill-free-unknown' });
+        return { ...made, result: run({ ...made, args: ['--force'] }) };
+      });
+
+      then('a ConstraintError names the fix, exit 2', () => {
+        expect(scene.result.status).toEqual(2);
+        expect(scene.result.stderr).toMatchSnapshot('test-fns.temp.free — unknown arg');
+      });
+    });
+
+    when('[t8] a selector flag is given a flag where its value belongs', () => {
+      const scene = useBeforeAll(async () => {
+        const made = await genScene({ slug: 'skill-free-selector' });
+        return { ...made, result: run({ ...made, args: ['--repo', '--mode', 'apply'] }) };
+      });
+
+      then('a ConstraintError names the flag, exit 2, and naught is freed', async () => {
+        expect(scene.result.status).toEqual(2);
+        expect(scene.result.stderr).toContain('✋ ConstraintError: --repo needs a value');
+        await expect(fs.stat(scene.own)).resolves.toBeDefined();
+      });
+
+      then('the refusal matches snapshot', () => {
+        expect(scene.result.stderr).toMatchSnapshot(
+          'test-fns.temp.free — selector flag with no value',
+        );
+      });
+    });
+
+    when('[t9] the worktree has used genTempDir, so its link resolves', () => {
+      const scene = useBeforeAll(async () => {
+        const made = await genScene({ slug: 'skill-free-link' });
+        await fs.mkdir(path.join(made.repo, '.temp'), { recursive: true });
+        await fs.symlink(made.own, path.join(made.repo, '.temp', 'genTempDir.symlink'));
+        return { ...made, result: run({ ...made, args: [] }) };
+      });
+
+      then('it names the dir the link resolves to', () => {
+        expect(scene.result.status).toEqual(0);
+        expect(scene.result.stdout).toContain(`link: ${scene.own}`);
+      });
+
+      then('the output matches snapshot', () => {
+        expect(asFreeStable({ text: scene.result.stdout, ...scene })).toMatchSnapshot(
+          'test-fns.temp.free — link resolves',
+        );
+      });
+    });
+
+    when('[t10] the worktree link dangles', () => {
+      const scene = useBeforeAll(async () => {
+        const made = await genScene({ slug: 'skill-free-dangle' });
+        await fs.mkdir(path.join(made.repo, '.temp'), { recursive: true });
+        await fs.symlink(
+          path.join(made.tmpRoot, 'gone'),
+          path.join(made.repo, '.temp', 'genTempDir.symlink'),
+        );
+        return { ...made, result: run({ ...made, args: [] }) };
+      });
+
+      then('it says the link dangles, and names where it points', () => {
+        expect(scene.result.status).toEqual(0);
+        expect(scene.result.stdout).toContain(
+          `link: dangles, to ${path.join(scene.tmpRoot, 'gone')}`,
+        );
+      });
+
+      then('the output matches snapshot', () => {
+        expect(asFreeStable({ text: scene.result.stdout, ...scene })).toMatchSnapshot(
+          'test-fns.temp.free — link dangles',
+        );
+      });
+    });
+
+    when('[t11] the temp root has no dir at all', () => {
+      const scene = useBeforeAll(async () => {
+        const made = await genScene({ slug: 'skill-free-empty' });
+        await fs.rm(made.own, { recursive: true, force: true });
+        await fs.rm(made.peer, { recursive: true, force: true });
+        return { ...made, result: run({ ...made, args: [] }) };
+      });
+
+      then('the tree says the root is empty, and the run exits 0', () => {
+        expect(scene.result.status).toEqual(0);
+        expect(scene.result.stdout).toContain('└─ (empty)');
+      });
+
+      then('the plan offers no apply, since naught is there to free', () => {
+        expect(scene.result.stdout).toContain('🐢 righteous! naught to free');
+        expect(scene.result.stdout).not.toContain('run with --mode apply');
+      });
+
+      then('the output matches snapshot', () => {
+        expect(asFreeStable({ text: scene.result.stdout, ...scene })).toMatchSnapshot(
+          'test-fns.temp.free — empty root',
+        );
+      });
+    });
+
+    /**
+     * .mock = one tool the skill probes with (`du` or `pgrep`), via a shim on PATH that exits with a fault
+     * .why  = a host where `du` cannot read a dir, or where `pgrep` itself breaks, is not one a test
+     *         can build portably
+     * .real = [t0] and [t1] run the real `du` and `pgrep`
+     */
+    const genToolShim = async (input: { dir: string; tool: string; code: number }) => {
+      await fs.mkdir(input.dir, { recursive: true });
+      const at = path.join(input.dir, input.tool);
+      await fs.writeFile(at, `#!/usr/bin/env bash\necho "simulated ${input.tool} fault" >&2\nexit ${input.code}\n`);
+      await fs.chmod(at, 0o755);
+      return { dir: input.dir };
+    };
+
+    when('[t12] the size probe faults', () => {
+      const scene = useBeforeAll(async () => {
+        const made = await genScene({ slug: 'skill-free-du-fault' });
+        const shim = await genToolShim({ dir: path.join(made.tmpRoot, '.shim-du'), tool: 'du', code: 1 });
+        return {
+          ...made,
+          result: runSkill({
+            skill: 'test-fns.temp.free',
+            args: ['--mode', 'apply'],
+            cwd: made.repo,
+            stdin: null,
+            env: { TEST_FNS_ROOT: made.tmpRoot, PATH: `${shim.dir}:${process.env.PATH}` },
+          }),
+        };
+      });
+
+      then('a MalfunctionError, exit 1, and naught is freed', async () => {
+        expect(scene.result.status).toEqual(1);
+        // the qualified header opens stderr; the tool's own words ride below it as the cause
+        expect(scene.result.stderr.startsWith('💥 MalfunctionError: could not measure the dir')).toEqual(true);
+        expect(scene.result.stderr).toContain('├─ cause: simulated du fault');
+        expect(scene.result.stderr).toContain(`fix: check read access to ${scene.own}, then rerun`);
+        await expect(fs.stat(scene.own)).resolves.toBeDefined();
+      });
+
+      then('the refusal matches snapshot', () => {
+        expect(asFreeStable({ text: scene.result.stderr, ...scene })).toMatchSnapshot(
+          'test-fns.temp.free — size probe fault',
+        );
+      });
+    });
+
+    when('[t13] the live-run probe faults', () => {
+      const scene = useBeforeAll(async () => {
+        const made = await genScene({ slug: 'skill-free-pgrep-fault' });
+        const shim = await genToolShim({ dir: path.join(made.tmpRoot, '.shim-pgrep'), tool: 'pgrep', code: 3 });
+        return {
+          ...made,
+          result: runSkill({
+            skill: 'test-fns.temp.free',
+            args: ['--mode', 'apply'],
+            cwd: made.repo,
+            stdin: null,
+            env: { TEST_FNS_ROOT: made.tmpRoot, PATH: `${shim.dir}:${process.env.PATH}` },
+          }),
+        };
+      });
+
+      then('a MalfunctionError, exit 1, and naught is freed', async () => {
+        expect(scene.result.status).toEqual(1);
+        expect(
+          scene.result.stderr.startsWith(
+            '💥 MalfunctionError: the live-run probe failed, so a live jest run cannot be ruled out',
+          ),
+        ).toEqual(true);
+        expect(scene.result.stderr).toContain('├─ cause: simulated pgrep fault');
+        await expect(fs.stat(scene.own)).resolves.toBeDefined();
+      });
+
+      then('the refusal matches snapshot', () => {
+        expect(asFreeStable({ text: scene.result.stderr, ...scene })).toMatchSnapshot(
+          'test-fns.temp.free — live-run probe fault',
+        );
+      });
+    });
+
+    when('[t3] --mode is given with no value', () => {
+      const scene = useBeforeAll(async () => {
+        const made = await genScene({ slug: 'skill-free-novalue' });
+        return { ...made, result: run({ ...made, args: ['--mode'] }) };
+      });
+
+      then('a ConstraintError names the fix, exit 2', () => {
+        expect(scene.result.status).toEqual(2);
+        expect(scene.result.stderr).toMatchSnapshot('test-fns.temp.free — --mode with no value');
+      });
+    });
+
+    when('[t4] --mode is given a value it does not know', () => {
+      const scene = useBeforeAll(async () => {
+        const made = await genScene({ slug: 'skill-free-badmode' });
+        return { ...made, result: run({ ...made, args: ['--mode', 'yolo'] }) };
+      });
+
+      then('a ConstraintError names the fix, exit 2', () => {
+        expect(scene.result.status).toEqual(2);
+        expect(scene.result.stderr).toMatchSnapshot('test-fns.temp.free — bad --mode');
+      });
+    });
+
+    // rhx may forward a bare `run` ahead of the skill's own args
+    when('[t14] a bare `run` token leads the args', () => {
+      const scene = useBeforeAll(async () => {
+        const plan = await genScene({ slug: 'skill-free-run-plan' });
+        const apply = await genScene({ slug: 'skill-free-run-apply' });
+        return {
+          plan: { ...plan, result: run({ ...plan, args: ['run'] }) },
+          apply: { ...apply, result: run({ ...apply, args: ['run', '--mode', 'apply'] }) },
+        };
+      });
+
+      then('`run` alone plans, as the no-arg call does', async () => {
+        expect(scene.plan.result.status).toEqual(0);
+        expect(scene.plan.result.stdout).toContain('🐚 test-fns.temp.free --mode plan');
+        await expect(fs.stat(scene.plan.own)).resolves.toBeDefined();
+      });
+
+      then('`run --mode apply` frees the own dir, as `--mode apply` does', async () => {
+        expect(scene.apply.result.status).toEqual(0);
+        expect(scene.apply.result.stdout).toContain('dir freed');
+        await expect(fs.stat(scene.apply.own)).rejects.toThrow('ENOENT');
+        await expect(fs.stat(path.join(scene.apply.peer, 'keep.txt'))).resolves.toBeDefined();
+      });
+    });
+
+    when('[t15] the temp root resolves to `/`, so the own dir would escape it', () => {
+      const scene = useBeforeAll(async () => {
+        const made = await genScene({ slug: 'skill-free-unsafe' });
+        return {
+          ...made,
+          result: runSkill({
+            skill: 'test-fns.temp.free',
+            args: ['--mode', 'apply'],
+            cwd: made.repo,
+            stdin: null,
+            env: { TEST_FNS_ROOT: '/' },
+          }),
+        };
+      });
+
+      then('a MalfunctionError, exit 1, before aught is measured or freed', async () => {
+        expect(scene.result.status).toEqual(1);
+        expect(
+          scene.result.stderr.startsWith('💥 MalfunctionError: the worktree name resolved to an unsafe dir'),
+        ).toEqual(true);
+        expect(scene.result.stdout).toEqual('');
+        await expect(fs.stat(scene.own)).resolves.toBeDefined();
+      });
+
+      then('the refusal matches snapshot', () => {
+        expect(asFreeStable({ text: scene.result.stderr, ...scene })).toMatchSnapshot(
+          'test-fns.temp.free — unsafe dir',
+        );
+      });
+    });
+  });
+
+  given('[case12] test-fns.temp.free, outside any git repo', () => {
+    const tempDir = genTempDir({ slug: 'skill-test-fns-temp-free-norepo' });
+
+    when('[t0] a valid call is made', () => {
+      then('a ConstraintError names the fix, not a raw git fatal, exit 2', () => {
+        const result = runSkill({
+          skill: 'test-fns.temp.free',
+          args: [],
+          cwd: tempDir,
+          stdin: null,
+          env: { GIT_CEILING_DIRECTORIES: path.dirname(tempDir) },
+        });
+        expect(result.status).toEqual(2);
+        expect(result.stderr).toContain('✋ ConstraintError: not inside a git worktree');
+        expect(result.stderr).not.toContain('fatal:');
+        expect(result.stderr).toMatchSnapshot('test-fns.temp.free — outside a repo');
+      });
+    });
+  });
 });

@@ -1,3 +1,9 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`lint test:lint:cycles reads .dpdmrc.yaml via node + yaml (#601, #616) given: [case1] the shipped command when: [t0] its text is read then: the command matches snapshot: test:lint:cycles 1`] = `"EXCL=$(node -p "(require('yaml').parse(require('fs').readFileSync('.dpdmrc.yaml','utf8'))?.exclude ?? []).join('|')") && dpdm --no-warning --no-tree --transform --exit-code circular:1 --exclude "$EXCL" 'src/**/!(*.test).ts'"`;
+exports[`lint test:lint:cycles reads .dpdmrc.yaml via node + yaml (#601, #616) given: [case1] the shipped command when: [t0] its text is read then: the command matches snapshot: test:lint:cycles 1`] = `"[ -f .dpdm/grade.cycles.cjs ] || (echo '✋ ConstraintError: .dpdm/grade.cycles.cjs is absent, so the cycle check cannot grade' >&2 && echo '   └─ fix: run \`npx declapract apply\` to write it' >&2 && exit 2) && EXCL=$(node -p "(require('yaml').parse(require('fs').readFileSync('.dpdmrc.yaml','utf8'))?.exclude ?? []).join('|')") && mkdir -p .temp && rm -f .temp/dpdm.cycles.json && dpdm --no-warning --no-tree --no-circular --transform --exclude "$EXCL" --output .temp/dpdm.cycles.json 'src/**/!(*.test).ts' && node .dpdm/grade.cycles.cjs --report .temp/dpdm.cycles.json"`;
+
+exports[`lint test:lint:cycles reads .dpdmrc.yaml via node + yaml (#601, #616) given: [case4] a partial apply: the command is new, the grader file is absent when: [t0] the shipped command runs then: the refusal matches snapshot: stderr 1`] = `
+"✋ ConstraintError: .dpdm/grade.cycles.cjs is absent, so the cycle check cannot grade
+   └─ fix: run \`npx declapract apply\` to write it
+"
+`;

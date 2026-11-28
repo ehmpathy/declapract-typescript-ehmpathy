@@ -1,0 +1,61 @@
+<!-- driver draft for the pr body; shape per the wish: solution first, pushback footnote last -->
+
+# fix(lint): the dep-cycle check grades the repo's own code, not cycles a dep ships
+
+`test:lint:cycles` keeps its full walk: dpdm still reads `src/**` and every module it reaches in
+node_modules. the gate changes. dpdm writes its cycles to `.temp/dpdm.cycles.json`, and a new shipped
+grader, `.dpdm/grade.cycles.cjs`, sorts each cycle by where it lives:
+
+| cycle lives in | gate | output |
+|---|---|---|
+| the repo's own source | **fail**, exit 2 | each cycle named, `✋ ConstraintError` with the fix |
+| a package whose repo is `github.com/ehmpathy/…` | pass | each cycle named file by file under `upstream`, so the cure goes there |
+| any other package | pass | one line per package: `name@version · owner/repo · N cycles` |
+| (report absent, not json, or misshaped) | **fail**, exit 1 | `💥 MalfunctionError` names the report |
+
+a published dep never imports the adopter's `src/`, so every cycle sits wholly in one place, and the
+place decides who can cure it. a red gate now always means the repo's own code.
+
+## what an adopter meets on the next apply
+
+- `test:lint:cycles` is rewritten (the lint `package.json` check is CONTAINS) and `.dpdm/grade.cycles.cjs` lands
+- a repo halted on dep cycles goes green; the output lists them, e.g. on a fresh rds service (the file-by-file loop under each ehmpathy package cut here for length):
+
+```
+🐢 righteous!
+
+🔁 test:lint:cycles
+   ├─ src: 0 cycles
+   ├─ deps: 2 cycles, not graded
+   │  ├─ inherits@2.0.4 · isaacs/inherits · 1 cycle
+   │  └─ bottleneck@2.19.5 · SGrondin/bottleneck · 1 cycle
+   └─ upstream: 5 cycles in ehmpathy packages, cure them there
+      ├─ domain-objects@0.31.9 · ehmpathy/domain-objects · 2 cycles
+      ├─ helpful-errors@1.5.3 · ehmpathy/helpful-errors · 1 cycle
+      └─ with-simple-cache@0.15.3 · ehmpathy/with-simple-cache · 2 cycles
+```
+
+- a `.dpdmrc.yaml` exclude entry for a dependency cycle is no longer owed; drop it. a `node_modules` entry is still refused: the walk must reach deps, else ehmpathy cycles go unnamed
+- the `declapract.upgrade` stone 3.1 guard still calls dep cycles a blocker until its reseed lands (ehmpathy/rhachet-roles-ehmpathy#1553)
+- a partial apply (new command, grader absent) stops before dpdm walks: `✋ ConstraintError: .dpdm/grade.cycles.cjs is absent`, `fix: run npx declapract apply`, exit 2
+- an ehmpathy package whose `package.json` lacks `repository` at github `ehmpathy/*` is listed under deps as `repo unknown`: visible, not named per cycle
+
+## proof
+
+- `grade.cycles.cjs.declapract.integration.test.ts`: own, third-party, ehmpathy, cross-package spans, absent `repository`, rotation, and each unreadable report
+- `grade.cycles.cjs.apply.declapract.integration.test.ts`: the upgrade via `executeApply` writes the grader byte-equal to the template and rewrites the command; `.dpdmrc.yaml` is untouched; a second apply changes zero bytes
+- `lint-cycles-command`: a partial apply exits 2 before dpdm walks; the report path is ignored under the git practice's `.gitignore`
+- `pg-pool-patch` case6, a real pnpm install: the pg ↔ pg-pool dep cycle now passes, listed under deps ([t1]); an own-source loop still fails ([t2]); a dpdm failure with a stale clean report left behind stays red ([t3]). with the old command restored, [t1] goes red
+- `typecheckBestPracticeTemplates`: `lambda-service`, `-with-rds`, `-with-dynamodb` keep their dep-cycle list, status 1 → 0
+- `rhx declapract.walk --usecase lambda-service-with-rds`: every gated step exits as owed; the dep cycles pass, and an own cycle and a partial apply each refuse with exit 2
+
+## also in this pr, outside the lint change
+
+- `test-fns.temp.free` skill and test-fns autoprune in the three jest configs: the integration suites here wrote `/tmp/test-fns` dirs that were never freed, and filled a shared box's disk; autoprune frees them at suite end, the skill frees a worktree's dir by hand
+- `declapract.walk` skill: removes its consumer repo on exit (`--keep` to retain one), gates the own-cycle and partial-apply refusals on exit 2, and names the fix for each bad input; its refusals and help are snapped in `repoSkills` case10
+- rhachet and role bumps, `declapract` 0.13.27: `npm run upgrade:rhachet`, which the review guards ran under
+- root `.husky/check.lockfile.sh` pnpm line: the husky practice applied to this repo
+
+## pushback footnote
+
+- dep cycles fail the lint gate, prod deps included — `rhachet-roles-ehmpathy` `rule.forbid.dpdm-exclude-change.md` and the `.dpdmrc.yaml` template comment — overturned by: 5 repos halted at stone 3.1 on 15+ dep cycles (svc-clients 8, svc-app-usage-events 7, plus app-hometools-native, app-marketplace-web pr 439, rhachet), 0 curable in any of them; the consumer installs the dep, cycle and all, whether or not this repo's gate is red; and node's commonjs loader hands back an unfinished `exports` copy on a cycle rather than a crash (nodejs.org/api/modules.html#cycles)

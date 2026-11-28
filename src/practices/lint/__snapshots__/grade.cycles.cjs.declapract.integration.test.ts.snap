@@ -1,0 +1,355 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case1] a report with one own-source cycle and one third-party dep cycle when: [t0] the report is graded then: the output matches snapshot 1`] = `
+{
+  "status": 2,
+  "stderr": "✋ ConstraintError: 1 cycle in this repo's own source
+   ├─ loop: src/logic/a.ts → src/logic/b.ts → src/logic/a.ts
+   ├─ why: a cycle in this repo's source tree, or in a package it links, is this repo's to cure; a cycle inside a dep is not
+   └─ fix: break each loop, e.g. move the shared piece into a module both import
+",
+  "stdout": "🐢 bummer dude...
+
+🔁 test:lint:cycles
+   ├─ src: 1 cycle, graded
+   │  └─ src/logic/a.ts → src/logic/b.ts → src/logic/a.ts
+   ├─ deps: 1 cycle, not graded
+   │  └─ joi@17.8.3 · hapijs/joi · 1 cycle
+   └─ upstream: 0 cycles in ehmpathy packages
+",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case2] a report with only third-party dep cycles when: [t0] the report is graded then: the output matches snapshot 1`] = `
+{
+  "status": 0,
+  "stderr": "",
+  "stdout": "🐢 righteous!
+
+🔁 test:lint:cycles
+   ├─ src: 0 cycles
+   ├─ deps: 3 cycles, not graded
+   │  ├─ joi@17.8.3 · hapijs/joi · 2 cycles
+   │  └─ simple-hmackey-auth@1.0.3 · whodis/simple-hmackey-auth · 1 cycle
+   └─ upstream: 0 cycles in ehmpathy packages
+",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case3] a report with a cycle wholly inside an ehmpathy package when: [t0] the report is graded then: the output matches snapshot 1`] = `
+{
+  "status": 0,
+  "stderr": "",
+  "stdout": "🐢 righteous, with a note for upstream
+
+🔁 test:lint:cycles
+   ├─ src: 0 cycles
+   ├─ deps: 0 cycles
+   └─ upstream: 1 cycle in ehmpathy packages, not graded, cure it there
+      └─ @ehmpathy/wave-sdk@2.1.0 · ehmpathy/wave-sdk · 1 cycle
+         └─ dist/index.js → dist/swell.js → dist/index.js
+",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case4] a cycle inside a whodis-owned package when: [t0] the report is graded then: the output matches snapshot 1`] = `
+{
+  "status": 0,
+  "stderr": "",
+  "stdout": "🐢 righteous!
+
+🔁 test:lint:cycles
+   ├─ src: 0 cycles
+   ├─ deps: 1 cycle, not graded
+   │  └─ simple-hmackey-auth@1.0.3 · whodis/simple-hmackey-auth · 1 cycle
+   └─ upstream: 0 cycles in ehmpathy packages
+",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case5] dep cycles that span packages when: [t0] the report is graded then: the output matches snapshot 1`] = `
+{
+  "status": 0,
+  "stderr": "",
+  "stdout": "🐢 righteous, with a note for upstream
+
+🔁 test:lint:cycles
+   ├─ src: 0 cycles
+   ├─ deps: 1 cycle, not graded
+   │  └─ joi@17.8.3 · hapijs/joi · 1 cycle
+   └─ upstream: 2 cycles in ehmpathy packages, not graded, cure them there
+      └─ @ehmpathy/wave-sdk@2.1.0 · ehmpathy/wave-sdk · 2 cycles
+         ├─ joi/lib/index.js → @ehmpathy/wave-sdk/dist/index.js → joi/lib/index.js
+         └─ @ehmpathy/wave-sdk/dist/index.js → tide-sdk/dist/index.js → @ehmpathy/wave-sdk/dist/index.js · also in: tide-sdk
+",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case6] a cycle inside a dep with no repository field when: [t0] the report is graded then: the output matches snapshot 1`] = `
+{
+  "status": 0,
+  "stderr": "",
+  "stdout": "🐢 righteous!
+
+🔁 test:lint:cycles
+   ├─ src: 0 cycles
+   ├─ deps: 1 cycle, not graded
+   │  └─ reef-utils@1.2.0 · repo unknown · 1 cycle
+   └─ upstream: 0 cycles in ehmpathy packages
+",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case7] a report with no cycles when: [t0] the report is graded then: the output matches snapshot 1`] = `
+{
+  "status": 0,
+  "stderr": "",
+  "stdout": "🐢 righteous!
+
+🔁 test:lint:cycles
+   ├─ src: 0 cycles
+   ├─ deps: 0 cycles
+   └─ upstream: 0 cycles in ehmpathy packages
+",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case8] one own-source cycle, reported from two different starts when: [t0] the report is graded from each start then: the output matches snapshot 1`] = `
+{
+  "status": 2,
+  "stderr": "✋ ConstraintError: 1 cycle in this repo's own source
+   ├─ loop: src/a.ts → src/b.ts → src/c.ts → src/a.ts
+   ├─ why: a cycle in this repo's source tree, or in a package it links, is this repo's to cure; a cycle inside a dep is not
+   └─ fix: break each loop, e.g. move the shared piece into a module both import
+",
+  "stdout": "🐢 bummer dude...
+
+🔁 test:lint:cycles
+   ├─ src: 1 cycle, graded
+   │  └─ src/a.ts → src/b.ts → src/c.ts → src/a.ts
+   ├─ deps: 0 cycles
+   └─ upstream: 0 cycles in ehmpathy packages
+",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case9] the edges of how a path and a repository are read when: [t0] the report is graded then: the output matches snapshot 1`] = `
+{
+  "status": 2,
+  "stderr": "✋ ConstraintError: 1 cycle in this repo's own source
+   ├─ loop: src/not_node_modules/a.ts → src/not_node_modules/b.ts → src/not_node_modules/a.ts
+   ├─ why: a cycle in this repo's source tree, or in a package it links, is this repo's to cure; a cycle inside a dep is not
+   └─ fix: break each loop, e.g. move the shared piece into a module both import
+",
+  "stdout": "🐢 bummer dude...
+
+🔁 test:lint:cycles
+   ├─ src: 1 cycle, graded
+   │  └─ src/not_node_modules/a.ts → src/not_node_modules/b.ts → src/not_node_modules/a.ts
+   ├─ deps: 0 cycles
+   └─ upstream: 2 cycles in ehmpathy packages, not graded, cure them there
+      ├─ surf-sdk@3.0.1 · ehmpathy/surf-sdk · 1 cycle
+      │  └─ dist/a.js → dist/b.js → dist/a.js
+      └─ kelp-sdk@0.2.0 · ehmpathy/kelp-sdk · 1 cycle
+         └─ dist/a.js → dist/b.js → dist/a.js
+",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case10] a report the grader cannot read when: [t0] the report is absent then: the output matches snapshot 1`] = `
+{
+  "status": 1,
+  "stderr": "💥 MalfunctionError: dpdm left no cycle report
+   ├─ report: <tempdir>/.temp/dpdm.cycles.json
+   ├─ why: the check cannot pass a run it cannot read
+   └─ fix: rerun \`npm run test:lint:cycles\` and read the dpdm output above it
+",
+  "stdout": "",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case10] a report the grader cannot read when: [t1] the report is not json then: the output matches snapshot 1`] = `
+{
+  "status": 1,
+  "stderr": "💥 MalfunctionError: the dpdm cycle report is not json
+   ├─ report: <tempdir>/.temp/dpdm.cycles.json
+   ├─ why: Unexpected end of JSON input
+   └─ fix: rerun \`npm run test:lint:cycles\` and read the dpdm output above it
+",
+  "stdout": "",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case10] a report the grader cannot read when: [t2] the report has no circulars list then: the output matches snapshot 1`] = `
+{
+  "status": 1,
+  "stderr": "💥 MalfunctionError: the dpdm cycle report has no \`circulars\` list
+   ├─ report: <tempdir>/.temp/dpdm.cycles.json
+   ├─ keys: entries, tree
+   ├─ why: dpdm --output writes { entries, tree, circulars }; another shape means dpdm changed
+   └─ fix: pin dpdm to the version in the lint practice, then rerun
+",
+  "stdout": "",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case10] a report the grader cannot read when: [t3] the report is json, but an array, not an object then: the output matches snapshot 1`] = `
+{
+  "status": 1,
+  "stderr": "💥 MalfunctionError: the dpdm cycle report has no \`circulars\` list
+   ├─ report: <tempdir>/.temp/dpdm.cycles.json
+   ├─ kind: array, not an object
+   ├─ why: dpdm --output writes { entries, tree, circulars }; another shape means dpdm changed
+   └─ fix: pin dpdm to the version in the lint practice, then rerun
+",
+  "stdout": "",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case10] a report the grader cannot read when: [t4] a dep package.json the report names is not json then: the output matches snapshot 1`] = `
+{
+  "status": 1,
+  "stderr": "💥 MalfunctionError: a dep package.json is not json
+   ├─ manifest: node_modules/reef-utils/package.json
+   ├─ why: Unexpected end of JSON input
+   └─ fix: reinstall deps (e.g. \`pnpm install --force\`), then rerun
+",
+  "stdout": "",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case10] a report the grader cannot read when: [t5] no --report path is supplied then: the output matches snapshot 1`] = `
+{
+  "status": 2,
+  "stderr": "✋ ConstraintError: no --report path supplied
+   ├─ usage: node .dpdm/grade.cycles.cjs --report <path>
+   └─ fix: pass the path dpdm wrote via --output
+",
+  "stdout": "",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case10] a report the grader cannot read when: [t6] the report path is a dir, not a file then: the output matches snapshot 1`] = `
+{
+  "status": 1,
+  "stderr": "💥 MalfunctionError: the dpdm cycle report could not be read
+   ├─ report: <tempdir>/.temp/dpdm.cycles.json
+   ├─ why: EISDIR: illegal operation on a directory, read
+   └─ fix: rerun \`npm run test:lint:cycles\` and read the dpdm output above it
+",
+  "stdout": "",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case10] a report the grader cannot read when: [t7] a dep package.json the report names is a dir, not a file then: the output matches snapshot 1`] = `
+{
+  "status": 1,
+  "stderr": "💥 MalfunctionError: the dep package.json could not be read
+   ├─ manifest: node_modules/reef-utils/package.json
+   ├─ why: EISDIR: illegal operation on a directory, read
+   └─ fix: reinstall deps (e.g. \`pnpm install --force\`), then rerun
+",
+  "stdout": "",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case11] a cycle in a linked package that sits outside node_modules when: [t0] the package sits beside the repo (\`link:../peer-pkg\`) then: the output matches snapshot 1`] = `
+{
+  "status": 2,
+  "stderr": "✋ ConstraintError: 1 cycle in a package this repo links from outside
+   ├─ loop: ../peer-pkg/src/a.ts → ../peer-pkg/src/b.ts → ../peer-pkg/src/a.ts · in a package linked from outside this repo; cure it there, or unlink it
+   ├─ why: a cycle in this repo's source tree, or in a package it links, is this repo's to cure; a cycle inside a dep is not
+   └─ fix: break each loop, e.g. move the shared piece into a module both import; or unlink the package the loop runs through
+",
+  "stdout": "🐢 bummer dude...
+
+🔁 test:lint:cycles
+   ├─ src: 1 cycle, graded
+   │  └─ ../peer-pkg/src/a.ts → ../peer-pkg/src/b.ts → ../peer-pkg/src/a.ts · linked from outside this repo
+   ├─ deps: 0 cycles
+   └─ upstream: 0 cycles in ehmpathy packages
+",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case11] a cycle in a linked package that sits outside node_modules when: [t1] the package is a workspace peer inside the repo then: the output matches snapshot 1`] = `
+{
+  "status": 2,
+  "stderr": "✋ ConstraintError: 1 cycle in this repo's own source
+   ├─ loop: packages/foo/src/a.ts → packages/foo/src/b.ts → packages/foo/src/a.ts
+   ├─ why: a cycle in this repo's source tree, or in a package it links, is this repo's to cure; a cycle inside a dep is not
+   └─ fix: break each loop, e.g. move the shared piece into a module both import
+",
+  "stdout": "🐢 bummer dude...
+
+🔁 test:lint:cycles
+   ├─ src: 1 cycle, graded
+   │  └─ packages/foo/src/a.ts → packages/foo/src/b.ts → packages/foo/src/a.ts
+   ├─ deps: 0 cycles
+   └─ upstream: 0 cycles in ehmpathy packages
+",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case12] one own-source cycle beside two ehmpathy dep cycles when: [t0] the report is graded then: the output matches snapshot 1`] = `
+{
+  "status": 2,
+  "stderr": "✋ ConstraintError: 1 cycle in this repo's own source
+   ├─ loop: src/logic/a.ts → src/logic/b.ts → src/logic/a.ts
+   ├─ why: a cycle in this repo's source tree, or in a package it links, is this repo's to cure; a cycle inside a dep is not
+   └─ fix: break each loop, e.g. move the shared piece into a module both import
+",
+  "stdout": "🐢 bummer dude...
+
+🔁 test:lint:cycles
+   ├─ src: 1 cycle, graded
+   │  └─ src/logic/a.ts → src/logic/b.ts → src/logic/a.ts
+   ├─ deps: 0 cycles
+   └─ upstream: 2 cycles in ehmpathy packages, not graded, cure them there
+      ├─ @ehmpathy/wave-sdk@2.1.0 · ehmpathy/wave-sdk · 1 cycle
+      │  └─ dist/index.js → dist/swell.js → dist/index.js
+      └─ tide-sdk@0.4.0 · ehmpathy/tide-sdk · 1 cycle
+         └─ dist/ebb.js → dist/flow.js → dist/ebb.js
+",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case13] an own-source loop beside a loop through a package linked from outside when: [t0] the report is graded then: the output matches snapshot 1`] = `
+{
+  "status": 2,
+  "stderr": "✋ ConstraintError: 2 cycles in this repo's own source and the packages it links
+   ├─ loop: src/logic/a.ts → src/logic/b.ts → src/logic/a.ts
+   ├─ loop: ../peer-pkg/src/a.ts → ../peer-pkg/src/b.ts → ../peer-pkg/src/a.ts · in a package linked from outside this repo; cure it there, or unlink it
+   ├─ why: a cycle in this repo's source tree, or in a package it links, is this repo's to cure; a cycle inside a dep is not
+   └─ fix: break each loop, e.g. move the shared piece into a module both import; or unlink the package the loop runs through
+",
+  "stdout": "🐢 bummer dude...
+
+🔁 test:lint:cycles
+   ├─ src: 2 cycles, graded
+   │  ├─ src/logic/a.ts → src/logic/b.ts → src/logic/a.ts
+   │  └─ ../peer-pkg/src/a.ts → ../peer-pkg/src/b.ts → ../peer-pkg/src/a.ts · linked from outside this repo
+   ├─ deps: 0 cycles
+   └─ upstream: 0 cycles in ehmpathy packages
+",
+}
+`;
+
+exports[`lint grade.cycles.cjs grades dpdm cycles by where they live given: [case14] a cycle with one member in own source and one in a dep when: [t0] the report is graded then: the output matches snapshot 1`] = `
+{
+  "status": 2,
+  "stderr": "✋ ConstraintError: 1 cycle in this repo's own source
+   ├─ loop: node_modules/.pnpm/joi@17.8.3/node_modules/joi/lib/index.js → src/logic/a.ts → node_modules/.pnpm/joi@17.8.3/node_modules/joi/lib/index.js
+   ├─ why: a cycle in this repo's source tree, or in a package it links, is this repo's to cure; a cycle inside a dep is not
+   └─ fix: break each loop, e.g. move the shared piece into a module both import
+",
+  "stdout": "🐢 bummer dude...
+
+🔁 test:lint:cycles
+   ├─ src: 1 cycle, graded
+   │  └─ node_modules/.pnpm/joi@17.8.3/node_modules/joi/lib/index.js → src/logic/a.ts → node_modules/.pnpm/joi@17.8.3/node_modules/joi/lib/index.js
+   ├─ deps: 0 cycles
+   └─ upstream: 0 cycles in ehmpathy packages
+",
+}
+`;

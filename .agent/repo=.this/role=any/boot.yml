@@ -72,6 +72,8 @@ skills:
   # - typescript.probe: a niche probe, owed only when a typescript major is weighed
   # - route.concerns.dispose: owed only on a route's peer-review loop, where `--help` names its flags
   # - check.timestamps.probe: the timestamp brief names it for any edit to the hook's pattern
+  # - test-fns.temp.free: a disk-fire tool; its path line names it, and the autoprune
+  #   teardown in each jest config is the everyday reclaim
   ref:
     - skills/use.apikeys.*
     - skills/husky.lock.restamp.sh
@@ -80,3 +82,4 @@ skills:
     - skills/declapract.self.apply.sh
     - skills/typescript.probe.sh
     - skills/route.concerns.dispose.sh
+    - skills/test-fns.temp.free.sh

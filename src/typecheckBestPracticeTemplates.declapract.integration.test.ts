@@ -65,9 +65,9 @@ const PNPM_VIA_NPX = (() => {
  *          — the config template `src/utils/config/getOneCacheDirectory.ts` is flagged in each
  *          usecase that ships it.
  * .what = also runs each usecase's emitted cycle check (`test:lint:cycles`) on the installed tree,
- *         and clamps that no cycle runs through pg-pool. dpdm walks node_modules (`exclude: []`),
- *         so a cycle in a shipped prod dep reddens every adopter's lint gate at once. every other
- *         cycle it finds is held in a snapshot, so a new one shows in review.
+ *         and clamps that no cycle runs through pg-pool. dpdm walks node_modules (`exclude: []`) and
+ *         writes a json report; the cycles are read from that report, and every one it lists is
+ *         kept in a snapshot, so a new one shows in review.
  * .teeth = drop the `pg-pool` key from `persist-with-rds/best-practice/package.json`
  *          `pnpm.patchedDependencies` — `lambda-service-with-rds` reports `pg -> pg-pool`.
  * .note = the test lives at `src/` (not under `src/.test/`): jest skips dot dirs, so a test there
@@ -178,37 +178,136 @@ const asMaskedOutput = (input: { output: string; dirs: string[] }): string =>
   );
 
 /**
- * .what = the package each segment of one dpdm cycle line sits in, joined in cycle order
- * .why  = a raw cycle line names pnpm store dirs whose suffix hashes shift with every peer set;
- *         the packages alone are the stable fact a snapshot can hold
+ * .what = the package each member of one dpdm cycle sits in, joined in cycle order from the least
+ * .why  = a raw member path names `.pnpm` dirs whose suffix hashes shift with every peer set;
+ *         the packages alone are the stable fact a snapshot can carry. dpdm starts a cycle at
+ *         whichever member its walk met first, so the chain is rotated to start at the least
  */
-const asCyclePackages = (input: { line: string }): string =>
-  input.line
-    .split(' -> ')
-    .map((segment) => {
-      const afterStore = segment.trim().split('node_modules/').pop() ?? '';
-      const match = afterStore.match(/^((?:@[^/]+\/)?[^/]+)/);
-      return match?.[1] ?? segment.trim();
-    })
-    .join(' -> ');
+const asCyclePackages = (input: { members: string[] }): string => {
+  const packages = input.members.map((member) => {
+    const afterLastNodeModules =
+      member.trim().split('node_modules/').pop() ?? '';
+    const match = afterLastNodeModules.match(/^((?:@[^/]+\/)?[^/]+)/);
+    return match?.[1] ?? member.trim();
+  });
+  const rotations = packages.map((_pkg, index) =>
+    [...packages.slice(index), ...packages.slice(0, index)].join(' -> '),
+  );
+  return [...rotations].sort()[0] ?? '';
+};
 
 /**
  * .what = the verdict of one `test:lint:cycles` run: whether dpdm analyzed a tree, and each
- *         cycle it found, as package chains
+ *         cycle its json report lists, as package chains
  * .why  = a bare repo of a usecase that emits no `src/**\/*.ts` gives dpdm no entry file, which it
- *         reports as a failure; that is not a cycle, so the summary keeps the two apart
+ *         reports as a failure and writes no report; that is not a cycle, so the summary keeps the
+ *         two apart
  */
 const asCycleSummary = (input: {
-  output: string;
+  report: string[][] | null;
 }): { analyzed: boolean; cycles: string[] } => ({
-  analyzed: input.output.includes('Analyze done!'),
-  cycles: input.output
-    .split('\n')
-    .map((line) => line.match(/^\s*\d+\)\s+(.+)$/)?.[1])
-    .filter((line): line is string => line !== undefined)
-    .map((line) => asCyclePackages({ line }))
+  analyzed: input.report !== null,
+  cycles: (input.report ?? [])
+    .map((members) => asCyclePackages({ members }))
     .sort(), // dpdm reports cycles in traversal order, which shifts between runs
 });
+
+/**
+ * .what = the cycle total the grader prints: its src, deps, and upstream counts summed, or null
+ * .why  = the grader's tree is what an adopter reads; it must agree with the report it graded
+ */
+const asGraderCycleTotal = (input: { output: string }): number | null => {
+  const counts = ['src', 'deps', 'upstream'].map(
+    (section) =>
+      new RegExp(`${section}: (\\d+) cycles?`).exec(input.output)?.[1] ?? null,
+  );
+  if (counts.some((count) => count === null)) return null;
+  return counts.reduce((sum, count) => sum + Number(count), 0);
+};
+
+/**
+ * .what = the package lines the grader prints under `deps` and under `upstream`, versions masked, sorted
+ * .why  = a real install is the only proof that an ehmpathy package's published `repository` lands
+ *         its cycles under `upstream`; the total alone cannot see a package move from one to the other
+ */
+const asGraderSections = (input: {
+  output: string;
+}): { deps: string[]; upstream: string[] } => {
+  const lines = input.output.split('\n');
+  const depsAt = lines.findIndex((line) => line.includes('├─ deps: '));
+  const upstreamAt = lines.findIndex((line) => line.includes('└─ upstream: '));
+  // no tree printed: dpdm failed first, so there are no sections to read
+  if (!input.output.includes('🔁 test:lint:cycles')) return { deps: [], upstream: [] };
+  // a tree printed but its sections not found: the grader's render moved; never read that as empty
+  if (depsAt < 0 || upstreamAt < depsAt)
+    throw new MalfunctionError('grader tree printed, but its deps / upstream sections were not found', {
+      output: input.output.slice(0, 2000),
+      hint: 'the grader render changed; update asGraderSections to match lint/best-practice/.dpdm/grade.cycles.cjs',
+    });
+  const asPackageLines = (slice: string[]): string[] =>
+    slice
+      .filter((line) => / · \d+ cycles?$/.test(line))
+      .filter((line) => line.split(' · ').length === 3)
+      .map((line) =>
+        line
+          .replace(/^[\s│├└─]+/, '')
+          .replace(/@\d+\.\d+\.\d+[^ ]*/, '@[version]'),
+      )
+      .sort(); // group order follows dpdm's walk, which shifts between runs
+  return {
+    deps: asPackageLines(lines.slice(depsAt + 1, upstreamAt)),
+    upstream: asPackageLines(lines.slice(upstreamAt + 1)),
+  };
+};
+
+/**
+ * .what = the `circulars` list of a parsed dpdm report, each cycle as a list of member paths
+ * .why  = the shape check and the coercion are pure, apart from the file read
+ */
+const asCirculars = (input: {
+  report: unknown;
+  reportPath: string;
+}): string[][] => {
+  const { report } = input;
+  const circulars: unknown =
+    typeof report === 'object' && report !== null && 'circulars' in report
+      ? report.circulars
+      : undefined;
+  if (!Array.isArray(circulars))
+    throw new MalfunctionError('dpdm cycle report lacks a circulars list', {
+      reportPath: input.reportPath,
+      hint: 'dpdm changed its --output shape; the grader would fail closed on it too',
+    });
+  // a member that is not a list means dpdm's shape moved; an empty cycle would pass the verdict blind
+  const malformed = circulars.find((members: unknown) => !Array.isArray(members));
+  if (malformed !== undefined)
+    throw new MalfunctionError('dpdm cycle report has a cycle that is not a list', {
+      reportPath: input.reportPath,
+      malformed,
+      hint: 'dpdm changed its --output shape; the grader would fail closed on it too',
+    });
+  return circulars.map((members: unknown[]) => members.map(String));
+};
+
+/**
+ * .what = the `circulars` list dpdm wrote to `.temp/dpdm.cycles.json` in a repo, or null when absent
+ * .why  = a second reader of the report, apart from the grader, so the two can be cross-checked
+ */
+const getOneCycleReport = async (input: {
+  cwd: string;
+}): Promise<string[][] | null> => {
+  const reportPath = path.join(input.cwd, '.temp/dpdm.cycles.json');
+  if (!existsSync(reportPath)) return null;
+  const contents = await fs.readFile(reportPath, 'utf-8');
+  const report: unknown = await MalfunctionError.wrap(
+    async () => JSON.parse(contents),
+    {
+      message: 'dpdm cycle report is not json',
+      metadata: { reportPath, contents: contents.slice(0, 200) },
+    },
+  )();
+  return asCirculars({ report, reportPath });
+};
 
 /**
  * .what = applies one usecase into its temp repo, installs the emitted deps, and compiles
@@ -227,7 +326,11 @@ const genTypecheckResult = async (input: {
   compile: { status: number | null; output: string };
   tscVersion: string;
   compileOnPriorFloor: { status: number | null; output: string } | null; // null: the usecase holds no typescript-node
-  cycles: { status: number | null; output: string };
+  cycles: {
+    status: number | null;
+    output: string;
+    report: string[][] | null;
+  };
 }> => {
   // declare the usecase this repo adopts, from declarations that live outside the repo
   // .note = declapract joins `declarations` onto the config's dir, so the path is relative, and both
@@ -330,6 +433,7 @@ const genTypecheckResult = async (input: {
     command: PNPM_VIA_NPX.command,
     args: [...PNPM_VIA_NPX.argsBefore, 'run', 'test:lint:cycles'],
   });
+  const cycleReport = await getOneCycleReport({ cwd });
 
   // report the per-phase cost, so a slow usecase is visible in the run log
   console.log(`typecheck-templates ${input.usecase} phase cost`, {
@@ -380,6 +484,7 @@ const genTypecheckResult = async (input: {
     cycles: {
       status: cycles.status,
       output: asMaskedOutput({ output: cycles.output, dirs }),
+      report: cycleReport,
     },
   };
 };
@@ -601,7 +706,7 @@ describe('typecheck best-practice templates', () => {
 
         then('it reports no cycle through pg-pool', () => {
           const { cycles } = asCycleSummary({
-            output: getScene({ usecase }).cycles.output,
+            report: getScene({ usecase }).cycles.report,
           });
           const cyclesThroughPgPool = cycles.filter((cycle) =>
             cycle.includes('pg-pool'),
@@ -617,7 +722,7 @@ describe('typecheck best-practice templates', () => {
         if (USECASES_WITH_PG_POOL.includes(usecase))
           then('it analyzes the tree, so the pg-pool verdict is real', () => {
             expect(
-              asCycleSummary({ output: getScene({ usecase }).cycles.output })
+              asCycleSummary({ report: getScene({ usecase }).cycles.report })
                 .analyzed,
             ).toEqual(true);
           });
@@ -627,28 +732,41 @@ describe('typecheck best-practice templates', () => {
             expect(getScene({ usecase }).srcImportsPg).toEqual(true);
           });
 
-        // a drift in dpdm's cycle line format would parse to zero cycles and pass the pg-pool verdict blind
-        then('the parsed cycles agree with the verdict dpdm prints', () => {
-          const { output } = getScene({ usecase }).cycles;
-          const summary = asCycleSummary({ output });
-          if (!summary.analyzed) return expect(summary.cycles).toEqual([]);
-          const noneFound = output.includes('no circular dependency was found');
-          if (noneFound !== (summary.cycles.length === 0))
-            throw new MalfunctionError(`cycle parse drifted for ${usecase}`, {
-              noneFound,
-              cyclesParsed: summary.cycles.length,
-              hint: 'dpdm changed its cycle line format; update the line pattern in asCycleSummary',
+        // a grader that miscounts the report would pass the pg-pool verdict blind
+        then('the cycles the grader prints agree with the report dpdm wrote', () => {
+          const { output, report } = getScene({ usecase }).cycles;
+          const summary = asCycleSummary({ report });
+          // no report: dpdm failed first, so the grader must never have printed a verdict
+          if (!summary.analyzed)
+            return expect(output).not.toContain('🔁 test:lint:cycles');
+          const graderTotal = asGraderCycleTotal({ output });
+          if (graderTotal !== summary.cycles.length)
+            throw new MalfunctionError(`grader total drifted for ${usecase}`, {
+              graderTotal,
+              cyclesInReport: summary.cycles.length,
+              hint: 'the grader printed a src + deps + upstream total unlike the report; read lint/best-practice/.dpdm/grade.cycles.cjs',
             });
-          expect(noneFound).toEqual(summary.cycles.length === 0);
+          expect(graderTotal).toEqual(summary.cycles.length);
+        });
+
+        // a real ehmpathy package's published `repository` decides upstream vs deps; a dropped field moves it
+        then('each real package lands under upstream exactly when its repo owner is ehmpathy', () => {
+          const sections = asGraderSections({
+            output: getScene({ usecase }).cycles.output,
+          });
+          const ownerOursAt = / · ehmpathy\/[^ ]+ · /;
+          expect(sections.upstream.filter((line) => !ownerOursAt.test(line))).toEqual([]);
+          expect(sections.deps.filter((line) => ownerOursAt.test(line))).toEqual([]);
+          expect(sections).toMatchSnapshot(`${usecase} — grader deps + upstream packages`);
         });
 
         // .note = the exit status rides in the snapshot, so a pass/fail flip shows in review. it is not
-        //         asserted 0: a bare repo with no src entry, and cycles at floor versions outside pg-pool,
-        //         each exit the check 1 for causes this clamp does not own
+        //         asserted 0: a bare repo with no src entry fails the check for a cause this clamp does
+        //         not own. a cycle wholly inside a dep passes the grader, so it never flips the status
         then('the exit status and the cycles it finds match snapshot', () => {
           expect({
             status: getScene({ usecase }).cycles.status,
-            ...asCycleSummary({ output: getScene({ usecase }).cycles.output }),
+            ...asCycleSummary({ report: getScene({ usecase }).cycles.report }),
           }).toMatchSnapshot(`${usecase} — test:lint:cycles summary`);
         });
       });
