@@ -38,7 +38,7 @@ describe('old-stage-enum migration', () => {
       ],
     });
 
-    const targetPath = 'src/logic/getDeployTarget.ts';
+    const targetPath = 'src/domain.operations/getDeployTarget.ts';
     const read = (relativePath: string) =>
       fs.readFile(path.join(tempDir, relativePath), 'utf-8');
     const applyMigrate = () =>

@@ -17,7 +17,7 @@ import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 const CONFIG_PATH = 'src/utils/config/Config.ts';
 const IMPORTERS = [
   'src/utils/config/getAccessLabel.ts',
-  'src/logic/getSurfReport.ts',
+  'src/domain.operations/getSurfReport.ts',
 ];
 
 const exists = (filePath: string): Promise<boolean> =>

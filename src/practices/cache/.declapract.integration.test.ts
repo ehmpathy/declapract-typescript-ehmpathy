@@ -163,7 +163,7 @@ describe('cache practice with ifInstalled', () => {
       declarations: './src/.test/assets/cache/declarations',
       symlink: [{ at: 'node_modules', to: 'node_modules' }],
     });
-    const srcPath = 'src/logic/getWaveReport.ts';
+    const srcPath = 'src/domain.operations/getWaveReport.ts';
     const read = (relativePath: string) =>
       fs.readFile(path.join(tempDir, relativePath), 'utf-8');
     const applyAll = () =>
