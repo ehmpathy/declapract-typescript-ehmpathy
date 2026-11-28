@@ -1,0 +1,19 @@
+{
+  "key": "f620bb891bb7ed4a",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "rhachet-roles-ehmpathy"
+  },
+  "exid": null,
+  "title": "fix(git.release): --watch must not read a head with no check run as passed",
+  "description": "# 🌙 dream: `git.release --watch` reports green while every check is still unresolved\n\nkind: reseed · owner: ehmpathy/rhachet-roles-ehmpathy (mechanic `git.release`) · caught 2026-11-28\n\n## .the cue that fired\nright after a push to #827, `rhx git.release --watch` printed `👌 all checks passed` and\n`🫧 no runs inflight`, twice. `gh pr checks 827` showed every check unresolved at that same moment.\n\n## .the gap, precisely\nthe watch reads a check set that holds no run yet (or the prior head's) as passed. a caller that\ntrusts it would release a commit whose ci never ran: a false green on the release gate.\n\n## .the shape of the fix\nthe watch keys on the pr's current head sha. a head with no check run yet reads as `awaited` and is\nwatched, never `passed`. a clamp: a fixture pr head with zero runs must not exit 0.\n\n## .why it is not done in this round\nthe skill belongs to another repo; reseed it there via radio.",
+  "status": null,
+  "via": "gh.issues",
+  "auth": "as-human",
+  "idem": "findsert",
+  "heldSeq": 7,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "1557"
+}
