@@ -334,7 +334,7 @@ describe('check.timestamps.lock', () => {
         expect(result.code).toEqual(2);
       });
       then('the halt names the old line', () => {
-        expect(result.stderr).toContain('   └─ runbook.md:3:paged at');
+        expect(result.stderr).toContain('   ├─ file: runbook.md:3\n');
       });
       then('the halt the upgrader sees, its clock masked, matches snapshot', () => {
         // the .snap is itself scanned by this hook, so the clock is masked first
@@ -367,7 +367,7 @@ describe('check.timestamps.lock', () => {
       then('the lock passes and the scan halts with exit 2 on the .ts file', () => {
         expect(result.step).toEqual('scan');
         expect(result.code).toEqual(2);
-        expect(result.stderr).toContain('   └─ read.ts:1:');
+        expect(result.stderr).toContain('   ├─ file: read.ts:1\n');
       });
     });
   });

@@ -18,9 +18,10 @@ exports[`check.timestamps.probe given: [case1] a cases file with one clock and o
    └─ hook: src/practices/husky/best-practice/.husky/check.timestamps.sh
 
 $ git commit  # pre-commit: check.timestamps, exit 2
-✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included. remove them, zero exceptions
+✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
    ├─ why: a timestamp is a privacy leak, and churns every diff
-   └─ case.0001.md:1:paged at [timestamp]
+   ├─ file: case.0001.md:1
+   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
 
 halt	paged at [timestamp]
 pass	shipped on 2026-11-25
@@ -120,8 +121,10 @@ exports[`check.timestamps.probe given: [case6] a hook whose pattern grep cannot 
    └─ hook stderr
       ├─
       │
-      │  💥 MalfunctionError: check.timestamps could not run its pattern; the guard is broken
-      │     └─ case.0001.md (grep exit 2)
+      │  💥 MalfunctionError: check.timestamps could not scan for timestamps
+      │     ├─ file: case.0001.md
+      │     ├─ why: a failed read or scan halts the commit, never reads as clean
+      │     └─ fix: repair grep (its own words print above), then commit again
       │
       └─
 "
@@ -133,8 +136,8 @@ exports[`check.timestamps.probe given: [case7] a repo with clocks in two tracked
 🐚 check.timestamps.probe --cases @tracked --hook [repo]/src/practices/husky/best-practice/.husky/check.timestamps.sh --show verdict
    └─ hook: [repo]/src/practices/husky/best-practice/.husky/check.timestamps.sh
 
-halt	notes/a.md:1:paged at [timestamp]
-halt	notes/c.md:1:ack at [timestamp]
+halt	notes/a.md:1
+halt	notes/c.md:1
 
 files halted: 2 of 4
 "
@@ -146,9 +149,9 @@ exports[`check.timestamps.probe given: [case7] a repo with clocks in two tracked
 🐚 check.timestamps.probe --scan notes --hook [repo]/src/practices/husky/best-practice/.husky/check.timestamps.sh --show verdict
    └─ hook: [repo]/src/practices/husky/best-practice/.husky/check.timestamps.sh
 
-halt	notes/a.md:1:paged at [timestamp]
-halt	notes/c.md:1:ack at [timestamp]
-halt	notes/d.md:1:retro at [timestamp]
+halt	notes/a.md:1
+halt	notes/c.md:1
+halt	notes/d.md:1
 
 files halted: 3 of 4
 "

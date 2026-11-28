@@ -52,9 +52,13 @@ fault() {
   exit 1
 }
 
-# the hook's halt detail is its last tree line: `<path>:<line>:<text>`
+# the hook's halt detail is its `├─ file: <path>:<line>` tree line; the hook never prints the
+# line text, so a halt-shaped line inside a scanned file cannot pose as the detail
 get_halt_detail() {
-  printf '%s' "${1##*└─ }"
+  local row
+  while IFS= read -r row; do
+    case "$row" in '   ├─ file: '*) printf '%s' "${row#   ├─ file: }"; return 0 ;; esac
+  done <<< "$1"
 }
 
 # set `cleared` to the staged paths in hook order, through the one the halt names. the hook

@@ -119,7 +119,7 @@ describe('check.timestamps.probe', () => {
         expect(result.stdout).toContain(
           '✋ ConstraintError: timestamps are forbidden in tracked files',
         );
-        expect(result.stdout).toContain(asAsciiDigits('   └─ case.0001.md:1:paged at １３４２Z\n'));
+        expect(result.stdout).toContain('   ├─ file: case.0001.md:1\n');
       });
       then('the output, masked, matches snapshot', () => {
         expect(asMasked({ text: result.stdout })).toMatchSnapshot();
@@ -292,7 +292,7 @@ describe('check.timestamps.probe', () => {
       });
       then('it nests the hook stderr whole, the hook header included', () => {
         expect(result.stderr).toContain(
-          '      │  💥 MalfunctionError: check.timestamps could not run its pattern; the guard is broken\n',
+          '      │  💥 MalfunctionError: check.timestamps could not scan for timestamps\n',
         );
       });
       then('the fault, its grep line dropped, matches snapshot', () => {
@@ -318,9 +318,7 @@ describe('check.timestamps.probe', () => {
       });
       then('it prints one halt row per tracked file that halts, in name order', () => {
         expect(result.stdout).toContain(
-          asAsciiDigits(
-            'halt\tnotes/a.md:1:paged at １３４２Z\nhalt\tnotes/c.md:1:ack at １３４２Z\n\nfiles halted: 2 of 4\n',
-          ),
+          'halt\tnotes/a.md:1\nhalt\tnotes/c.md:1\n\nfiles halted: 2 of 4\n',
         );
       });
       then('it leaves the untracked and the ignored file unread', () => {
@@ -343,9 +341,7 @@ describe('check.timestamps.probe', () => {
       });
       then('it prints a halt row for the tracked and the untracked file that halt', () => {
         expect(result.stdout).toContain(
-          asAsciiDigits(
-            'halt\tnotes/a.md:1:paged at １３４２Z\nhalt\tnotes/c.md:1:ack at １３４２Z\nhalt\tnotes/d.md:1:retro at １３４２Z\n\nfiles halted: 3 of 4\n',
-          ),
+          'halt\tnotes/a.md:1\nhalt\tnotes/c.md:1\nhalt\tnotes/d.md:1\n\nfiles halted: 3 of 4\n',
         );
       });
       then('it leaves the ignored file unread, as a commit would', () => {

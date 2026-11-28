@@ -16,9 +16,31 @@
 #
 # the examples below are symbolic: h, m, s, and the date letters each stand for one digit
 
-# fail fast on errors and unbound vars (safe here: the scan captures grep's exit, so a
-# no-match does not abort and a fault halts loud; all vars are assigned before use)
+# fail fast on errors and unbound vars (safe here: every git read and scan is guarded by `||`,
+# and all vars are assigned before use)
 set -eu
+
+# halt when a read or a scan faults; a fault never reads as a clean pass
+# reads named args: what=<the step that failed> tool=<the tool that faulted> file=<the staged path, or none>
+timestamps_malfunction() {
+  TIMESTAMPS_MALFUNCTION_WHAT='a step'
+  TIMESTAMPS_MALFUNCTION_TOOL='git'
+  TIMESTAMPS_MALFUNCTION_FILE='none'
+  for TIMESTAMPS_MALFUNCTION_ARG in "$@"; do
+    case "$TIMESTAMPS_MALFUNCTION_ARG" in
+      what=*) TIMESTAMPS_MALFUNCTION_WHAT="${TIMESTAMPS_MALFUNCTION_ARG#what=}" ;;
+      tool=*) TIMESTAMPS_MALFUNCTION_TOOL="${TIMESTAMPS_MALFUNCTION_ARG#tool=}" ;;
+      file=*) TIMESTAMPS_MALFUNCTION_FILE="${TIMESTAMPS_MALFUNCTION_ARG#file=}" ;;
+    esac
+  done
+  printf '💥 MalfunctionError: check.timestamps could not %s\n' "$TIMESTAMPS_MALFUNCTION_WHAT" >&2
+  if [ "$TIMESTAMPS_MALFUNCTION_FILE" != 'none' ]; then printf '   ├─ file: %s\n' "$TIMESTAMPS_MALFUNCTION_FILE" >&2; fi
+  printf '   ├─ why: a failed read or scan halts the commit, never reads as clean\n' >&2
+  # a git fault names itself in `git status`; a grep or sed fault prints its own words above
+  if [ "$TIMESTAMPS_MALFUNCTION_TOOL" = 'git' ]; then printf '   └─ fix: repair git (git status names the fault), then commit again\n' >&2; fi
+  if [ "$TIMESTAMPS_MALFUNCTION_TOOL" != 'git' ]; then printf '   └─ fix: repair %s (its own words print above), then commit again\n' "$TIMESTAMPS_MALFUNCTION_TOOL" >&2; fi
+  exit 1
+}
 
 # a number is a clock when its SHAPE says so (a colon) or an ANCHOR vouches for it: a lead T,
 # a date before, a zone or a meridiem after. shapes with no anchor that a non-clock shares
@@ -128,7 +150,8 @@ DURATION_PATTERN='(^|[^A-Za-z0-9])P([0-9]+[YMWD])*T([0-9]+[HMS])*[0-9][0-9]:[0-9
 
 # collect staged files (added/copied/modified); skip deletions
 # core.quotepath=off emits a non-ascii path raw, so `git show` below can read it
-staged=$(git -c core.quotepath=off diff --cached --name-only --diff-filter=ACM)
+# --no-renames lists a moved-and-edited file as added, so its new lines are scanned; T keeps a type change
+staged=$(git -c core.quotepath=off diff --cached --no-renames --name-only --diff-filter=ACMT) || timestamps_malfunction what='list the staged files'
 
 # scan each staged file for a raw timestamp
 # note: the here-doc feeds the loop in the current shell (no pipe subshell),
@@ -139,36 +162,30 @@ while IFS= read -r file; do
 
   # read the staged blob; fail loud if git cannot read it
   # (git's own stderr flows straight to the terminal, never into the scanned content)
-  if ! content=$(git show ":$file"); then
-    printf '💥 MalfunctionError: check.timestamps could not read the staged blob\n' >&2
-    printf '   └─ %s\n' "$file" >&2
-    exit 1
-  fi
+  content=$(git show ":$file") || timestamps_malfunction what='read the staged blob' file="$file"
 
-  # halt if the staged content embeds a raw timestamp. strip iso durations first (sed is
-  # line-by-line, so line numbers are preserved): a duration-only line loses its clock run
-  # and falls through; a line that also holds a real stamp still matches (the stamp wins)
-  # grep exits 1 on no match, 2 on a fault (a pattern it cannot compile): a fault must halt,
-  # never read as a clean pass, else a broken pattern disables the guard. both run in the C
-  # locale, byte by byte: in a utf-8 locale, one byte that is not utf-8 makes grep read the file
-  # as binary, and -I would skip it whole
-  if ! stripped=$(printf '%s\n' "$content" | LC_ALL=C sed -E "s/$DURATION_PATTERN/\1/g"); then
-    printf '💥 MalfunctionError: check.timestamps could not strip durations; the pattern is broken\n' >&2
-    printf '   └─ %s\n' "$file" >&2
-    exit 1
-  fi
-  status=0
-  matches=$(printf '%s\n' "$stripped" | LC_ALL=C grep -nIE "$TIMESTAMP_PATTERN") || status=$?
-  if [ "$status" -gt 1 ]; then
-    printf '💥 MalfunctionError: check.timestamps could not run its pattern; the guard is broken\n' >&2
-    printf '   └─ %s (grep exit %s)\n' "$file" "$status" >&2
-    exit 1
-  fi
-  match=$(printf '%s\n' "$matches" | head -n 1)
-  if [ -n "$match" ]; then
-    printf '✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included. remove them, zero exceptions\n' >&2
+  # strip iso durations first (sed is line-by-line, so line numbers are preserved): a
+  # duration-only line loses its clock run and falls through; a line that also holds a
+  # real stamp still matches (the stamp wins). sed runs alone, so its own status is read.
+  # LC_ALL=C reads bytes, never characters: in a utf-8 locale, one byte that is not utf-8
+  # makes grep read the file as binary and -I skip it whole, and bsd sed faults on it
+  stripped=$(printf '%s\n' "$content" | LC_ALL=C sed -E "s/$DURATION_PATTERN/\1/g") || timestamps_malfunction what='mask durations before the timestamp scan' tool='sed' file="$file"
+
+  # scan for a raw timestamp. grep exits 0 on a match, 1 on none, 2 on a fault (a pattern it
+  # cannot compile); only a fault halts as a malfunction, so a broken pattern never reads as a
+  # clean pass (sh has no portable pipefail, so the status is read from grep itself)
+  TIMESTAMPS_GREP_STATUS=0
+  matches=$(printf '%s\n' "$stripped" | LC_ALL=C grep -nIE "$TIMESTAMP_PATTERN") || TIMESTAMPS_GREP_STATUS=$?
+  [ "$TIMESTAMPS_GREP_STATUS" -le 1 ] || timestamps_malfunction what='scan for timestamps' tool='grep' file="$file"
+
+  # halt if the staged content embeds a raw timestamp; name the line number only, since the line
+  # itself may also hold a key, and this halt prints before the secrets scan runs
+  line=$(printf '%s\n' "$matches" | head -n 1 | cut -d: -f1)
+  if [ -n "$line" ]; then
+    printf '✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included\n' >&2
     printf '   ├─ why: a timestamp is a privacy leak, and churns every diff\n' >&2
-    printf '   └─ %s:%s\n' "$file" "$match" >&2
+    printf '   ├─ file: %s:%s\n' "$file" "$line" >&2
+    printf '   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions\n' >&2
     exit 2
   fi
 done <<EOF
