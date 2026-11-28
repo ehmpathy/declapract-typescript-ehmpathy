@@ -69,8 +69,11 @@ skills:
   # - husky.lock.restamp: the timestamp brief names it at the one moment it is owed
   # - git.attr.get: a niche probe for `.gitattributes` work; its path line names it
   # - declapract.self.apply: the self-check failures name it at the moment it is owed
+  # - usekeyrack.boot: a niche by-hand walk of the tests-node keyrack boot; the invariant
+  #   brief define.invariant.test-suites-demand-only-own-keys sits beside it
   ref:
     - skills/use.apikeys.*
     - skills/husky.lock.restamp.sh
     - skills/git.attr.get.sh
     - skills/declapract.self.apply.sh
+    - skills/usekeyrack.boot.sh
