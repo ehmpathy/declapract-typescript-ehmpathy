@@ -26,7 +26,7 @@ describe('typescript-node compiler api read from typescript', () => {
       ],
     });
     const config = () => path.join(tempDir, 'declapract.use.yml');
-    const target = 'src/logic/getAllEnumNames.ts';
+    const target = 'src/domain.operations/getAllEnumNames.ts';
 
     when('[t0] the plan runs', () => {
       const result = useThen('plan', async () => getPlanOutputFromDeclapract({ config: config() }));

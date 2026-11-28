@@ -17,7 +17,7 @@ exports[`typescript-node compiler api read from typescript given: [case1] a repo
   ✓ evaluated practice:typescript-node
 📖 displaying results...
   * [NO_CHANGE] src/**/*.ts.declapract.test.ts
-  * [FIX_MANUAL] src/logic/getAllEnumNames.ts
+  * [FIX_MANUAL] src/domain.operations/getAllEnumNames.ts
     ✕ practice:typescript-node.bad-practice.compiler-api-from-typescript 
-  * [NO_CHANGE] src/logic/getSalutation.ts"
+  * [NO_CHANGE] src/domain.operations/getSalutation.ts"
 `;

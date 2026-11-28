@@ -22,7 +22,7 @@ const PROBE = path.join(
 
 /**
  * .what = a shim compiler: names its version, lists two files, then passes or fails a typecheck.
- *         with `--outDir`, it emits one module that requires an `@src/` alias.
+ *         with `--outDir`, it emits one module that requires an `@/src/` alias.
  * .why  = the probe installs each rung once into `$HOME/.cache/typescript.probe/<version>/`, and reuses
  *         any install it finds there; a seeded HOME lets each case pick the compiler's behavior, with
  *         no network and no real typescript install.
@@ -47,10 +47,10 @@ args=" $* "
 if [[ "$args" == *" --version "* ]]; then echo "Version ${input.version}"; exit 0; fi
 ${input.isListFailed ? `if [[ "$args" == *" --listFilesOnly "* ]]; then echo "error TS5023: Unknown compiler option '--listFilesOnly'."; exit 1; fi` : ''}
 if [[ "$args" == *" --listFilesOnly "* ]]; then echo /repo/a.ts; echo /repo/b.ts; exit 0; fi
-${input.isEmitFailed ? `if [[ "$args" == *" --outDir "* ]]; then echo "src/a.ts(1,1): error TS2307: Cannot find module '@src/x'."; exit 2; fi` : ''}
+${input.isEmitFailed ? `if [[ "$args" == *" --outDir "* ]]; then echo "src/a.ts(1,1): error TS2307: Cannot find module '@/src/x'."; exit 2; fi` : ''}
 if [[ "$args" == *" --outDir "* ]]; then
   out="\${args#* --outDir }"; out="\${out%% *}"
-  mkdir -p "$out" && echo '${input.emits ?? 'const x = require("@src/logic/x");'}' > "$out/index.js"
+  mkdir -p "$out" && echo '${input.emits ?? 'const x = require("@/src/domain.operations/x");'}' > "$out/index.js"
   exit 0
 fi
 echo "$*" >> "$0.args"
@@ -381,12 +381,12 @@ describe('typescript.probe skill', () => {
     });
   });
 
-  given('[case6] an emit whose alias rewrite leaves an @src/ specifier', () => {
+  given('[case6] an emit whose alias rewrite leaves an @/src/ specifier', () => {
     when('[t0] the probe builds and greps the tree', () => {
       const result = useBeforeAll(async () => {
         requireGnuTime();
         const scene = await genProbeScene({ slug: 'probe-emit', shims: [{ version: '9.0.0', isFailed: false }] });
-        // the shim rewrites no specifier, so the shim tsc's `@src/` require stays: the failure this case asserts on
+        // the shim rewrites no specifier, so the shim tsc's `@/src/` require stays: the failure this case asserts on
         await genTscAliasShim({ repo: scene.repo });
         return runProbe({ ...scene, args: ['--what', 'emit', '--rungs', '9.0.0'] });
       });
@@ -395,7 +395,7 @@ describe('typescript.probe skill', () => {
         expect(result.status).toEqual(1);
         expect(result.stdout).toContain('alias seam: 1 unrewritten specifier in dist/');
         expect(result.stdout).toContain('(tsc-alias 1.8.10, typescript@9.0.0)');
-        expect(result.stdout).toContain('require("@src/logic/x")');
+        expect(result.stdout).toContain('require("@/src/domain.operations/x")');
         expect(result.stdout).toContain('└─ fix: an alias whose target sits outside the build rootDir');
         expect(result.stdout).toContain('keep typescript below 7 in this repo until it does');
       });
@@ -683,7 +683,7 @@ describe('typescript.probe skill', () => {
 
   given('[case12] the real registry, compiler, and tsc-alias', () => {
     /**
-     * .what = a small repo whose one import goes through an `@src/` alias, its node_modules linked
+     * .what = a small repo whose one import goes through an `@/src/` alias, its node_modules linked
      *         to this repo's, run under the real HOME
      * .why  = the shims above pin each report shape; this case proves the probe against what it
      *         really calls: a pnpm install from the registry, a real tsc, and the real tsc-alias.
@@ -701,7 +701,7 @@ describe('typescript.probe skill', () => {
           target: 'es2020',
           strict: true,
           types: [],
-          paths: { '@src/*': ['./src/*'] },
+          paths: { '@/src/*': ['./src/*'] },
         },
         include: ['src'],
       };
@@ -710,11 +710,14 @@ describe('typescript.probe skill', () => {
         path.join(probeScene.repo, 'tsconfig.json'),
         JSON.stringify({ extends: './tsconfig.build.json', compilerOptions: { noEmit: true } }, null, 2),
       );
-      await fs.mkdir(path.join(probeScene.repo, 'src', 'logic'), { recursive: true });
-      await fs.writeFile(path.join(probeScene.repo, 'src', 'logic', 'x.ts'), 'export const x: number = 1;\n');
+      await fs.mkdir(path.join(probeScene.repo, 'src', 'domain.operations'), { recursive: true });
+      await fs.writeFile(
+        path.join(probeScene.repo, 'src', 'domain.operations', 'x.ts'),
+        'export const x: number = 1;\n',
+      );
       await fs.writeFile(
         path.join(probeScene.repo, 'src', 'index.ts'),
-        "import { x } from '@src/logic/x';\n\nexport const y: number = x + 1;\n",
+        "import { x } from '@/src/domain.operations/x';\n\nexport const y: number = x + 1;\n",
       );
       await fs.symlink(path.join(__dirname, '..', 'node_modules'), path.join(probeScene.repo, 'node_modules'));
       return probeScene;

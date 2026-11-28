@@ -259,7 +259,7 @@ exports[`typescript.probe skill given: [case5] another probe holds the lock when
 "
 `;
 
-exports[`typescript.probe skill given: [case6] an emit whose alias rewrite leaves an @src/ specifier when: [t0] the probe builds and greps the tree then: the report reads as snapped 1`] = `
+exports[`typescript.probe skill given: [case6] an emit whose alias rewrite leaves an @/src/ specifier when: [t0] the probe builds and greps the tree then: the report reads as snapped 1`] = `
 "exit 1
 --- stdout
 🐢 lets ride...
@@ -276,7 +276,7 @@ exports[`typescript.probe skill given: [case6] an emit whose alias rewrite leave
    ├─ diff: skipped, since one rung builds no second tree to compare
    │
    ├─ alias seam: 1 unrewritten specifier in dist/ (tsc-alias 1.8.10, typescript@9.0.0)
-   │  ├─ dist/index.js:1:const x = require("@src/logic/x");
+   │  ├─ dist/index.js:1:const x = require("@/src/domain.operations/x");
    │  └─ fix: an alias whose target sits outside the build rootDir (e.g. \`@/\` beside \`rootDir: src\`) is one tsc-alias cannot map; narrow it in tsconfig.build.json to a target under rootDir (\`"@/src/*": ["./src/*"]\`). if the narrowed alias itself is left, tsc-alias does not yet map \`paths\` with no \`baseUrl\`: keep typescript below 7 in this repo until it does
    │
    ├─ trees kept at: <temp>
@@ -469,7 +469,7 @@ exports[`typescript.probe skill given: [case11] the emit probe, off its clean pa
    ├─ builds
    │  └─ typescript@9.0.0 (exit 2) · 0 files emitted
    │     └─ errors (first 8 lines of the build log)
-   │        └─ src/a.ts(1,1): error TS2307: Cannot find module '@src/x'.
+   │        └─ src/a.ts(1,1): error TS2307: Cannot find module '@/src/x'.
    │
    ├─ diff and alias seam: skipped, since a build failed
    │
