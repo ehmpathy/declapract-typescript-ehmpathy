@@ -39,7 +39,71 @@ exports[`check.timestamps guard given: [case16] a staged file whose blob git can
 "
 `;
 
-exports[`check.timestamps guard given: [case18] a moved file, edited to hold a clock, staged as a rename when: [t0] the guard runs then: it halts with exit 2 and names the moved file and the line: check.timestamps halt output — rename 1`] = `
+exports[`check.timestamps guard given: [case18] a guard whose pattern grep cannot compile when: [t0] the guard runs on a clean file then: the fault output, the hook lines alone, matches snapshot 1`] = `
+"💥 MalfunctionError: check.timestamps could not scan for timestamps
+   ├─ file: notes.md
+   ├─ why: a failed read or scan halts the commit, never reads as clean
+   └─ fix: repair grep (its own words print above), then commit again
+"
+`;
+
+exports[`check.timestamps guard given: [case18] a guard whose pattern grep cannot compile when: [t1] the guard runs with a duration pattern sed cannot compile then: the fault output, the hook lines alone, matches snapshot 1`] = `
+"💥 MalfunctionError: check.timestamps could not mask durations before the timestamp scan
+   ├─ file: notes.md
+   ├─ why: a failed read or scan halts the commit, never reads as clean
+   └─ fix: repair sed (its own words print above), then commit again
+"
+`;
+
+exports[`check.timestamps guard given: [case21] a file with a newly-caught form, per form family when: [t0] the guard runs on a bare zoned basic clock then: the halt output matches snapshot 1`] = `
+"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
+   ├─ why: a timestamp is a privacy leak, and churns every diff
+   ├─ file: yield.md:1
+   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+"
+`;
+
+exports[`check.timestamps guard given: [case21] a file with a newly-caught form, per form family when: [t1] the guard runs on a zoned colon clock after a colon edge then: the halt output matches snapshot 1`] = `
+"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
+   ├─ why: a timestamp is a privacy leak, and churns every diff
+   ├─ file: yield.md:1
+   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+"
+`;
+
+exports[`check.timestamps guard given: [case21] a file with a newly-caught form, per form family when: [t2] the guard runs on a date then a bare clock then: the halt output matches snapshot 1`] = `
+"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
+   ├─ why: a timestamp is a privacy leak, and churns every diff
+   ├─ file: yield.md:1
+   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+"
+`;
+
+exports[`check.timestamps guard given: [case21] a file with a newly-caught form, per form family when: [t3] the guard runs on a one-digit colon (a ratio, F1) then: the halt output matches snapshot 1`] = `
+"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
+   ├─ why: a timestamp is a privacy leak, and churns every diff
+   ├─ file: yield.md:1
+   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+"
+`;
+
+exports[`check.timestamps guard given: [case21] a file with a newly-caught form, per form family when: [t4] the guard runs on an hour-only meridiem (F2) then: the halt output matches snapshot 1`] = `
+"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
+   ├─ why: a timestamp is a privacy leak, and churns every diff
+   ├─ file: yield.md:1
+   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+"
+`;
+
+exports[`check.timestamps guard given: [case21] a file with a newly-caught form, per form family when: [t5] the guard runs on a date then a number then: the halt output matches snapshot 1`] = `
+"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
+   ├─ why: a timestamp is a privacy leak, and churns every diff
+   ├─ file: yield.md:1
+   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+"
+`;
+
+exports[`check.timestamps guard given: [case26] a moved file, edited to hold a clock, staged as a rename when: [t0] the guard runs then: it halts with exit 2 and names the moved file and the line: check.timestamps halt output — rename 1`] = `
 "✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
    ├─ why: a timestamp is a privacy leak, and churns every diff
    ├─ file: moved.md:41
@@ -47,7 +111,7 @@ exports[`check.timestamps guard given: [case18] a moved file, edited to hold a c
 "
 `;
 
-exports[`check.timestamps guard given: [case19] a line that holds both a clock and a key when: [t0] the guard runs then: it halts with exit 2 and names the file and line only, so the key never reaches a log: check.timestamps halt output — clock beside a key 1`] = `
+exports[`check.timestamps guard given: [case27] a line that holds both a clock and a key when: [t0] the guard runs then: it halts with exit 2 and names the file and line only, so the key never reaches a log: check.timestamps halt output — clock beside a key 1`] = `
 "✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
    ├─ why: a timestamp is a privacy leak, and churns every diff
    ├─ file: debug.md:2
