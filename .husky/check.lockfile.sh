@@ -40,7 +40,3 @@ fi
 if lockfile_changed file='pnpm-lock.yaml'; then
   echo "📦 pnpm-lock.yaml ${LOCKFILE_REASON}. Run 'pnpm install' to update your locally installed dependencies."
 fi
-
-if changed 'pnpm-lock.yaml'; then
-  echo "📦 pnpm-lock.yaml changed. Run 'pnpm install' to update your locally installed dependencies."
-fi

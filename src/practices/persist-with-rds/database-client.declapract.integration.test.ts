@@ -370,8 +370,10 @@ describe('persist-with-rds pg client (#652, #664, #673)', () => {
           toMilliseconds: (args: { milliseconds?: number; seconds?: number }) =>
             (args.milliseconds ?? 0) + (args.seconds ?? 0) * 1000,
         },
-        pg: { default: { types: { setTypeParser: () => undefined } }, Client: FakeClient },
-        '@src/utils/config/getConfig': {
+        // .note = `__esModule` marks the stub as an es module, so the emitted interop helper reads its
+        //         `default` as the template's `import pg` (typescript 6 emits that helper by default)
+        pg: { __esModule: true, default: { types: { setTypeParser: () => undefined } }, Client: FakeClient },
+        '@/src/utils/config/getConfig': {
           getConfig: async () => ({
             database: {
               target: { database: 'surfdb', schema: 'surf' },
@@ -380,7 +382,7 @@ describe('persist-with-rds pg client (#652, #664, #673)', () => {
             },
           }),
         },
-        '@src/utils/environment': {
+        '@/src/utils/environment': {
           getEnvironment: async () => ({ access: 'test', server: 'local@node' }),
         },
         './asDatabaseClientSsl': { asDatabaseClientSsl: () => false },
