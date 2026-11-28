@@ -10,10 +10,10 @@
   "description": null,
   "status": "CLAIMED",
   "via": "gh.issues",
-  "auth": null,
+  "auth": "as-human",
   "idem": null,
   "heldSeq": 4,
-  "recordStatus": "QUEUED",
-  "reason": "radio.uses:blocked — global",
-  "deliveredExid": null
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "781"
 }

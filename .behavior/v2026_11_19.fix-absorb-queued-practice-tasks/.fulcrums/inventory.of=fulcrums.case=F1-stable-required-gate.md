@@ -25,4 +25,4 @@ clean. the gate is one job in `test.yml` and one context list in `resources.ts`;
 `src/practices/cicd-common/best-practice/.github/workflows/test.yml`, `src/practices/provision-github/best-practice/provision/github.repo/resources.ts`
 
 ## .verdict
-— (awaits review)
+c holds, ruled by the commander on #827: the gate is a verdict, never a test, so the job is named `guard` (not `test-passed`); its logic lives in `.github/actions/guard`, a composite action like `please-release`; protection requires `guard` + `pullreq-title`. this repo runs it on its own ci.

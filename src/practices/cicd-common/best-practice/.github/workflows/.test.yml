@@ -13,7 +13,7 @@ on:
         type: string
         default: "us-east-1"
     # .what = the result of each job (success, failure, cancelled, or skipped)
-    # .why  = the `test-passed` gate in test.yml names each job that did not pass, so a reviewer
+    # .why  = the `guard` in test.yml names each job that did not pass, so a reviewer
     #         clicks once to the cause. `jobs.<id>.result` is readable only here, in a reusable
     #         workflow's outputs, so no `actions: read` grant is needed to name them
     outputs:
@@ -300,7 +300,7 @@ jobs:
 
       - name: report slow tests
         if: always() && hashFiles('jest-results.json') != ''
-        run: bash .github/workflows/report-slow-tests.sh jest-results.json
+        uses: ./.github/actions/report-slow-tests
 
   test-shards-acceptance:
     runs-on: ubuntu-24.04
@@ -396,7 +396,7 @@ jobs:
 
       - name: report slow tests
         if: always() && hashFiles('jest-results.json') != ''
-        run: bash .github/workflows/report-slow-tests.sh jest-results.json
+        uses: ./.github/actions/report-slow-tests
 
   # .why = evaluation tests grade a brain's output and sit outside the unit, integration, and
   #        acceptance globs, so no other job runs them. in a repo with no `test:evaluation`

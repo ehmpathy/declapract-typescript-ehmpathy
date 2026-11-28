@@ -1,0 +1,19 @@
+{
+  "key": "62b24ad2e4e0b35d",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "declapract-typescript-ehmpathy"
+  },
+  "exid": null,
+  "title": "feat(cicd): the job rename pass, with test-vitals and the build-once acceptance hook",
+  "description": "# feat(cicd): the job rename pass, with test-vitals and the build-once acceptance hook\n\n## .what\n\n#827 put one stable `guard` between branch protection and the suite's job names, so a job rename\nno longer strands an upgrade pr. this pass spends that freedom, in one release:\n\n- #791, #801: the job renames each asked for\n- #790: a blessed `test-vitals` kind, via one reusable `.vitals.yml`\n- #792: a build-once `build` job for the acceptance shards, plus a `start:locally --if-present` hook\n\n## .the shape\n\nno new blueprint. the consumer already paved it: ahbode/app-storefronts-web #309 runs\n`.vitals.yml` and the build-once lanes in production. the pass ports that shape into\n`cicd-common` and checks the port against #309's workflows, job for job:\n\n- `.vitals.yml`: plan → install (if no key) → measure (matrix domain × shard) → judge, as #790 states\n- `test-shards-acceptance` restores one uploaded build, never rebuilds per shard, as #792 states\n- the renames from #791 and #801 land in the same `.test.yml` edit, so adopters take one rename,\n  not two\n\n## .gate\n\n- every adopter's protection already names `guard` (the post-merge github apply from #827). the\n  pass checks that on the fleet before it ships, since a rename under the old protection strands a pr\n- a repo with no web pages and no slow acceptance build sees no new job (`--if-present` on each hook)\n\n## .done when\n\n- one release ships #790 #791 #792 #801\n- app-storefronts-web drops its own lanes for the blessed ones, with no deviation left\n- an adopter's upgrade pr merges with no protection edit\n\nasked as a fast follow of ehmpathy/declapract-typescript-ehmpathy#827.",
+  "status": null,
+  "via": "gh.issues",
+  "auth": "as-human",
+  "idem": "findsert",
+  "heldSeq": 6,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "857"
+}

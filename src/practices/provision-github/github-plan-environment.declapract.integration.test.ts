@@ -60,9 +60,9 @@ describe('branch protection requires the stable gate (#781 #782)', () => {
     const contexts = getProtectionContexts();
 
     when('[t0] the declared contexts are read beside the workflows that report them', () => {
-      then('it requires the gate and the pr title check, and no inner job name', () => {
+      then('it requires the guard and the pr title check, and no inner job name', () => {
         // a protection that names inner jobs strands every pr whose jobs were renamed
-        expect(contexts).toEqual(['test-passed', 'pullreq-title']);
+        expect(contexts).toEqual(['guard', 'pullreq-title']);
       });
 
       then('each required name is a top-level job a workflow reports, so none can wait forever', () => {
@@ -73,11 +73,11 @@ describe('branch protection requires the stable gate (#781 #782)', () => {
             (yaml.parse(readFileSync(join(__dirname, '..', relpath), 'utf-8')) as { jobs: Record<string, unknown> })
               .jobs,
           );
-        expect(jobsOf('cicd-common/best-practice/.github/workflows/test.yml')).toContain('test-passed');
+        expect(jobsOf('cicd-common/best-practice/.github/workflows/test.yml')).toContain('guard');
         expect(jobsOf('cicd-common/best-practice/.github/workflows/review.yml')).toContain('pullreq-title');
       });
 
-      then('the practice readme names the one apply that moves an older protection to the gate', () => {
+      then('the practice readme names the one apply that moves an older protection to the guard', () => {
         // an adopter whose live protection names the pre-`suite /` checks sees its upgrade pr wait on
         // checks no job reports; the readme is where that adopter reads the cure
         const readme = readFileSync(join(__dirname, 'best-practice/.declapract.readme.md'), 'utf-8');

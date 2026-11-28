@@ -11,7 +11,7 @@ import { given, then, useBeforeAll, when } from 'test-fns';
  *         matched zero rows and went silent-green for its whole life (radio #602). this clamps the
  *         go-forward: it reads endTime-startTime, ranks by wall-clock, and — the whole point of the
  *         fix — fails LOUD if a future schema change zeroes the durations again, never silent-green.
- * .how  = spawn the shipped best-practice/.github/workflows/report-slow-tests.sh against fixture
+ * .how  = spawn the shipped best-practice/.github/actions/report-slow-tests/report-slow-tests.sh against fixture
  *         jest-results.json files, with GITHUB_STEP_SUMMARY pointed at a temp file, and assert the
  *         exit code, the summary table, and the stdout annotations.
  * .note = subject is the SHIPPED shell template. this file sits at the PRACTICE ROOT (not under
@@ -23,7 +23,7 @@ import { given, then, useBeforeAll, when } from 'test-fns';
 // the shell under test (the distributed best-practice template)
 const scriptPath = path.join(
   __dirname,
-  'best-practice/.github/workflows/report-slow-tests.sh',
+  'best-practice/.github/actions/report-slow-tests/report-slow-tests.sh',
 );
 
 // write a fixture jest-results.json + a fresh summary sink into a temp dir; return their paths

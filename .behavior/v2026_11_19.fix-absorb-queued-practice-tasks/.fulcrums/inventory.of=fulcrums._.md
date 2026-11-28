@@ -2,7 +2,7 @@
 
 | case | title | rework | status | confidence |
 |---|---|---|---|---|
-| F1 | [F1-stable-required-gate](./inventory.of=fulcrums.case=F1-stable-required-gate.md) | clean | best-guessed | 80% |
+| F1 | [F1-stable-required-gate](./inventory.of=fulcrums.case=F1-stable-required-gate.md) | clean | ruled (commander: c, named `guard`) | 80% |
 | F2 | [F2-defer-check-renames](./inventory.of=fulcrums.case=F2-defer-check-renames.md) | clean | ruled — stands (director) | 85% |
 | F3 | [F3-jest-ignore-all-but-this](./inventory.of=fulcrums.case=F3-jest-ignore-all-but-this.md) | clean | best-guessed | 90% |
 | F4 | [F4-decline-timestamp-store-exemption](./inventory.of=fulcrums.case=F4-decline-timestamp-store-exemption.md) | clean | ruled — stands (director) | 92% |
