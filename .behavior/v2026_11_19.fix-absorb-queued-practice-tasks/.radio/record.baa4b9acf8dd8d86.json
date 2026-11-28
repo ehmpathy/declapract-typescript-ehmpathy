@@ -1,0 +1,19 @@
+{
+  "key": "baa4b9acf8dd8d86",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "declapract-typescript-ehmpathy"
+  },
+  "exid": null,
+  "title": "fix(persist-with-rds): each repo testdb binds a port no other repo binds",
+  "description": "# fix(persist-with-rds): each repo's testdb binds a port no other repo binds\n\n## .what\n\ntwo repos on one box both bind the testdb default port, so the second `start:testdb` meets the\nfirst one's container. #827 (from #805 #807) made the clash loud: `docker:clear` removes only its own\ncompose project, and a port held by another container halts `start:testdb` and names the holder.\nloud is not enough. two repos must never contend for one port at all.\n\n## .the shape\n\n- each repo declares its own testdb port, derived once at apply from the repo slug: a stable hash\n  into a reserved range (e.g. 15000–15999), never the shared default\n- `config/test.json` `database.tunnel.local.port`, the compose `ports:` map, and\n  `useWakeOfTestdb` all read that one declared port\n- the per-worktree `TESTDB_PORT` override (useTestdbPortOverride) stays on top, so two worktrees of\n  one repo still split\n- two repos whose hashes collide fail at apply, with both repo names and the fix (declare an\n  explicit port), never at run time\n\n## .done when\n\n- two repos with testdbs, started at once on one box, each start green with no `--force`\n- a clamp: two fixture repos, each applied, get distinct ports. a forced hash clash halts at apply\n  with the fix named\n\n## .why\n\nthe clash now fails loud, but each repo still steps on the next. one declared port per repo\nremoves the contention, not just its symptom.\n\nasked as a fast follow of ehmpathy/declapract-typescript-ehmpathy#827 (review thread on #805 #807).",
+  "status": null,
+  "via": "gh.issues",
+  "auth": "as-human",
+  "idem": "findsert",
+  "heldSeq": 5,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "856"
+}
