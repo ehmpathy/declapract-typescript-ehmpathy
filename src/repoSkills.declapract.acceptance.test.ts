@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
+import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
@@ -179,8 +179,8 @@ const asStdoutStable = (input: { stdout: string }): string =>
   stripVTControlCharacters(input.stdout).replace(/^\s*> took [\d.]+ seconds\n/gm, '');
 
 /**
- * .what = proves the contracts of this repo's own skills, `git.attr.get` and
- *         `declapract.self.apply`, through real runs
+ * .what = proves the contracts of this repo's own skills, `git.attr.get`,
+ *         `declapract.self.apply`, and `usekeyrack.boot`, through real runs
  * .why  = a skill a human or a robot reaches for must name the fix on every bad input, keep
  *         its exit codes semantic, and (for a reader skill) keep stdout clean to pipe. the
  *         skills sit under `.agent/`, which jest ignores, so the suite sits at the `src/` root
@@ -1841,6 +1841,133 @@ describe('repo skills', () => {
       then('the report reads as snapped', () => {
         expect(asWalkMasked({ stdout: result.stdout, steps: WALK_SHIM_STEPS_MASKED })).toMatchSnapshot('declapract.walk — a patched pg-pool');
       });
+    });
+  });
+
+  /**
+   * .what = proves `usekeyrack.boot`: its help, a fix named on each bad input, and the two
+   *         boots a mechanic walks (own key absent refuses; own key granted runs clean)
+   * .note = the owner `declapract-probe` has no host manifest, so every key reads absent on any
+   *         host unless the case grants it; the skill strips CI from the boot, so it never skips
+   */
+  given('[case11] usekeyrack.boot, over a scratch repo with an own key and a role key', () => {
+    const repoRoot = path.join(__dirname, '..');
+    const tempDir = genTempDir({ slug: 'skill-usekeyrack-boot' });
+    const tempDirEmpty = genTempDir({ slug: 'skill-usekeyrack-boot-empty' });
+    mkdirSync(path.join(tempDir, '.agent/repo=probepkg/role=agent'), { recursive: true });
+    writeFileSync(
+      path.join(tempDir, '.agent/keyrack.yml'),
+      [
+        'org: ehmpathy',
+        'extends:',
+        '  - .agent/repo=probepkg/role=agent/keyrack.yml',
+        'env.test:',
+        '  - DECLAPRACT_PROBE_OWN_KEY',
+        '',
+      ].join('\n'),
+    );
+    writeFileSync(
+      path.join(tempDir, '.agent/repo=probepkg/role=agent/keyrack.yml'),
+      'org: ehmpathy\nenv.test:\n  - DECLAPRACT_PROBE_ROLE_KEY\n',
+    );
+    const run = (input: { args: string[] }) =>
+      runSkill({ skill: 'usekeyrack.boot', args: input.args, cwd: repoRoot, stdin: null, env: {} });
+    const asReadable = (input: { text: string }): string =>
+      asMasked({ text: stripVTControlCharacters(input.text), tempDir: tempDirEmpty })
+        .split(realpathSync(tempDir))
+        .join('[tempdir]')
+        .split(tempDir)
+        .join('[tempdir]');
+
+    when('[t0] --help is asked', () => {
+      then('it prints usage, options, and guarantee to stdout, exit 0', () => {
+        const result = run({ args: ['--help'] });
+        expect(result.status).toEqual(0);
+        expect(result.stdout).toContain('usage:');
+        expect(result.stdout).toContain('--grant');
+        expect(result.stdout).not.toContain('set -euo pipefail');
+        expect(result.stdout).not.toMatch(/^#/m); // plain help, no comment markers
+        expect(result.stdout).toMatchSnapshot('usekeyrack.boot --help');
+      });
+
+      then('the --skill, --repo, and --role args rhx passes are skipped, so help still prints', () => {
+        const result = run({
+          args: ['--skill', 'usekeyrack.boot', '--repo', '.this', '--role', 'any', '--help'],
+        });
+        expect(result.status).toEqual(0);
+        expect(result.stdout).toEqual(run({ args: ['--help'] }).stdout);
+      });
+    });
+
+    when('[t1] bad input is given', () => {
+      const cases = [
+        { slug: 'no args', args: [] as string[] },
+        { slug: 'a dir with no manifest', args: ['--dir', tempDirEmpty] },
+        { slug: 'an access outside test, prep, prod', args: ['--dir', tempDir, '--access', 'qa'] },
+        { slug: '--access with no value', args: ['--dir', tempDir, '--access'] },
+        { slug: 'a mode outside strict, lenient', args: ['--dir', tempDir, '--mode', 'loose'] },
+        { slug: 'a grant with no equals', args: ['--dir', tempDir, '--grant', 'NOEQUALS'] },
+        { slug: 'an unknown option', args: ['--dir', tempDir, '--acess', 'prep'] },
+      ];
+      cases.forEach((thisCase) =>
+        then(`${thisCase.slug}: a ConstraintError on stderr, exit 2, stdout empty`, () => {
+          const result = run({ args: thisCase.args });
+          expect(result.status).toEqual(2);
+          expect(result.stderr).toContain('✋ ConstraintError:');
+          expect(result.stdout).toEqual('');
+          expect(asReadable({ text: result.stderr })).toMatchSnapshot(
+            `usekeyrack.boot — ${thisCase.slug}`,
+          );
+        }),
+      );
+    });
+
+    when('[t2] the boot runs with no key granted', () => {
+      then('the boot refuses on the own key alone, and the skill exits with its code', () => {
+        const result = run({ args: ['--dir', tempDir] });
+        expect(result.status).toEqual(2);
+        expect(result.stdout).toContain('ehmpathy.test.DECLAPRACT_PROBE_OWN_KEY');
+        expect(result.stdout).not.toContain('DECLAPRACT_PROBE_ROLE_KEY');
+        expect(result.stdout).toContain('└─ boot exit: 2');
+        expect(asReadable({ text: result.stdout })).toMatchSnapshot(
+          'usekeyrack.boot — own key absent',
+        );
+      });
+    });
+
+    when('[t3] the boot runs with the own key granted, the role key still absent', () => {
+      then('the boot runs clean: naught on either stream, exit 0', () => {
+        const result = run({
+          args: ['--dir', tempDir, '--grant', 'DECLAPRACT_PROBE_OWN_KEY=probe-own-value'],
+        });
+        expect(result.status).toEqual(0);
+        expect(result.stdout).toContain('│  └─ (naught)');
+        expect(result.stdout).not.toContain('DECLAPRACT_PROBE_ROLE_KEY');
+        expect(result.stdout).not.toContain('probe-own-value');
+        expect(result.stdout).toContain('└─ boot exit: 0');
+        expect(asReadable({ text: result.stdout })).toMatchSnapshot(
+          'usekeyrack.boot — own key granted',
+        );
+      });
+    });
+
+    when('[t4] --access or --mode moves the boot off the strict test gate that [t2] refuses', () => {
+      const cases = [
+        // the own key is declared under env.test only, so prep access demands no key
+        { slug: '--access prep', args: ['--dir', tempDir, '--access', 'prep'] },
+        // lenient never refuses on a key
+        { slug: '--mode lenient', args: ['--dir', tempDir, '--mode', 'lenient'] },
+      ];
+      cases.forEach((thisCase) =>
+        then(`${thisCase.slug}, no key granted: the boot runs clean, exit 0`, () => {
+          const result = run({ args: thisCase.args });
+          expect(result.status).toEqual(0);
+          expect(result.stdout).toContain(`usekeyrack.boot --dir ${tempDir}`);
+          expect(result.stdout).toContain(thisCase.slug); // the header echoes the flag it read
+          expect(result.stdout).toContain('└─ boot exit: 0');
+          expect(result.stdout).not.toContain('DECLAPRACT_PROBE_OWN_KEY');
+        }),
+      );
     });
   });
 });

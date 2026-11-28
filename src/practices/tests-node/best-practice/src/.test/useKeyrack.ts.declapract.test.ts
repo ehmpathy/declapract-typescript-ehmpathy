@@ -5,6 +5,8 @@ import { getError, given, then, when } from 'test-fns';
 
 import {
   exportAwsCredentialsFromSsoProfile,
+  getAllKeyrackKeyNamesForEnv,
+  getAllOwnKeyrackManifestPaths,
   getOneAwsSsoProfileFromEnv,
   getOneKeyrackEnvForAcceptance,
   isAwsAuthDeclared,
@@ -394,12 +396,16 @@ describe('isAwsAuthDeclared', () => {
 
 /**
  * .what = clamps #611/#612: when the repo declares aws auth, useKeyrack bars the ec2 metadata service
- *         and sources keyrack strict, so an absent credential fails loud instead of a silent fall to
- *         the box's instance role.
+ *         and sources each key the repo declares strict, so an absent own credential fails loud
+ *         instead of a silent fall to the box's instance role.
  * .why  = on a dev box with no AWS_PROFILE, the sdk credential chain reached the ec2 instance role, so
  *         a suite passed against resources it never meant to touch.
- * .teeth = drop the `AWS_EC2_METADATA_DISABLED` line and [case1]/[case3] redden; drop the strict-mode
- *          gate and [case1]'s mode assertion reddens; widen the bar past the aws gate and [case2] reddens.
+ * .note = the #611/#612 strict promise covers the repo's own keys, not the merged manifest: strict over
+ *         role keys refused boots on keys no test reads. amended on record in
+ *         `define.invariant.test-suites-demand-only-own-keys`; [case1][t1] pins the no-own-key scenario.
+ * .teeth = drop the `AWS_EC2_METADATA_DISABLED` line and [case1]/[case3] redden; drop the keyed strict
+ *          source of an own key and [case1][t0]'s mode assertion reddens; make the bulk source strict
+ *          and [case1][t1] reddens; widen the bar past the aws gate and [case2] reddens.
  */
 describe('useKeyrack', () => {
   // an in-memory view of the two files useKeyrack reads, so the gate runs with no fs boundary
@@ -412,11 +418,16 @@ describe('useKeyrack', () => {
 
   // a keyrack stub that records each source call
   const genKeyrackStub = () => {
-    const calls: Array<{ env: string; owner: string; mode?: string }> = [];
+    const calls: Array<{ env: string; owner: string; key?: string; mode?: string }> = [];
     return {
       calls,
       keyrack: {
-        source: (input: { env: string; owner: string; mode?: 'strict' | 'lenient' }) => {
+        source: (input: {
+          env: string;
+          owner: string;
+          key?: string;
+          mode?: 'strict' | 'lenient';
+        }) => {
           calls.push(input);
         },
       },
@@ -433,7 +444,10 @@ describe('useKeyrack', () => {
           env,
           cwd: '/repo',
           keyrack: stub.keyrack,
-          readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'awsAccountId: 123' }),
+          readText: asReadText({
+            [KEYRACK_YML]: 'org: ehmpathy\nenv.all:\n  - AWS_PROFILE\nenv.test: null',
+            [USE_YML]: 'awsAccountId: 123',
+          }),
           exportCreds: () => ({ AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE' }),
         },
       );
@@ -442,13 +456,34 @@ describe('useKeyrack', () => {
         expect(env.AWS_EC2_METADATA_DISABLED).toEqual('true');
       });
 
-      then('keyrack is sourced strict, so an absent key fails loud', () => {
-        expect(stub.calls).toEqual([{ env: 'test', owner: 'ehmpath', mode: 'strict' }]);
+      then('the own aws key is sourced strict by name, so an absent key fails loud', () => {
+        expect(stub.calls).toEqual([
+          { env: 'test', owner: 'ehmpath', mode: 'lenient' },
+          { env: 'test', owner: 'ehmpath', key: 'AWS_PROFILE', mode: 'strict' },
+        ]);
       });
 
       then('the sso profile creds are spliced in, and AWS_PROFILE is removed', () => {
         expect(env.AWS_ACCESS_KEY_ID).toEqual('AKIAEXAMPLE');
         expect(env.AWS_PROFILE).toBeUndefined();
+      });
+    });
+
+    when('[t1] useKeyrack runs with test access, and the manifest declares no own key', () => {
+      const stub = genKeyrackStub();
+      useKeyrack(
+        { env: 'test' },
+        {
+          env: { AWS_PROFILE: 'my-sso-profile' },
+          cwd: '/repo',
+          keyrack: stub.keyrack,
+          readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'awsAccountId: 123' }),
+          exportCreds: () => ({ AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE' }),
+        },
+      );
+
+      then('only the merged manifest is sourced, lenient: strict gates no key, since none is own', () => {
+        expect(stub.calls).toEqual([{ env: 'test', owner: 'ehmpath', mode: 'lenient' }]);
       });
     });
   });
@@ -519,6 +554,55 @@ describe('useKeyrack', () => {
         expect(env).toEqual(after1);
       });
     });
+
+    when('[t2] useKeyrack runs a second time on the same env, with an own key declared', () => {
+      const env: NodeJS.ProcessEnv = { AWS_ACCESS_KEY_ID: 'AKIASHELL' };
+      const stub = genKeyrackStub();
+      const context = {
+        env,
+        cwd: '/repo',
+        keyrack: stub.keyrack,
+        // an own key, so the strict keyed source runs on each call
+        readText: asReadText({
+          [KEYRACK_YML]: 'org: ehmpathy\nenv.all:\n  - AWS_PROFILE\nenv.test: null',
+          [USE_YML]: 'awsAccountId: 123',
+        }),
+      };
+      useKeyrack({ env: 'test' }, context);
+      const after1 = { ...env };
+      const callsAfter1 = [...stub.calls];
+      useKeyrack({ env: 'test' }, context);
+
+      then('the second run changes zero keys (idempotent)', () => {
+        expect(env).toEqual(after1);
+      });
+
+      then('the second run makes the same source calls as the first, the keyed strict one too', () => {
+        expect(stub.calls).toEqual([...callsAfter1, ...callsAfter1]);
+        expect(callsAfter1).toContainEqual({ env: 'test', owner: 'ehmpath', key: 'AWS_PROFILE', mode: 'strict' });
+      });
+    });
+  });
+
+  given('[case4] an unattended ci runner', () => {
+    when('[t0] useKeyrack runs', () => {
+      const env: NodeJS.ProcessEnv = { CI: 'true' };
+      const stub = genKeyrackStub();
+      useKeyrack(
+        { env: 'test' },
+        {
+          env,
+          cwd: '/repo',
+          keyrack: stub.keyrack,
+          readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'awsAccountId: 123' }),
+        },
+      );
+
+      then('keyrack and the metadata bar are skipped, as before', () => {
+        expect(stub.calls).toEqual([]);
+        expect(env.AWS_EC2_METADATA_DISABLED).toBeUndefined();
+      });
+    });
   });
 
   given('[case5] a repo whose use.yml names awsAccountId only in a comment', () => {
@@ -545,17 +629,140 @@ describe('useKeyrack', () => {
     });
   });
 
-  given('[case4] an unattended ci runner', () => {
-    when('[t0] useKeyrack runs', () => {
-      const env: NodeJS.ProcessEnv = { CI: 'true' };
+  /**
+   * .what = clamps the incident: a strict boot demands only the keys the repo itself declares.
+   * .why  = a strict bulk source refused the run on OPENROUTER_API_KEY, a key only a role manifest
+   *         (via `extends`) listed, so suites halted before test 1 on a key no test reads.
+   * .teeth = restore `keyrackSdk.source({ env, owner, mode })` and [t0] reddens: the strict call has
+   *          no `key`, so the whole merged manifest (role keys included) is gated.
+   */
+  given('[case6] an aws repo whose role extends list a key the repo never declares', () => {
+    const manifestRoot = [
+      'org: ahbode',
+      'extends:',
+      '  - .agent/repo=bhrain/role=reviewer/keyrack.yml',
+      '  - .agent/repo=ehmpathy/role=mechanic/keyrack.yml',
+      'env.all:',
+      '  - key: AWS_PROFILE',
+      '    is-optional-if-has: AWS_ACCESS_KEY_ID',
+      'env.prod: null',
+      'env.prep: null',
+      'env.test: null',
+    ].join('\n');
+
+    when('[t0] useKeyrack runs strict with test access', () => {
+      const env: NodeJS.ProcessEnv = { AWS_ACCESS_KEY_ID: 'AKIASHELL' };
       const stub = genKeyrackStub();
       useKeyrack(
-        { env: 'test' },
+        { env: 'test', mode: 'strict' },
         {
           env,
           cwd: '/repo',
           keyrack: stub.keyrack,
-          readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'awsAccountId: 123' }),
+          readText: asReadText({
+            [KEYRACK_YML]: manifestRoot,
+            [USE_YML]: 'awsAccountId: 123',
+            // the role manifest lists the unread key; useKeyrack must never read it as own
+            '/repo/.agent/repo=ehmpathy/role=mechanic/keyrack.yml':
+              'org: ehmpathy\nenv.test:\n  - OPENROUTER_API_KEY',
+          }),
+        },
+      );
+
+      then('the merged manifest is sourced lenient, so a role key never refuses', () => {
+        expect(stub.calls[0]).toEqual({ env: 'test', owner: 'ehmpath', mode: 'lenient' });
+      });
+
+      then('only the own key is sourced strict, by name', () => {
+        expect(stub.calls.slice(1)).toEqual([
+          { env: 'test', owner: 'ehmpath', key: 'AWS_PROFILE', mode: 'strict' },
+        ]);
+      });
+
+      then('no strict source runs without a key (no gate over the merged manifest)', () => {
+        expect(stub.calls.filter((call) => call.mode === 'strict' && !call.key)).toEqual([]);
+      });
+    });
+  });
+
+  /**
+   * .what = clamps F3: a manifest the repo extends from its own `.agent/repo=.this/` tree is own.
+   * .why  = rhachet declares the brain keys its own tests read in `.agent/repo=.this/role=test/`
+   *         and extends it; an origin rule that treated every extend as a role would make them lenient.
+   * .teeth = drop the `repo=.this` extend read and [t0]'s keyed list loses the three brain keys.
+   */
+  given('[case7] a repo that declares its test keys in a repo=.this extend', () => {
+    when('[t0] useKeyrack runs strict with test access', () => {
+      const stub = genKeyrackStub();
+      useKeyrack(
+        { env: 'test', mode: 'strict' },
+        {
+          env: {},
+          cwd: '/repo',
+          keyrack: stub.keyrack,
+          readText: asReadText({
+            [KEYRACK_YML]: [
+              'org: ehmpathy',
+              'extends:',
+              '  - .agent/repo=.this/role=test/keyrack.yml',
+              '  - .agent/repo=ehmpathy/role=mechanic/keyrack.yml',
+              'env.prod: null',
+              'env.test: null',
+            ].join('\n'),
+            [USE_YML]: 'useCase: npm-package',
+            '/repo/.agent/repo=.this/role=test/keyrack.yml':
+              'org: ehmpathy\nenv.test:\n  - OPENAI_API_KEY\n  - XAI_API_KEY\n  - ANTHROPIC_API_KEY\nenv.all: []',
+            // the role manifest also lists XAI_API_KEY: an own key a role shares stays strict
+            '/repo/.agent/repo=ehmpathy/role=mechanic/keyrack.yml':
+              'org: ehmpathy\nenv.test:\n  - OPENROUTER_API_KEY\n  - XAI_API_KEY',
+          }),
+        },
+      );
+
+      then('each repo=.this key is sourced strict by name, a role-shared one too; the role-only key is not', () => {
+        expect(stub.calls).toEqual([
+          { env: 'test', owner: 'ehmpath', mode: 'lenient' },
+          { env: 'test', owner: 'ehmpath', key: 'OPENAI_API_KEY', mode: 'strict' },
+          { env: 'test', owner: 'ehmpath', key: 'XAI_API_KEY', mode: 'strict' },
+          { env: 'test', owner: 'ehmpath', key: 'ANTHROPIC_API_KEY', mode: 'strict' },
+        ]);
+      });
+    });
+  });
+
+  given('[case8] a lenient boot (integration, no aws auth) over a repo with own keys', () => {
+    when('[t0] useKeyrack runs in its default mode', () => {
+      const stub = genKeyrackStub();
+      useKeyrack(
+        { env: 'test' },
+        {
+          env: {},
+          cwd: '/repo',
+          keyrack: stub.keyrack,
+          readText: asReadText({
+            [KEYRACK_YML]: 'org: ehmpathy\nenv.test:\n  - STRIPE_API_KEY',
+            [USE_YML]: 'useCase: npm-package',
+          }),
+        },
+      );
+
+      then('only the lenient bulk source runs; no own key is gated (unchanged)', () => {
+        expect(stub.calls).toEqual([{ env: 'test', owner: 'ehmpath', mode: 'lenient' }]);
+      });
+    });
+  });
+
+  given('[case9] a repo that declares no keyrack manifest', () => {
+    when('[t0] useKeyrack runs strict', () => {
+      const env: NodeJS.ProcessEnv = {};
+      const stub = genKeyrackStub();
+      useKeyrack(
+        { env: 'test', mode: 'strict' },
+        {
+          env,
+          cwd: '/repo',
+          keyrack: stub.keyrack,
+          readText: asReadText({ [USE_YML]: 'awsAccountId: 123' }),
         },
       );
 
@@ -565,6 +772,349 @@ describe('useKeyrack', () => {
       });
     });
   });
+
+  /**
+   * .what = clamps the own-extend walk: it follows `repo=.this` extends as deep as keyrack does, and
+   *         refuses a cycle as keyrack does, and sources a key two branches share once.
+   * .teeth = read only the root's own extends (one level) and [t0] loses NESTED_KEY; drop the
+   *          `pathsAbove` check and [t1] never returns (the cycle recurses without end).
+   */
+  given('[case10] a repo=.this manifest that extends another, which extends one more', () => {
+    const manifests = {
+      [KEYRACK_YML]: 'org: ehmpathy\nextends:\n  - .agent/repo=.this/role=a/keyrack.yml\nenv.test: null',
+      [USE_YML]: 'useCase: npm-package',
+      '/repo/.agent/repo=.this/role=a/keyrack.yml':
+        'org: ehmpathy\nextends:\n  - .agent/repo=.this/role=b/keyrack.yml\nenv.test:\n  - OUTER_KEY',
+    };
+
+    when('[t0] useKeyrack runs strict with test access, and the chain ends', () => {
+      const stub = genKeyrackStub();
+      useKeyrack(
+        { env: 'test', mode: 'strict' },
+        {
+          env: {},
+          cwd: '/repo',
+          keyrack: stub.keyrack,
+          readText: asReadText({
+            ...manifests,
+            '/repo/.agent/repo=.this/role=b/keyrack.yml': 'org: ehmpathy\nenv.test:\n  - NESTED_KEY',
+          }),
+        },
+      );
+
+      then('the nested own key is sourced strict, and each own key once', () => {
+        expect(stub.calls).toEqual([
+          { env: 'test', owner: 'ehmpath', mode: 'lenient' },
+          { env: 'test', owner: 'ehmpath', key: 'OUTER_KEY', mode: 'strict' },
+          { env: 'test', owner: 'ehmpath', key: 'NESTED_KEY', mode: 'strict' },
+        ]);
+      });
+    });
+
+    when('[t1] useKeyrack runs strict with test access, and the last extends the first back', () => {
+      const error = getError(() =>
+        useKeyrack(
+          { env: 'test', mode: 'strict' },
+          {
+            env: {},
+            cwd: '/repo',
+            keyrack: genKeyrackStub().keyrack,
+            readText: asReadText({
+              ...manifests,
+              '/repo/.agent/repo=.this/role=b/keyrack.yml':
+                'org: ehmpathy\nextends:\n  - .agent/repo=.this/role=a/keyrack.yml\nenv.test:\n  - NESTED_KEY',
+            }),
+          },
+        ),
+      );
+
+      then('it refuses with a ConstraintError that names the file whose extend leads back', () => {
+        expect(error).toBeInstanceOf(ConstraintError);
+        expect(error.message).toContain(
+          'circular extends in keyrack manifest: .agent/repo=.this/role=b/keyrack.yml extends .agent/repo=.this/role=a/keyrack.yml',
+        );
+      });
+
+      then('the refusal a human reads matches snapshot', () => {
+        expect(error.message).toContain('drop that extend from .agent/repo=.this/role=b/keyrack.yml');
+        expect(error.message).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case11] a repo that extends a repo=.this manifest absent from disk', () => {
+    when('[t0] useKeyrack runs strict with test access', () => {
+      const error = getError(() =>
+        useKeyrack(
+          { env: 'test', mode: 'strict' },
+          {
+            env: {},
+            cwd: '/repo',
+            keyrack: genKeyrackStub().keyrack,
+            readText: asReadText({
+              [KEYRACK_YML]: 'org: ehmpathy\nextends:\n  - .agent/repo=.this/role=test/keyrack.yml\nenv.test: null',
+              [USE_YML]: 'useCase: npm-package',
+            }),
+          },
+        ),
+      );
+
+      then('it refuses with a ConstraintError that names the absent path', () => {
+        expect(error).toBeInstanceOf(ConstraintError);
+        expect(error.message).toContain(
+          'extended keyrack manifest not found: .agent/repo=.this/role=test/keyrack.yml',
+        );
+      });
+
+      then('the refusal a human reads matches snapshot', () => {
+        expect(error.message).toContain('create it, or drop it from extends');
+        expect(error.message).toMatchSnapshot();
+      });
+    });
+  });
+
+  given('[case12] two repo=.this manifests that both extend a third', () => {
+    when('[t0] useKeyrack runs strict with test access', () => {
+      const stub = genKeyrackStub();
+      useKeyrack(
+        { env: 'test', mode: 'strict' },
+        {
+          env: {},
+          cwd: '/repo',
+          keyrack: stub.keyrack,
+          readText: asReadText({
+            [KEYRACK_YML]: [
+              'org: ehmpathy',
+              'extends:',
+              '  - .agent/repo=.this/role=a/keyrack.yml',
+              '  - .agent/repo=.this/role=b/keyrack.yml',
+              'env.test: null',
+            ].join('\n'),
+            [USE_YML]: 'useCase: npm-package',
+            '/repo/.agent/repo=.this/role=a/keyrack.yml':
+              'org: ehmpathy\nextends:\n  - .agent/repo=.this/role=c/keyrack.yml\nenv.test: null',
+            '/repo/.agent/repo=.this/role=b/keyrack.yml':
+              'org: ehmpathy\nextends:\n  - .agent/repo=.this/role=c/keyrack.yml\nenv.test: null',
+            '/repo/.agent/repo=.this/role=c/keyrack.yml': 'org: ehmpathy\nenv.test:\n  - SHARED_KEY',
+          }),
+        },
+      );
+
+      then('the shared key is sourced strict once', () => {
+        expect(stub.calls).toEqual([
+          { env: 'test', owner: 'ehmpath', mode: 'lenient' },
+          { env: 'test', owner: 'ehmpath', key: 'SHARED_KEY', mode: 'strict' },
+        ]);
+      });
+    });
+  });
+});
+
+/**
+ * .what = clamps which extends count as the repo's own: only those under `.agent/repo=.this/`.
+ * .teeth = drop the prefix filter and the other-package case reddens (a role manifest read as own);
+ *          drop the canonical posix cast and the `./`-led and step-out cases redden.
+ */
+describe('getAllOwnKeyrackManifestPaths', () => {
+  const asManifest = (text: string) => ({ path: '.agent/keyrack.yml', text });
+
+  const TEST_CASES: Array<{
+    description: string;
+    given: { text: string };
+    expect: { output: string[] };
+  }> = [
+    {
+      description: 'a repo=.this extend is own; other-package role extends are not',
+      given: {
+        text: [
+          'org: ehmpathy',
+          'extends:',
+          '  - .agent/repo=.this/role=test/keyrack.yml',
+          '  - .agent/repo=bhrain/role=reviewer/keyrack.yml',
+          '  - .agent/repo=ehmpathy/role=mechanic/keyrack.yml',
+        ].join('\n'),
+      },
+      expect: { output: ['.agent/repo=.this/role=test/keyrack.yml'] },
+    },
+    {
+      description: 'a manifest with no extends has no own extend',
+      given: { text: 'org: ehmpathy\nenv.test:\n  - AWS_PROFILE' },
+      expect: { output: [] },
+    },
+    {
+      description: 'a `./`-led repo=.this extend is own, in its canonical form',
+      given: { text: 'org: ehmpathy\nextends:\n  - ./.agent/repo=.this/role=test/keyrack.yml' },
+      expect: { output: ['.agent/repo=.this/role=test/keyrack.yml'] },
+    },
+    {
+      description: 'an extend that steps out of repo=.this to another package is not own',
+      given: {
+        text: 'org: ehmpathy\nextends:\n  - .agent/repo=.this/../repo=bhrain/role=reviewer/keyrack.yml',
+      },
+      expect: { output: [] },
+    },
+  ];
+
+  TEST_CASES.map((thisCase) =>
+    test(thisCase.description, () => {
+      expect(getAllOwnKeyrackManifestPaths({ manifest: asManifest(thisCase.given.text) })).toEqual(
+        thisCase.expect.output,
+      );
+    }),
+  );
+
+  /**
+   * .what = clamps the refusals: each manifest shape keyrack's own load refuses, refuses here too,
+   *         named with its file.
+   * .teeth = restore a silent `{}` / `[]` fallback and each case reddens (no throw).
+   */
+  const REFUSAL_CASES: Array<{ description: string; given: { text: string }; expect: { message: string } }> = [
+    {
+      description: 'invalid yaml refuses, named',
+      given: { text: 'org: ehmpathy\nextends: [unclosed' },
+      expect: { message: 'keyrack manifest has invalid yaml: .agent/keyrack.yml' },
+    },
+    {
+      description: 'an empty manifest refuses: its root is no record',
+      given: { text: '' },
+      expect: { message: 'keyrack manifest root must be a record: .agent/keyrack.yml' },
+    },
+    {
+      description: 'a list root refuses: its root is no record',
+      given: { text: '- .agent/repo=.this/role=test/keyrack.yml' },
+      expect: { message: 'keyrack manifest root must be a record: .agent/keyrack.yml' },
+    },
+    {
+      description: 'a scalar extends refuses: extends must be a list of paths',
+      given: { text: 'org: ehmpathy\nextends: .agent/repo=.this/role=test/keyrack.yml' },
+      expect: { message: 'keyrack manifest extends must be a list of paths: .agent/keyrack.yml' },
+    },
+  ];
+
+  REFUSAL_CASES.map((thisCase) =>
+    test(thisCase.description, () => {
+      const error = getError(() =>
+        getAllOwnKeyrackManifestPaths({ manifest: asManifest(thisCase.given.text) }),
+      );
+      expect(error).toBeInstanceOf(ConstraintError);
+      expect(error.message).toContain(thisCase.expect.message);
+      expect(error.message).toMatchSnapshot();
+    }),
+  );
+});
+
+/**
+ * .what = clamps the own-key list: `env.all` + `env.<env>`, every entry shape keyrack reads, deduped.
+ * .teeth = drop `env.all` and the env.all case reddens; drop the dedupe and the overlap case reddens;
+ *          read only `key:` records and the legacy and widened cases redden (an own key left lenient).
+ */
+describe('getAllKeyrackKeyNamesForEnv', () => {
+  // each manifest text, named by its position, as the gate names each file it reads
+  const asManifests = (texts: string[]) =>
+    Array.from(texts, (text, index) => ({ path: `manifest-${index}.yml`, text }));
+
+  const TEST_CASES: Array<{
+    description: string;
+    given: { texts: string[]; env: string };
+    expect: { output: string[] };
+  }> = [
+    {
+      description: 'env.all keys apply to the env, then env.<env> keys',
+      given: {
+        texts: ['org: ahbode\nenv.all:\n  - AWS_PROFILE\nenv.test:\n  - USAGE_EVENTS_INGEST_TOKEN'],
+        env: 'test',
+      },
+      expect: { output: ['AWS_PROFILE', 'USAGE_EVENTS_INGEST_TOKEN'] },
+    },
+    {
+      description: 'a `key:` entry (is-optional-if-has) reads by its key',
+      given: {
+        texts: [
+          'org: ahbode\nenv.all:\n  - key: AWS_PROFILE\n    is-optional-if-has: AWS_ACCESS_KEY_ID\nenv.test: null',
+        ],
+        env: 'test',
+      },
+      expect: { output: ['AWS_PROFILE'] },
+    },
+    {
+      description: 'a legacy `KEY: <grade>` entry reads by its field name',
+      given: { texts: ['org: ahbode\nenv.test:\n  - STRIPE_API_KEY: encrypted'], env: 'test' },
+      expect: { output: ['STRIPE_API_KEY'] },
+    },
+    {
+      description: 'a widened `KEY: { reaches }` entry reads by its field name',
+      given: {
+        texts: ['org: ahbode\nenv.test:\n  - GITHUB_TOKEN:\n      reaches:\n        - beav@ehmpathy.com'],
+        env: 'test',
+      },
+      expect: { output: ['GITHUB_TOKEN'] },
+    },
+    {
+      description: 'another env section is not read',
+      given: {
+        texts: ['org: ahbode\nenv.prep:\n  - OPENROUTER_API_KEY\nenv.test: null'],
+        env: 'test',
+      },
+      expect: { output: [] },
+    },
+    {
+      description: 'a key in env.all and env.<env>, and in two manifests, is listed once',
+      given: {
+        texts: [
+          'org: ahbode\nenv.all:\n  - AWS_PROFILE\nenv.test:\n  - AWS_PROFILE',
+          'org: ahbode\nenv.test:\n  - AWS_PROFILE',
+        ],
+        env: 'test',
+      },
+      expect: { output: ['AWS_PROFILE'] },
+    },
+    {
+      description: 'null and absent sections declare no key',
+      given: { texts: ['org: ahbode\nenv.prod: null\nenv.test: null'], env: 'test' },
+      expect: { output: [] },
+    },
+    {
+      description: 'a section that is no list declares no key, as keyrack reads it',
+      given: { texts: ['org: ahbode\nenv.prod: null\nenv.test:\n  AWS_PROFILE: encrypted'], env: 'test' },
+      expect: { output: [] },
+    },
+  ];
+
+  TEST_CASES.map((thisCase) =>
+    test(thisCase.description, () => {
+      expect(
+        getAllKeyrackKeyNamesForEnv({ manifests: asManifests(thisCase.given.texts), env: thisCase.given.env }),
+      ).toEqual(thisCase.expect.output);
+    }),
+  );
+
+  /**
+   * .what = clamps the entry refusals: an entry keyrack's own parse refuses, refuses here too, named.
+   * .teeth = restore a silent skip and each case reddens (no throw, the bad entry dropped).
+   */
+  const REFUSAL_CASES: Array<{ description: string; given: { text: string }; expect: { message: string } }> = [
+    {
+      description: 'an entry that is no name and no record refuses',
+      given: { text: 'org: ahbode\nenv.test:\n  - 42' },
+      expect: { message: 'invalid key entry in keyrack manifest: manifest-0.yml' },
+    },
+    {
+      description: 'an empty record entry refuses',
+      given: { text: 'org: ahbode\nenv.test:\n  - {}' },
+      expect: { message: 'empty key entry in keyrack manifest: manifest-0.yml' },
+    },
+  ];
+
+  REFUSAL_CASES.map((thisCase) =>
+    test(thisCase.description, () => {
+      const error = getError(() =>
+        getAllKeyrackKeyNamesForEnv({ manifests: asManifests([thisCase.given.text]), env: 'test' }),
+      );
+      expect(error).toBeInstanceOf(ConstraintError);
+      expect(error.message).toContain(thisCase.expect.message);
+      expect(error.message).toMatchSnapshot();
+    }),
+  );
 });
 
 /**

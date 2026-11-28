@@ -53,3 +53,76 @@ exports[`getOneKeyrackEnvForAcceptance given: [case4] ACCESS holds a value outsi
   "access": "dev"
 }"
 `;
+
+exports[`getAllKeyrackKeyNamesForEnv an empty record entry refuses 1`] = `
+"✋ ConstraintError: empty key entry in keyrack manifest: manifest-0.yml. each key entry must name its key
+
+{
+  "path": "manifest-0.yml"
+}"
+`;
+
+exports[`getAllKeyrackKeyNamesForEnv an entry that is no name and no record refuses 1`] = `
+"✋ ConstraintError: invalid key entry in keyrack manifest: manifest-0.yml. declare each key as a name or a record
+
+{
+  "path": "manifest-0.yml",
+  "entry": 42
+}"
+`;
+
+exports[`getAllOwnKeyrackManifestPaths a list root refuses: its root is no record 1`] = `
+"✋ ConstraintError: keyrack manifest root must be a record: .agent/keyrack.yml. declare org and env.* sections at its top level
+
+{
+  "path": ".agent/keyrack.yml"
+}"
+`;
+
+exports[`getAllOwnKeyrackManifestPaths a scalar extends refuses: extends must be a list of paths 1`] = `
+"✋ ConstraintError: keyrack manifest extends must be a list of paths: .agent/keyrack.yml. list each extend on its own line, as \`- <path>\`
+
+{
+  "path": ".agent/keyrack.yml"
+}"
+`;
+
+exports[`getAllOwnKeyrackManifestPaths an empty manifest refuses: its root is no record 1`] = `
+"✋ ConstraintError: keyrack manifest root must be a record: .agent/keyrack.yml. declare org and env.* sections at its top level
+
+{
+  "path": ".agent/keyrack.yml"
+}"
+`;
+
+exports[`getAllOwnKeyrackManifestPaths invalid yaml refuses, named 1`] = `
+"✋ ConstraintError: keyrack manifest has invalid yaml: .agent/keyrack.yml. fix the yaml, then rerun
+
+{
+  "path": ".agent/keyrack.yml"
+}"
+`;
+
+exports[`getOneKeyrackEnvForAcceptance given: [case3] neither ACCESS nor LOCALLY, outside ci then: the message names the fix: acceptance access absent message 1`] = `"✋ ConstraintError: no ACCESS set for a cloud acceptance run. set ACCESS=prep|prod for a cloud acceptance run, or LOCALLY=true for an in-process run."`;
+
+exports[`useKeyrack given: [case10] a repo=.this manifest that extends another, which extends one more when: [t1] useKeyrack runs strict with test access, and the last extends the first back then: the refusal a human reads matches snapshot 1`] = `
+"✋ ConstraintError: circular extends in keyrack manifest: .agent/repo=.this/role=b/keyrack.yml extends .agent/repo=.this/role=a/keyrack.yml, already in the chain. drop that extend from .agent/repo=.this/role=b/keyrack.yml
+
+{
+  "path": ".agent/repo=.this/role=a/keyrack.yml",
+  "extendedBy": ".agent/repo=.this/role=b/keyrack.yml",
+  "pathsAbove": [
+    ".agent/keyrack.yml",
+    ".agent/repo=.this/role=a/keyrack.yml",
+    ".agent/repo=.this/role=b/keyrack.yml"
+  ]
+}"
+`;
+
+exports[`useKeyrack given: [case11] a repo that extends a repo=.this manifest absent from disk when: [t0] useKeyrack runs strict with test access then: the refusal a human reads matches snapshot 1`] = `
+"✋ ConstraintError: extended keyrack manifest not found: .agent/repo=.this/role=test/keyrack.yml. create it, or drop it from extends
+
+{
+  "path": ".agent/repo=.this/role=test/keyrack.yml"
+}"
+`;
