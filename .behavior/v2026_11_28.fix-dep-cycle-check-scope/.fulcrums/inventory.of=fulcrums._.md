@@ -19,3 +19,4 @@
 | F15 | a refusal another tool owns (declapract's check error, dpdm's crash) keeps that tool's shape | clean | best-guess | 75% |
 | F16 | the contract "a dep cycle fails the gate" is retired, not relaxed | dirty | ruled: taken (director, via the vision's approval) | 97% |
 | F17 | tests on raw dpdm output pin which files form a loop, never its order or blank lines; the grader suite pins the exact layout | clean | best-guess | 88% |
+| F18 | a generated file in `src/` stays in the cycle check's scope; its loops are cured in the generator | clean | best-guess, for the commander | 75% |
