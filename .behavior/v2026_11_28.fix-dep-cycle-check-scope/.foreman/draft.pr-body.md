@@ -53,7 +53,6 @@ the repo, grades as own. a red gate now always means code this repo can cure.
 - `test-fns.temp.free` skill and test-fns autoprune in the three jest configs: the integration suites here wrote `/tmp/test-fns` dirs that were never freed, and filled a shared box's disk; autoprune frees them at suite end, the skill frees a worktree's dir by hand
 - `declapract.walk` skill: main's version, taken whole at the rebase. this branch's walk extras (consumer repo removed on exit, `--keep`, the own-cycle and partial-apply refusal steps) are dropped from this pr and caught as a followup
 - rhachet and role bumps, `declapract` 0.13.27: `npm run upgrade:rhachet`, which the review guards ran under
-- root `.husky/check.lockfile.sh` pnpm line: the husky practice applied to this repo
 
 ## fulcrums for the commander to rule
 
