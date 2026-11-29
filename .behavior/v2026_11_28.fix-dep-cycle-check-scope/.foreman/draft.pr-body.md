@@ -46,12 +46,12 @@ the repo, grades as own. a red gate now always means code this repo can cure.
 - `lint-cycles-command`: a partial apply exits 2 before dpdm walks; the report path is ignored under the git practice's `.gitignore`
 - `pg-pool-patch` case6, a real pnpm install: the pg ↔ pg-pool dep cycle now passes, listed under deps ([t1]); an own-source loop still fails ([t2]); a dpdm failure with a stale clean report left behind stays red ([t3]). with the old command restored, [t1] goes red
 - `typecheckBestPracticeTemplates`: `lambda-service`, `-with-rds`, `-with-dynamodb` keep their dep-cycle list, status 1 → 0
-- `rhx declapract.walk --usecase lambda-service-with-rds`: every gated step exits as owed; the dep cycles pass, and an own cycle and a partial apply each refuse with exit 2
+- `rhx declapract.walk --usecase lambda-service-with-rds`, before the rebase onto main: the dep cycles pass, and an own cycle and a partial apply each refuse with exit 2
 
 ## also in this pr, outside the lint change
 
 - `test-fns.temp.free` skill and test-fns autoprune in the three jest configs: the integration suites here wrote `/tmp/test-fns` dirs that were never freed, and filled a shared box's disk; autoprune frees them at suite end, the skill frees a worktree's dir by hand
-- `declapract.walk` skill: removes its consumer repo on exit (`--keep` to retain one), gates the own-cycle and partial-apply refusals on exit 2, and names the fix for each bad input; its refusals and help are snapped in `repoSkills` case10
+- `declapract.walk` skill: main's version, taken whole at the rebase. this branch's walk extras (consumer repo removed on exit, `--keep`, the own-cycle and partial-apply refusal steps) are dropped from this pr and caught as a followup
 - rhachet and role bumps, `declapract` 0.13.27: `npm run upgrade:rhachet`, which the review guards ran under
 - root `.husky/check.lockfile.sh` pnpm line: the husky practice applied to this repo
 
