@@ -1169,3 +1169,217 @@ exports[`repo skills given: [case10] declapract.walk, in a scene whose declaprac
 🐢 bummer dude...
 "
 `;
+
+exports[`repo skills given: [case11] test-fns.temp.free, in a worktree with its own temp dir and a peer when: [t0] it runs with no args (plan) then: the output matches snapshot: test-fns.temp.free — plan 1`] = `
+"🐢 heres the wave...
+
+🐚 test-fns.temp.free --mode plan
+   ├─ host: [host]
+   ├─ link: none
+   ├─ dir: [tempdir]/[repo]
+   ├─ size: [size]
+   ├─ all of [tempdir] (read only)
+   │  ├─ [size] · [tempdir]/[repo]
+   │  └─ [size] · [tempdir]/peer-worktree
+   │
+   └─ disk: [disk]
+
+🥥 run with --mode apply to free it
+"
+`;
+
+exports[`repo skills given: [case11] test-fns.temp.free, in a worktree with its own temp dir and a peer when: [t1] it runs with --mode apply then: the output matches snapshot: test-fns.temp.free — apply 1`] = `
+"🐢 heres the wave...
+
+🐚 test-fns.temp.free --mode apply
+   ├─ host: [host]
+   ├─ link: none
+   ├─ dir: [tempdir]/[repo]
+   ├─ size: [size]
+   ├─ all of [tempdir], before the free (read only)
+   │  ├─ [size] · [tempdir]/[repo]
+   │  └─ [size] · [tempdir]/peer-worktree
+   │
+   ├─ freed: [size]
+   └─ disk: [disk]
+
+🐢 righteous! dir freed
+"
+`;
+
+exports[`repo skills given: [case11] test-fns.temp.free, in a worktree with its own temp dir and a peer when: [t2] a jest run from this worktree is live then: the refusal matches snapshot: test-fns.temp.free — live run 1`] = `
+"✋ ConstraintError: a jest run from this worktree is live
+   ├─ live: [process]
+   └─ fix: let it finish, or stop it, then rerun
+"
+`;
+
+exports[`repo skills given: [case11] test-fns.temp.free, in a worktree with its own temp dir and a peer when: [t2] a jest run from this worktree is live then: the report before the refusal matches snapshot: test-fns.temp.free — live run, report 1`] = `
+"🐢 heres the wave...
+
+🐚 test-fns.temp.free --mode apply
+   ├─ host: [host]
+   ├─ link: none
+   ├─ dir: [tempdir]/[repo]
+   ├─ size: [size]
+   ├─ all of [tempdir], before the free (read only)
+   │  ├─ [size] · [tempdir]/[repo]
+   │  └─ [size] · [tempdir]/peer-worktree
+   │
+   └─ disk: [disk]
+"
+`;
+
+exports[`repo skills given: [case11] test-fns.temp.free, in a worktree with its own temp dir and a peer when: [t3] --mode is given with no value then: a ConstraintError names the fix, exit 2: test-fns.temp.free — --mode with no value 1`] = `
+"✋ ConstraintError: --mode needs a value
+   └─ fix: rhx test-fns.temp.free --mode plan|apply
+"
+`;
+
+exports[`repo skills given: [case11] test-fns.temp.free, in a worktree with its own temp dir and a peer when: [t4] --mode is given a value it does not know then: a ConstraintError names the fix, exit 2: test-fns.temp.free — bad --mode 1`] = `
+"✋ ConstraintError: --mode must be plan or apply, got: yolo
+   └─ fix: rhx test-fns.temp.free --mode plan|apply
+"
+`;
+
+exports[`repo skills given: [case11] test-fns.temp.free, in a worktree with its own temp dir and a peer when: [t5] it runs with --mode apply and its own dir is absent then: the output matches snapshot: test-fns.temp.free — apply, dir absent 1`] = `
+"🐢 heres the wave...
+
+🐚 test-fns.temp.free --mode apply
+   ├─ host: [host]
+   ├─ link: none
+   ├─ dir: [tempdir]/[repo]
+   ├─ size: absent
+   ├─ all of [tempdir], before the free (read only)
+   │  └─ [size] · [tempdir]/peer-worktree
+   │
+   ├─ freed: naught, the dir is absent
+   └─ disk: [disk]
+
+🐢 righteous!
+"
+`;
+
+exports[`repo skills given: [case11] test-fns.temp.free, in a worktree with its own temp dir and a peer when: [t6] it runs with --help then: it prints its header to stdout, no shell source, exit 0: test-fns.temp.free — help 1`] = `
+".what = measure, then free, this worktree's own test-fns temp dir
+        (/tmp/test-fns/<worktree-dirname>), and print the disk after
+
+.why  = genTempDir keeps every dir a run makes until the run's own
+        autoprune teardown reclaims it, or a 24h age gate does. a run
+        with no teardown wired (or one killed mid-suite) leaves full
+        pnpm installs in /tmp, and a shared box fills. this frees only
+        the dir this worktree owns, never a peer's
+
+usage:
+  rhx test-fns.temp.free                 # plan: measure only
+  rhx test-fns.temp.free --mode apply    # free it
+
+options:
+  --mode plan|apply           plan measures only (default); apply frees the dir
+  --skill|--repo|--role <v>   selectors rhx forwards on its own; each takes a
+                              value, and the skill ignores them
+
+guarantee:
+  - touches only <root>/<worktree-dirname>, never a peer dir;
+    <root> = $TEST_FNS_ROOT, else /tmp/test-fns
+  - refuses (exit 2) while a jest run from this worktree is live,
+    probed once to report and again just before the delete
+  - a fault in the live-run or size probe fails loud (exit 1), never deletes
+  - plan by default; apply removes the dir, then re-measures
+  - exit 0 = done, 1 = malfunction, 2 = constraint (bad arg, no repo, live run)
+"
+`;
+
+exports[`repo skills given: [case11] test-fns.temp.free, in a worktree with its own temp dir and a peer when: [t7] it is given an arg it does not know then: a ConstraintError names the fix, exit 2: test-fns.temp.free — unknown arg 1`] = `
+"✋ ConstraintError: unknown arg: --force
+   └─ fix: rhx test-fns.temp.free [--mode plan|apply]
+"
+`;
+
+exports[`repo skills given: [case11] test-fns.temp.free, in a worktree with its own temp dir and a peer when: [t8] a selector flag is given a flag where its value belongs then: the refusal matches snapshot: test-fns.temp.free — selector flag with no value 1`] = `
+"✋ ConstraintError: --repo needs a value
+   └─ fix: rhx test-fns.temp.free [--mode plan|apply]
+"
+`;
+
+exports[`repo skills given: [case11] test-fns.temp.free, in a worktree with its own temp dir and a peer when: [t9] the worktree has used genTempDir, so its link resolves then: the output matches snapshot: test-fns.temp.free — link resolves 1`] = `
+"🐢 heres the wave...
+
+🐚 test-fns.temp.free --mode plan
+   ├─ host: [host]
+   ├─ link: [tempdir]/[repo]
+   ├─ dir: [tempdir]/[repo]
+   ├─ size: [size]
+   ├─ all of [tempdir] (read only)
+   │  ├─ [size] · [tempdir]/[repo]
+   │  └─ [size] · [tempdir]/peer-worktree
+   │
+   └─ disk: [disk]
+
+🥥 run with --mode apply to free it
+"
+`;
+
+exports[`repo skills given: [case11] test-fns.temp.free, in a worktree with its own temp dir and a peer when: [t10] the worktree link dangles then: the output matches snapshot: test-fns.temp.free — link dangles 1`] = `
+"🐢 heres the wave...
+
+🐚 test-fns.temp.free --mode plan
+   ├─ host: [host]
+   ├─ link: dangles, to [tempdir]/gone
+   ├─ dir: [tempdir]/[repo]
+   ├─ size: [size]
+   ├─ all of [tempdir] (read only)
+   │  ├─ [size] · [tempdir]/[repo]
+   │  └─ [size] · [tempdir]/peer-worktree
+   │
+   └─ disk: [disk]
+
+🥥 run with --mode apply to free it
+"
+`;
+
+exports[`repo skills given: [case11] test-fns.temp.free, in a worktree with its own temp dir and a peer when: [t11] the temp root has no dir at all then: the output matches snapshot: test-fns.temp.free — empty root 1`] = `
+"🐢 heres the wave...
+
+🐚 test-fns.temp.free --mode plan
+   ├─ host: [host]
+   ├─ link: none
+   ├─ dir: [tempdir]/[repo]
+   ├─ size: absent
+   ├─ all of [tempdir] (read only)
+   │  └─ (empty)
+   │
+   └─ disk: [disk]
+
+🐢 righteous! naught to free
+"
+`;
+
+exports[`repo skills given: [case11] test-fns.temp.free, in a worktree with its own temp dir and a peer when: [t12] the size probe faults then: the refusal matches snapshot: test-fns.temp.free — size probe fault 1`] = `
+"💥 MalfunctionError: could not measure the dir
+   ├─ dir: [tempdir]/[repo]
+   ├─ cause: simulated du fault
+   └─ fix: check read access to [tempdir]/[repo], then rerun
+"
+`;
+
+exports[`repo skills given: [case11] test-fns.temp.free, in a worktree with its own temp dir and a peer when: [t13] the live-run probe faults then: the refusal matches snapshot: test-fns.temp.free — live-run probe fault 1`] = `
+"💥 MalfunctionError: the live-run probe failed, so a live jest run cannot be ruled out
+   ├─ probe: pgrep -af jest (exit 3)
+   ├─ cause: simulated pgrep fault
+   └─ fix: check that pgrep (procps) is installed, then rerun
+"
+`;
+
+exports[`repo skills given: [case11] test-fns.temp.free, in a worktree with its own temp dir and a peer when: [t15] the temp root resolves to \`/\`, so the own dir would escape it then: the refusal matches snapshot: test-fns.temp.free — unsafe dir 1`] = `
+"💥 MalfunctionError: the worktree name resolved to an unsafe dir
+   ├─ dir: /[repo]
+   └─ fix: run from inside a worktree whose dir has a name
+"
+`;
+
+exports[`repo skills given: [case12] test-fns.temp.free, outside any git repo when: [t0] a valid call is made then: a ConstraintError names the fix, not a raw git fatal, exit 2: test-fns.temp.free — outside a repo 1`] = `
+"✋ ConstraintError: not inside a git worktree
+   └─ fix: run from within the worktree whose temp dir you want freed
+"
+`;

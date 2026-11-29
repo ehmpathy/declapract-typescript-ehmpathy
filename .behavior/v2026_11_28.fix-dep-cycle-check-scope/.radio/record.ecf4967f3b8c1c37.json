@@ -1,0 +1,19 @@
+{
+  "key": "ecf4967f3b8c1c37",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "rhachet-roles-ehmpathy"
+  },
+  "exid": null,
+  "title": "fix(mechanic): declapract.upgrade stone 3.1 grades own-source cycles only; dep cycles route upstream",
+  "description": "# 🌙 dream: narrow the premise of rule.forbid.dpdm-exclude-change\n\nkind = reseed · owner = ehmpathy/rhachet-roles-ehmpathy · caught 2026-11-28\n\n## .the cue that fired\nthe vision for `fix-dep-cycle-check-scope` changes the lint gate so a cycle wholly inside a dep no longer fails. the mechanic rule `rule.forbid.dpdm-exclude-change` says the lint must catch dep cycles because they \"break consumers at runtime\".\n\n## .the gap, precisely\n- the rule's ban (no prod-dep or `node_modules` entry in `.dpdmrc.yaml`) stays true, and the new gate needs it: the walk must reach deps to name ehmpathy cycles\n- its premise — a dep cycle must fail the lint — no longer matches the template\n- its \"runtime crash\" and \"install fails\" claims overstate: node's commonjs loader resolves a cycle with partial exports (nodejs.org/api/modules.html#cycles)\n\n- the `declapract.upgrade` stone 3.1 guard (`skills/declapract.upgrade/templates/3.1.repair.test.defects.guard`), review `has-eliminated-dependency-cycles`, calls every dep cycle \"owned or not\" a BLOCKER. after the gate change a crew sees green and still self-blocks. `1.upgrade.invoke.stone` § dpdm cycle detection says the same\n\n## .the shape of the fix\n- the rule: keep the ban. rewrite `.why`: the walk reaches deps so cycles in ehmpathy packages are named for an upstream cure; the gate grades only own source. drop the install-fail line of its table\n- the 3.1 guard, `has-eliminated-dependency-cycles`: own-source cycles must reach zero; an ehmpathy dep cycle owes one upstream task (cite the `upstream` lines), never a halt; a third-party dep cycle owes no action. `has-respected-dpdm-exclude` stays as written\n- `1.upgrade.invoke.stone` § dpdm cycle detection: match the guard\n\n## .why it is not done in this round\nthe rule lives in rhachet-roles-ehmpathy, another repo; this route owns the declapract template only.",
+  "status": null,
+  "via": "gh.issues",
+  "auth": null,
+  "idem": "findsert",
+  "heldSeq": 4,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "1553"
+}

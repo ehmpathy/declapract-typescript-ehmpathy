@@ -14,6 +14,13 @@ exports[`typecheck best-practice templates given: [usecase] app-react-native-exp
 ]
 `;
 
+exports[`typecheck best-practice templates given: [usecase] app-react-native-expo applied to a bare repo when: [t3] the emitted cycle check runs, as \`npm run test:lint\` does then: each real package lands under upstream exactly when its repo owner is ehmpathy: app-react-native-expo — grader deps + upstream packages 1`] = `
+{
+  "deps": [],
+  "upstream": [],
+}
+`;
+
 exports[`typecheck best-practice templates given: [usecase] app-react-native-expo applied to a bare repo when: [t3] the emitted cycle check runs, as \`npm run test:lint\` does then: the exit status and the cycles it finds match snapshot: app-react-native-expo — test:lint:cycles summary 1`] = `
 {
   "analyzed": false,
@@ -36,6 +43,20 @@ exports[`typecheck best-practice templates given: [usecase] lambda-service appli
 ]
 `;
 
+exports[`typecheck best-practice templates given: [usecase] lambda-service applied to a bare repo when: [t3] the emitted cycle check runs, as \`npm run test:lint\` does then: each real package lands under upstream exactly when its repo owner is ehmpathy: lambda-service — grader deps + upstream packages 1`] = `
+{
+  "deps": [
+    "bottleneck@[version] · SGrondin/bottleneck · 1 cycle",
+    "inherits@[version] · isaacs/inherits · 1 cycle",
+  ],
+  "upstream": [
+    "domain-objects@[version] · ehmpathy/domain-objects · 2 cycles",
+    "helpful-errors@[version] · ehmpathy/helpful-errors · 1 cycle",
+    "with-simple-cache@[version] · ehmpathy/with-simple-cache · 2 cycles",
+  ],
+}
+`;
+
 exports[`typecheck best-practice templates given: [usecase] lambda-service applied to a bare repo when: [t3] the emitted cycle check runs, as \`npm run test:lint\` does then: the exit status and the cycles it finds match snapshot: lambda-service — test:lint:cycles summary 1`] = `
 {
   "analyzed": true,
@@ -44,11 +65,11 @@ exports[`typecheck best-practice templates given: [usecase] lambda-service appli
     "domain-objects -> domain-objects",
     "domain-objects -> domain-objects -> domain-objects",
     "helpful-errors -> helpful-errors",
-    "util -> inherits",
+    "inherits -> util",
     "with-simple-cache -> with-simple-cache",
     "with-simple-cache -> with-simple-cache -> with-simple-cache -> with-simple-cache",
   ],
-  "status": 1,
+  "status": 0,
 }
 `;
 
@@ -66,6 +87,20 @@ exports[`typecheck best-practice templates given: [usecase] lambda-service-with-
 ]
 `;
 
+exports[`typecheck best-practice templates given: [usecase] lambda-service-with-dynamodb applied to a bare repo when: [t3] the emitted cycle check runs, as \`npm run test:lint\` does then: each real package lands under upstream exactly when its repo owner is ehmpathy: lambda-service-with-dynamodb — grader deps + upstream packages 1`] = `
+{
+  "deps": [
+    "bottleneck@[version] · SGrondin/bottleneck · 1 cycle",
+    "inherits@[version] · isaacs/inherits · 1 cycle",
+  ],
+  "upstream": [
+    "domain-objects@[version] · ehmpathy/domain-objects · 2 cycles",
+    "helpful-errors@[version] · ehmpathy/helpful-errors · 1 cycle",
+    "with-simple-cache@[version] · ehmpathy/with-simple-cache · 2 cycles",
+  ],
+}
+`;
+
 exports[`typecheck best-practice templates given: [usecase] lambda-service-with-dynamodb applied to a bare repo when: [t3] the emitted cycle check runs, as \`npm run test:lint\` does then: the exit status and the cycles it finds match snapshot: lambda-service-with-dynamodb — test:lint:cycles summary 1`] = `
 {
   "analyzed": true,
@@ -74,11 +109,11 @@ exports[`typecheck best-practice templates given: [usecase] lambda-service-with-
     "domain-objects -> domain-objects",
     "domain-objects -> domain-objects -> domain-objects",
     "helpful-errors -> helpful-errors",
-    "util -> inherits",
+    "inherits -> util",
     "with-simple-cache -> with-simple-cache",
     "with-simple-cache -> with-simple-cache -> with-simple-cache -> with-simple-cache",
   ],
-  "status": 1,
+  "status": 0,
 }
 `;
 
@@ -96,6 +131,20 @@ exports[`typecheck best-practice templates given: [usecase] lambda-service-with-
 ]
 `;
 
+exports[`typecheck best-practice templates given: [usecase] lambda-service-with-rds applied to a bare repo when: [t3] the emitted cycle check runs, as \`npm run test:lint\` does then: each real package lands under upstream exactly when its repo owner is ehmpathy: lambda-service-with-rds — grader deps + upstream packages 1`] = `
+{
+  "deps": [
+    "bottleneck@[version] · SGrondin/bottleneck · 1 cycle",
+    "inherits@[version] · isaacs/inherits · 1 cycle",
+  ],
+  "upstream": [
+    "domain-objects@[version] · ehmpathy/domain-objects · 2 cycles",
+    "helpful-errors@[version] · ehmpathy/helpful-errors · 1 cycle",
+    "with-simple-cache@[version] · ehmpathy/with-simple-cache · 2 cycles",
+  ],
+}
+`;
+
 exports[`typecheck best-practice templates given: [usecase] lambda-service-with-rds applied to a bare repo when: [t3] the emitted cycle check runs, as \`npm run test:lint\` does then: the exit status and the cycles it finds match snapshot: lambda-service-with-rds — test:lint:cycles summary 1`] = `
 {
   "analyzed": true,
@@ -104,11 +153,11 @@ exports[`typecheck best-practice templates given: [usecase] lambda-service-with-
     "domain-objects -> domain-objects",
     "domain-objects -> domain-objects -> domain-objects",
     "helpful-errors -> helpful-errors",
-    "util -> inherits",
+    "inherits -> util",
     "with-simple-cache -> with-simple-cache",
     "with-simple-cache -> with-simple-cache -> with-simple-cache -> with-simple-cache",
   ],
-  "status": 1,
+  "status": 0,
 }
 `;
 
@@ -123,6 +172,13 @@ exports[`typecheck best-practice templates given: [usecase] npm-package applied 
   "src/domain.objects/index.ts",
   "src/domain.operations/**/*.ts",
 ]
+`;
+
+exports[`typecheck best-practice templates given: [usecase] npm-package applied to a bare repo when: [t3] the emitted cycle check runs, as \`npm run test:lint\` does then: each real package lands under upstream exactly when its repo owner is ehmpathy: npm-package — grader deps + upstream packages 1`] = `
+{
+  "deps": [],
+  "upstream": [],
+}
 `;
 
 exports[`typecheck best-practice templates given: [usecase] npm-package applied to a bare repo when: [t3] the emitted cycle check runs, as \`npm run test:lint\` does then: the exit status and the cycles it finds match snapshot: npm-package — test:lint:cycles summary 1`] = `
@@ -146,6 +202,13 @@ exports[`typecheck best-practice templates given: [usecase] rhachet-roles-packag
 ]
 `;
 
+exports[`typecheck best-practice templates given: [usecase] rhachet-roles-package applied to a bare repo when: [t3] the emitted cycle check runs, as \`npm run test:lint\` does then: each real package lands under upstream exactly when its repo owner is ehmpathy: rhachet-roles-package — grader deps + upstream packages 1`] = `
+{
+  "deps": [],
+  "upstream": [],
+}
+`;
+
 exports[`typecheck best-practice templates given: [usecase] rhachet-roles-package applied to a bare repo when: [t3] the emitted cycle check runs, as \`npm run test:lint\` does then: the exit status and the cycles it finds match snapshot: rhachet-roles-package — test:lint:cycles summary 1`] = `
 {
   "analyzed": false,
@@ -165,6 +228,13 @@ exports[`typecheck best-practice templates given: [usecase] typescript-project a
   "src/domain.objects/index.ts",
   "src/domain.operations/**/*.ts",
 ]
+`;
+
+exports[`typecheck best-practice templates given: [usecase] typescript-project applied to a bare repo when: [t3] the emitted cycle check runs, as \`npm run test:lint\` does then: each real package lands under upstream exactly when its repo owner is ehmpathy: typescript-project — grader deps + upstream packages 1`] = `
+{
+  "deps": [],
+  "upstream": [],
+}
 `;
 
 exports[`typecheck best-practice templates given: [usecase] typescript-project applied to a bare repo when: [t3] the emitted cycle check runs, as \`npm run test:lint\` does then: the exit status and the cycles it finds match snapshot: typescript-project — test:lint:cycles summary 1`] = `

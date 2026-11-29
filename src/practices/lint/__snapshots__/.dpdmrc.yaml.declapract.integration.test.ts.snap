@@ -16,3 +16,14 @@ exclude:
   - ^node_modules
 "
 `;
+
+exports[`lint practice .dpdmrc.yaml given: [case3] the check reads an exclude entry that names node_modules when: [t0] the check runs then: the refusal matches snapshot: .dpdmrc.yaml — node_modules refusal 1`] = `
+"✋ ConstraintError: .dpdmrc.yaml \`exclude\` names node_modules, which hides every dep cycle from the cycle check, so no ehmpathy cycle gets named for an upstream cure
+
+{
+  "offenders": [
+    "^node_modules"
+  ],
+  "hint": "remove the node_modules entry from \`exclude\`; a dep cycle never fails the check, so no entry is needed"
+}"
+`;

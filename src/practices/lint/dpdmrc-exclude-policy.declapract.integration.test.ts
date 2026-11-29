@@ -8,7 +8,8 @@ import { parse } from 'yaml';
  * .what = clamps #581 + `rule.forbid.dpdm-exclude-change`: the shipped .dpdmrc.yaml keeps an empty
  *         `exclude` and never adds node_modules, so dpdm checks ALL files for cycles (deps included).
  * .why  = an empty `exclude: []` is the POLICY, not a no-op — it renders `--exclude ""` (dpdm's
- *         include-all value), so a prod-dep cycle cannot ship to consumers unseen. the hazard is a
+ *         include-all value), so the walk reaches deps and the grader can name each ehmpathy dep
+ *         cycle for an upstream cure (a dep cycle passes the gate; it is never hidden). the hazard is a
  *         future tidy-up that adds `node_modules` / `^node_modules` or "fixes" the list toward
  *         dpdm's own `/node_modules/` default — either silently disables the policy across every
  *         consumer repo. the parse reads the `exclude` VALUE, so the ⚠️ node_modules mention in the

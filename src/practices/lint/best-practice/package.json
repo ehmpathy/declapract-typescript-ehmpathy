@@ -11,7 +11,7 @@
     "test:format:biome": "biome format",
     "test:lint:biome": "biome check --diagnostic-level=error",
     "test:lint:biome:all": "biome check",
-    "test:lint:cycles": "EXCL=$(node -p \"(require('yaml').parse(require('fs').readFileSync('.dpdmrc.yaml','utf8'))?.exclude ?? []).join('|')\") && dpdm --no-warning --no-tree --transform --exit-code circular:1 --exclude \"$EXCL\" 'src/**/!(*.test).ts'",
+    "test:lint:cycles": "[ -f .dpdm/grade.cycles.cjs ] || (echo '✋ ConstraintError: .dpdm/grade.cycles.cjs is absent, so the cycle check cannot grade' >&2 && echo '   └─ fix: run `npx declapract apply` to write it' >&2 && exit 2) && EXCL=$(node -p \"(require('yaml').parse(require('fs').readFileSync('.dpdmrc.yaml','utf8'))?.exclude ?? []).join('|')\") && mkdir -p .temp && rm -f .temp/dpdm.cycles.json && dpdm --no-warning --no-tree --no-circular --transform --exclude \"$EXCL\" --output .temp/dpdm.cycles.json 'src/**/!(*.test).ts' && node .dpdm/grade.cycles.cjs --report .temp/dpdm.cycles.json",
     "test:lint:deps": "depcheck -c ./.depcheckrc.yml",
     "test:lint": "npm run test:lint:biome && npm run test:lint:cycles && npm run test:lint:deps"
   }

@@ -2,8 +2,11 @@ import fs from 'fs/promises';
 import path from 'node:path';
 
 import { executeApply } from 'declapract';
-import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
+import { ConstraintError } from 'helpful-errors';
+import { genTempDir, getError, given, then, useBeforeAll, when } from 'test-fns';
 import yaml from 'yaml';
+
+import { check } from './best-practice/.dpdmrc.yaml.declapract';
 
 // executeApply is slow (full practice evaluation), so widen the jest budget
 jest.setTimeout(180_000);
@@ -100,6 +103,37 @@ describe('lint practice .dpdmrc.yaml', () => {
     when('[t1] declapract apply a second time', () => {
       then('zero bytes change', () => {
         expect(state.after2).toEqual(state.after1);
+      });
+    });
+  });
+
+  given('[case3] the check reads an exclude entry that names node_modules', () => {
+    // the check is sync and cheap, so each then calls it; a useBeforeAll proxy would hide the class
+    const getRefusal = () =>
+      getError(() =>
+        check(
+          'exclude:\n  - jest-circus\n  - ^node_modules\n',
+          // .note = the check reads only `relativeFilePath`, and only when the file is absent
+          { relativeFilePath: '.dpdmrc.yaml' } as Parameters<typeof check>[1],
+        ),
+      );
+
+    when('[t0] the check runs', () => {
+      then('it refuses with a ConstraintError that names the offender', () => {
+        const error = getRefusal();
+        expect(error).toBeInstanceOf(ConstraintError);
+        expect(error.message).toContain('hides every dep cycle from the cycle check');
+        expect(error.message).toContain('^node_modules');
+      });
+
+      then('its hint names the fix, and says a dep cycle needs no entry', () => {
+        expect(getRefusal().message).toContain(
+          'remove the node_modules entry from `exclude`; a dep cycle never fails the check, so no entry is needed',
+        );
+      });
+
+      then('the refusal matches snapshot', () => {
+        expect(getRefusal().message).toMatchSnapshot('.dpdmrc.yaml — node_modules refusal');
       });
     });
   });

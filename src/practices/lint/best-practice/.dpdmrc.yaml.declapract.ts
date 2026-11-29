@@ -7,7 +7,7 @@ import yaml from 'yaml';
 /**
  * .what = whether one exclude entry would hide node_modules from dpdm
  * .why  = node_modules in scope IS the policy (`rule.forbid.dpdm-exclude-change`); an entry that
- *         names it disables the cycle check across the whole dependency tree
+ *         names it hides every dep cycle from the grader, so no ehmpathy cycle gets named upstream
  */
 const isNodeModulesEntry = (input: { entry: unknown }): boolean =>
   String(input.entry).includes('node_modules');
@@ -31,8 +31,11 @@ export const check: FileCheckFunction = (contents, context) => {
   const offenders = exclude.filter((entry) => isNodeModulesEntry({ entry }));
   if (offenders.length)
     throw new ConstraintError(
-      '.dpdmrc.yaml `exclude` names node_modules, which disables the cycle check on dependencies',
-      { offenders },
+      '.dpdmrc.yaml `exclude` names node_modules, which hides every dep cycle from the cycle check, so no ehmpathy cycle gets named for an upstream cure',
+      {
+        offenders,
+        hint: 'remove the node_modules entry from `exclude`; a dep cycle never fails the check, so no entry is needed',
+      },
     );
 };
 

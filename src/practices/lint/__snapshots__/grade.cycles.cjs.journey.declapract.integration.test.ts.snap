@@ -1,0 +1,39 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`lint practice .dpdm/grade.cycles.cjs, the halted crew journey given: [case1] a crew on the prior test:lint:cycles, with a dep cycle it cannot cure when: [t0] the crew upgrades via apply and runs the gate then: the verdict matches snapshot: journey — upgraded, clean 1`] = `
+[
+  "🐢 righteous!",
+  "🔁 test:lint:cycles",
+  "   ├─ src: 0 cycles",
+  "   ├─ deps: 1 cycle, not graded",
+  "   │  └─ bottleneck@2.19.5 · SGrondin/bottleneck · 1 cycle",
+  "   └─ upstream: 0 cycles in ehmpathy packages",
+]
+`;
+
+exports[`lint practice .dpdm/grade.cycles.cjs, the halted crew journey given: [case1] a crew on the prior test:lint:cycles, with a dep cycle it cannot cure when: [t1] the crew adds a loop in its own src then: the verdict matches snapshot: journey — own loop added 1`] = `
+[
+  "🐢 bummer dude...",
+  "🔁 test:lint:cycles",
+  "   ├─ src: 1 cycle, graded",
+  "   │  └─ src/a.ts → src/b.ts → src/a.ts",
+  "   ├─ deps: 1 cycle, not graded",
+  "   │  └─ bottleneck@2.19.5 · SGrondin/bottleneck · 1 cycle",
+  "   └─ upstream: 0 cycles in ehmpathy packages",
+  "✋ ConstraintError: 1 cycle in this repo's own source",
+  "   ├─ loop: src/a.ts → src/b.ts → src/a.ts",
+  "   ├─ why: a cycle in this repo's source tree, or in a package it links, is this repo's to cure; a cycle inside a dep is not",
+  "   └─ fix: break each loop, e.g. move the shared piece into a module both import",
+]
+`;
+
+exports[`lint practice .dpdm/grade.cycles.cjs, the halted crew journey given: [case1] a crew on the prior test:lint:cycles, with a dep cycle it cannot cure when: [t2] the crew breaks the loop then: the verdict matches snapshot: journey — loop broken 1`] = `
+[
+  "🐢 righteous!",
+  "🔁 test:lint:cycles",
+  "   ├─ src: 0 cycles",
+  "   ├─ deps: 1 cycle, not graded",
+  "   │  └─ bottleneck@2.19.5 · SGrondin/bottleneck · 1 cycle",
+  "   └─ upstream: 0 cycles in ehmpathy packages",
+]
+`;

@@ -5,6 +5,7 @@ import {
   mkdirSync,
   readFileSync,
   realpathSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
@@ -20,10 +21,13 @@ import { asPackageJSON } from '../../utils/asPackageJSON';
  *         hold, under the bare-name `pnpm.patchedDependencies` key the practice ships; that an
  *         adopter's own exact-version hand patch survives the apply and still wins the install;
  *         that a hunk which no longer fits only warns, by name; and what the patch changes for code
- *         that builds a pool from pg-pool directly; and that a bare rds adopter's cycle check exits 0
- *         with the patch and exits 1 on `pg -> pg-pool` without it
+ *         that builds a pool from pg-pool directly; and that a bare rds adopter's cycle check finds no
+ *         cycle with the patch, lists `pg -> pg-pool` as an ungraded dep cycle without it, and still
+ *         fails on a cycle in its own src
  * .why  = pg-pool's `this.Client = ... || require('pg').Client` fallback makes dpdm report a
- *         pg <-> pg-pool require cycle in every rds adopter. the patch drops it. the key is the bare
+ *         pg <-> pg-pool require cycle in every rds adopter. the patch drops it from the report; the
+ *         gate passes that dep cycle either way, so the patch buys a clean report, never a green
+ *         gate, and its retirement is a followup (F7). the key is the bare
  *         name `pg-pool`, so it is never stale; but then it must fit every in-range release a
  *         lagged lockfile still pins, where the line sits at another line number and its neighbours
  *         differ. and a repo that already carries `pg-pool@<version>` by hand (the repo that
@@ -166,9 +170,12 @@ const asPatchWarnLines = (input: { output: string; dir: string }): string[] =>
     .filter((line) => line.includes('patches/pg-pool.patch'));
 
 /**
- * .what = a cycle check output, masked to the lines an adopter reads
+ * .what = a cycle check output, masked to the lines that carry its verdict
  * .why  = dpdm colors its output, each run gets a fresh temp dir, and the pg floor rides in every
- *         `.pnpm` path; none of the three says aught about the verdict
+ *         `.pnpm` path; none of the three says aught about the verdict. dpdm's progress lines and
+ *         pnpm's ELIFECYCLE line are transient chatter (the exit code is asserted on its own), and
+ *         the echoed command text is pinned in lint-cycles-command, so each is cut to keep the tree
+ *         and its refusal read as one
  */
 const asCycleCheckLines = (input: { output: string; dir: string }): string[] =>
   asMaskedOutput({
@@ -180,7 +187,21 @@ const asCycleCheckLines = (input: { output: string; dir: string }): string[] =>
     .replace(/pg@\d+\.\d+\.\d+/g, 'pg@<floor>')
     .split('\n')
     .map((line) => line.trimEnd())
-    .filter((line) => line.length > 0);
+    .filter((line) => line.length > 0)
+    .filter((line) => !isCycleCheckChatter({ line }))
+    .map((line) =>
+      line.startsWith('> [ -f .dpdm/grade.cycles.cjs ]')
+        ? '> <the test:lint:cycles command, pinned in lint-cycles-command>'
+        : line,
+    );
+
+/**
+ * .what = whether a line is dpdm progress or pnpm's exit notice, not part of the verdict
+ */
+const isCycleCheckChatter = (input: { line: string }): boolean =>
+  /^[-✖] Start analyzing dependencies\.\.\.$/.test(input.line) ||
+  /^✔ \[\d+\/\d+\] Analyze done!$/.test(input.line) ||
+  input.line.includes('ELIFECYCLE');
 
 /**
  * .what = the floor version a practice declares for a dep: the arg of `@declapract{check.minVersion('x')}`,
@@ -219,7 +240,9 @@ const getOneShippedPgFloor = (): string => {
  */
 const getOneShippedCycleCheck = (): {
   command: string;
+  aggregate: string;
   dpdmrc: string;
+  grader: string;
   devDependencies: Record<string, string>;
 } => {
   const lintDir = path.join(practiceDir, '../lint/best-practice');
@@ -237,6 +260,7 @@ const getOneShippedCycleCheck = (): {
     { practice: 'typescript-any' },
   );
   const command: unknown = lint.scripts?.['test:lint:cycles'];
+  const aggregate: unknown = lint.scripts?.['test:lint'];
   const dpdm: unknown = lint.devDependencies?.dpdm;
   const yaml: unknown = lint.devDependencies?.yaml;
   const typescript: unknown =
@@ -244,20 +268,24 @@ const getOneShippedCycleCheck = (): {
     typescriptAny.dependencies?.typescript;
   if (
     typeof command !== 'string' ||
+    typeof aggregate !== 'string' ||
     typeof dpdm !== 'string' ||
     typeof yaml !== 'string' ||
     typeof typescript !== 'string'
   )
     throw new ConstraintError('a practice lacks a piece of the shipped cycle check', {
       command,
+      aggregate,
       dpdm,
       yaml,
       typescript,
-      hint: 'the lint practice ships test:lint:cycles + dpdm + yaml; typescript-any ships typescript',
+      hint: 'the lint practice ships test:lint + test:lint:cycles + dpdm + yaml; typescript-any ships typescript',
     });
   return {
     command,
+    aggregate,
     dpdmrc: readFileSync(path.join(lintDir, '.dpdmrc.yaml'), 'utf-8'),
+    grader: path.join(lintDir, '.dpdm/grade.cycles.cjs'),
     devDependencies: {
       dpdm: asFloorVersion({ declared: dpdm }),
       yaml: asFloorVersion({ declared: yaml }),
@@ -317,6 +345,8 @@ const genRepoOfPgPool = (input: {
       "import { Client } from 'pg';\n\nexport const client = new Client();\n",
     );
     writeFileSync(path.join(dir, '.dpdmrc.yaml'), input.adopter.dpdmrc);
+    mkdirSync(path.join(dir, '.dpdm'), { recursive: true });
+    copyFileSync(input.adopter.grader, path.join(dir, '.dpdm/grade.cycles.cjs'));
   }
   writeFileSync(
     path.join(dir, 'package.json'),
@@ -328,7 +358,16 @@ const genRepoOfPgPool = (input: {
         dependencies: { pg: getOneShippedPgFloor(), 'pg-pool': input.version },
         ...(input.adopter && {
           devDependencies: input.adopter.devDependencies,
-          scripts: { 'test:lint:cycles': input.adopter.command },
+          scripts: {
+            // the shipped aggregate, so a run of `test:lint` crosses the same nested hop an adopter's does
+            'test:lint': input.adopter.aggregate,
+            // .mock = biome and deps pass; they grade aught but cycles, and need deps this bare repo lacks
+            // .why  = the aggregate's `&&` chain must reach the real cycles step, and only its code counts
+            // .real = the lint practice's own suites run biome and depcheck for real
+            'test:lint:biome': 'true',
+            'test:lint:deps': 'true',
+            'test:lint:cycles': input.adopter.command,
+          },
         }),
         pnpm: {
           ...shippedPnpmKeys,
@@ -422,10 +461,11 @@ const expectInstallPassed = (input: {
  */
 const genCycleCheckRun = (input: {
   dir: string;
+  command: 'test:lint:cycles' | 'test:lint';
 }): { status: number | null; output: string } => {
   const run = spawnSync(
     'npx',
-    ['--yes', '--loglevel=error', packageManager, 'run', 'test:lint:cycles'],
+    ['--yes', '--loglevel=error', packageManager, 'run', input.command],
     {
       cwd: input.dir,
       env: { ...process.env, CI: 'true', FORCE_COLOR: '0' },
@@ -482,7 +522,24 @@ const isDirectPoolResult = (
   typeof value.withoutClientConnect === 'string';
 
 /**
- * .what = what a direct `new Pool()` from pg-pool holds, with and without a `Client`
+ * .what = the json line the direct pg-pool probe prints, parsed
+ * .why  = a probe that prints aught else must fail loud with its output, never a bare SyntaxError
+ */
+const asProbeJson = (input: { stdout: string; output: string }): unknown => {
+  try {
+    return JSON.parse(input.stdout);
+  } catch (error) {
+    // allowlist only a parse fault; it means the probe printed aught but its json line
+    if (!(error instanceof SyntaxError)) throw error;
+    throw new MalfunctionError('direct pg-pool probe printed no json', {
+      output: input.output,
+      hint: 'the probe prints { withoutClient, withClient }; read its output above',
+    });
+  }
+};
+
+/**
+ * .what = what a direct `new Pool()` from pg-pool has, with and without a `Client`
  * .why  = the patch removes pg-pool's own fallback to pg's Client; a caller that passed none now
  *         gets a pool with no Client, and the remedy the patch header names must give one back
  */
@@ -500,7 +557,7 @@ const getOneDirectPoolResult = (input: {
       output,
       hint: 'read the probe output above; an absent pg or pg-pool install is the usual cause',
     });
-  const result: unknown = JSON.parse(String(run.stdout));
+  const result: unknown = asProbeJson({ stdout: String(run.stdout), output });
   if (!isDirectPoolResult(result))
     throw new MalfunctionError('direct pg-pool probe printed an unexpected shape', {
       output,
@@ -825,18 +882,32 @@ describe('persist-with-rds pg-pool patch', () => {
           patchFiles: [{ at: 'patches/pg-pool.patch', from: shippedPatchPath }],
           adopter: cycleCheck,
         });
-        return { installed, check: genCycleCheckRun({ dir: installed.dir }) };
+        return { installed, check: genCycleCheckRun({ dir: installed.dir, command: 'test:lint:cycles' }) };
       });
 
       then('the install exits 0', () => {
         expectInstallPassed(scene.installed);
       });
 
-      then('the cycle check exits 0, so the lint gate passes', () => {
-        expect(scene.check.output).toContain(
-          'no circular dependency was found',
-        );
+      then('the cycle check exits 0, with no cycle in src or deps', () => {
+        expect(scene.check.output).toContain('src: 0 cycles');
+        expect(scene.check.output).toContain('deps: 0 cycles');
         expect(scene.check.status).toEqual(0);
+      });
+
+      // `deps: 0 cycles` proves naught unless dpdm walked into node_modules, so the report must name both files
+      then('the report dpdm wrote reached pg and pg-pool, and found no loop between them', () => {
+        const report = JSON.parse(
+          readFileSync(path.join(scene.installed.dir, '.temp/dpdm.cycles.json'), 'utf8'),
+        ) as { tree: Record<string, unknown>; circulars: string[][] }; // dpdm's published --output shape
+        const walked = Object.keys(report.tree);
+        expect(walked).toEqual(
+          expect.arrayContaining([
+            expect.stringMatching(/\/node_modules\/pg\/lib\/index\.js$/),
+            expect.stringMatching(/\/node_modules\/pg-pool\/index\.js$/),
+          ]),
+        );
+        expect(report.circulars).toEqual([]);
       });
 
       then('the verdict an adopter reads matches snapshot', () => {
@@ -849,7 +920,8 @@ describe('persist-with-rds pg-pool patch', () => {
       });
     });
 
-    // the red run: the same tree with no patch is what every rds adopter met before this practice
+    // the same tree with no patch: the cycle sits wholly inside two third-party deps, so the grader
+    // lists it and passes. a repo cannot cure a cycle its deps ship
     when('[t1] its cycle check runs, with no patch', () => {
       const scene = useBeforeAll(async () => {
         const installed = genInstalledPgPool({
@@ -859,16 +931,45 @@ describe('persist-with-rds pg-pool patch', () => {
           patchFiles: [],
           adopter: cycleCheck,
         });
-        return { installed, check: genCycleCheckRun({ dir: installed.dir }) };
+        return {
+          installed,
+          check: genCycleCheckRun({ dir: installed.dir, command: 'test:lint:cycles' }),
+          lint: genCycleCheckRun({ dir: installed.dir, command: 'test:lint' }),
+        };
       });
 
       then('the install exits 0', () => {
         expectInstallPassed(scene.installed);
       });
 
-      then('the cycle check exits 1, on the pg <-> pg-pool cycle', () => {
-        expect(scene.check.output).toMatch(/pg@[^\s]+\/lib\/index\.js -> .*pg-pool@[^\s]+\/index\.js/);
-        expect(scene.check.status).toEqual(1);
+      then('the shipped test:lint aggregate exits 0 too, across its nested hop (F4)', () => {
+        expect(scene.lint.output).toContain('src: 0 cycles');
+        expect(scene.lint.status).toEqual(0);
+      });
+
+      then('the cycle check exits 0, the pg <-> pg-pool cycle listed under deps, not graded', () => {
+        expect(scene.check.output).toContain('src: 0 cycles');
+        expect(scene.check.output).toContain('deps: 1 cycle, not graded');
+        expect(scene.check.output).toContain(
+          'pg-pool@3.14.0 · brianc/node-postgres · 1 cycle',
+        );
+        expect(scene.check.status).toEqual(0);
+      });
+
+      // with no patch the loop is still in the report, so what the patch cures stays proven, file by file
+      then('the report dpdm wrote holds the pg/lib/index.js <-> pg-pool/index.js loop', () => {
+        const report: unknown = JSON.parse(
+          readFileSync(path.join(scene.installed.dir, '.temp/dpdm.cycles.json'), 'utf8'),
+        );
+        // dpdm may start the loop at either member (c25), so the two files are matched in any order
+        expect(report).toMatchObject({
+          circulars: [
+            expect.arrayContaining([
+              expect.stringMatching(/\/node_modules\/pg\/lib\/index\.js$/),
+              expect.stringMatching(/\/node_modules\/pg-pool\/index\.js$/),
+            ]),
+          ],
+        });
       });
 
       then('the verdict an adopter reads matches snapshot', () => {
@@ -878,6 +979,111 @@ describe('persist-with-rds pg-pool patch', () => {
             dir: scene.installed.dir,
           }),
         ).toMatchSnapshot('test:lint:cycles — with no patch');
+      });
+    });
+
+    // the own-source run: a cycle in src/ still fails the gate, beside the dep cycle that passes
+    when('[t2] its cycle check runs, with no patch and a cycle in src', () => {
+      const scene = useBeforeAll(async () => {
+        const installed = genInstalledPgPool({
+          slug: 'pg-pool-patch-case6-own',
+          version: '3.14.0',
+          patchedDependencies: {},
+          patchFiles: [],
+          adopter: cycleCheck,
+        });
+        writeFileSync(
+          path.join(installed.dir, 'src/a.ts'),
+          "import { b } from './b';\n\nexport const a = (): number => b() + 1;\n",
+        );
+        writeFileSync(
+          path.join(installed.dir, 'src/b.ts'),
+          "import { a } from './a';\n\nexport const b = (): number => (a ? 1 : 0);\n",
+        );
+        return {
+          installed,
+          check: genCycleCheckRun({ dir: installed.dir, command: 'test:lint:cycles' }),
+          lint: genCycleCheckRun({ dir: installed.dir, command: 'test:lint' }),
+        };
+      });
+
+      then('the install exits 0', () => {
+        expectInstallPassed(scene.installed);
+      });
+
+      // the adopter's gate is `test:lint`, which runs `npm run test:lint:cycles` one hop down
+      then('the shipped test:lint aggregate passes exit 2 up unchanged (F4)', () => {
+        expect(scene.lint.output).toContain(
+          "✋ ConstraintError: 1 cycle in this repo's own source",
+        );
+        expect(scene.lint.status).toEqual(2);
+      });
+
+      then('the cycle check exits 2 on the own-source cycle, and still lists the dep cycle', () => {
+        expect(scene.check.output).toContain('src: 1 cycle, graded');
+        expect(scene.check.output).toContain('src/a.ts → src/b.ts → src/a.ts');
+        expect(scene.check.output).toContain('deps: 1 cycle, not graded');
+        expect(scene.check.output).toContain(
+          "✋ ConstraintError: 1 cycle in this repo's own source",
+        );
+        expect(scene.check.status).toEqual(2); // the grader's code survives `pnpm run` (F4)
+      });
+
+      then('the verdict an adopter reads matches snapshot', () => {
+        expect(
+          asCycleCheckLines({
+            output: scene.check.output,
+            dir: scene.installed.dir,
+          }),
+        ).toMatchSnapshot('test:lint:cycles — with no patch and a cycle in src');
+      });
+    });
+
+    // the fail-closed run: dpdm itself fails (no src entry to walk), while a clean report from a
+    // prior run still sits in .temp. the gate must stay red, never grade the stale report as a pass
+    when('[t3] dpdm fails, with a clean report left from a prior run', () => {
+      const scene = useBeforeAll(async () => {
+        const installed = genInstalledPgPool({
+          slug: 'pg-pool-patch-case6-crash',
+          version: '3.14.0',
+          patchedDependencies: shippedPatchMap,
+          patchFiles: [{ at: 'patches/pg-pool.patch', from: shippedPatchPath }],
+          adopter: cycleCheck,
+        });
+        rmSync(path.join(installed.dir, 'src'), { recursive: true, force: true });
+        mkdirSync(path.join(installed.dir, '.temp'), { recursive: true });
+        writeFileSync(
+          path.join(installed.dir, '.temp/dpdm.cycles.json'),
+          JSON.stringify({ entries: [], tree: {}, circulars: [] }),
+        );
+        return { installed, check: genCycleCheckRun({ dir: installed.dir, command: 'test:lint:cycles' }) };
+      });
+
+      then('the install exits 0', () => {
+        expectInstallPassed(scene.installed);
+      });
+
+      then('the cycle check exits 1 on dpdm\'s own error, and the grader never runs', () => {
+        expect(scene.check.output).toContain('No entry files were matched');
+        expect(scene.check.output).not.toContain('🔁 test:lint:cycles');
+        expect(scene.check.status).toEqual(1);
+      });
+
+      then('the blocked output an adopter reads matches snapshot', () => {
+        // dpdm's stack frames name transitive dep versions (tslib), which drift with no verdict change
+        const lines = asCycleCheckLines({
+          output: scene.check.output,
+          dir: scene.installed.dir,
+        }).filter((line) => !line.startsWith('    at '));
+        expect({ status: scene.check.status, lines }).toMatchSnapshot(
+          'test:lint:cycles — dpdm fails, grader never runs',
+        );
+      });
+
+      then('the stale report is gone, so no later grader run can read it', () => {
+        expect(
+          existsSync(path.join(scene.installed.dir, '.temp/dpdm.cycles.json')),
+        ).toEqual(false);
       });
     });
   });
