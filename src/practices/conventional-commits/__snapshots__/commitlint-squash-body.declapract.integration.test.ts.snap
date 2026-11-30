@@ -1,0 +1,752 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`conventional-commits commitlint on a github squash body given: [case1] the template commitlint.config.js when: [t0] a squash body cites issues and has a line past 100 chars then: commitlint exits 0 with no ✖; only the footer blank-line rule warns 1`] = `
+"⧗   input: fix(husky): forbid-timestamps hook refuses every time-of-day variant (#843)
+
+* fix(husky): forbid-timestamps hook refuses every time-of-day variant
+
+- hook halts every time-of-day variant
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches masked digits
+
+- no file kind is skipped
+
+- closes #845
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps meets main
+
+- merge main #827, whose hook names file and line only, never the line text
+- a line past the 100-char conventional cap and more words and more words and more words and more words and more words
+
+Co-authored-by: Test Human <human@example.com>
+
+---------
+
+Co-authored-by: Test Human <human@example.com>
+⚠   footer must have leading blank line [footer-leading-blank]
+
+⚠   found 0 problems, 1 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case1] the template commitlint.config.js when: [t1.1] a footer line sits exactly at the 140 cap, or one past it then: 140 is quiet; 141 warns on the footer rule; neither reds 1`] = `
+{
+  "atCap": [
+    "✔   found 0 problems, 0 warnings",
+  ],
+  "pastCap": [
+    "⚠   footer's lines must not be longer than 140 characters [footer-max-line-length]",
+    "⚠   found 0 problems, 1 warnings",
+  ],
+}
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case1] the template commitlint.config.js when: [t1] the real #843 squash body is linted then: commitlint exits 0; the 143-char line only warns 1`] = `
+"⧗   input: fix(husky): forbid-timestamps hook refuses every time-of-day variant (#843)
+
+* fix(husky): forbid-timestamps hook refuses every time-of-day variant
+
+- hook halts hhmmZ, hh:mmZ, a date then bare hhmm, one-digit h:mm, hour-only meridiem
+- a date with no time of day still passes
+- reads every file byte-wise, so a non-utf8 byte no longer hides a clock
+- one test per variant; upgrade journey via the lock suite
+- repo skill check.timestamps.probe runs the real hook over lines or files, with tests
+- behavior route, fulcrums, and dreams for followups
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches masked digits, dash time ids, and stamps in code files
+
+- masked clock: a digit swapped for x halts while the hour keeps one real digit
+- dash time id hh-mm-ss-fff halts bare with its zone, or after a date
+- no file kind is skipped: .ts and .sh are scanned like every other file
+- the lock restamps with the hook; root .husky copy synced
+- test fixtures spell clock digits fullwidth, restored at runtime
+
+- closes #845
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches any mask and compact zoned clocks
+
+- a clock digit masked by any character halts, in every masked shape; F17 holds out hex letters, blanks, joins, phrase-end punctuation, + and =
+- a compact zoned clock after a lead T or a dot halts with no left edge; a ticket id with no zone passes
+- mask classes built with printf octal escapes, so the hook still parses when pre-commit sources it under posix sh; a sh-sourced case clamps it
+- the lock restamps with the hook; root .husky copy synced
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps meets main, line-only halt and malfunction helper
+
+- merge main #827, whose hook names file and line only, never the line text
+- the hook keeps main's malfunction helper and its --no-renames ACMT stage list
+- halt assertions and snapshots move to the file and line shape
+- fault cases read the malfunction words main chose
+- main's rename, key, and binary cases renumber to case26 to case28
+- their clocks move to fullwidth fixtures, since .ts files are now scanned
+- the probe reads the file line, so a scanned line cannot pose as the detail
+- lock restamped; the root lock keeps main's rework
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps ends with a newline
+
+- the merged hook lost its final newline in a copy; restore it in both copies
+- lock restamped to the hook as it now stands
+
+Co-authored-by: Test Human <human@example.com>
+
+---------
+
+Co-authored-by: Test Human <human@example.com>
+⚠   footer must have leading blank line [footer-leading-blank]
+⚠   footer's lines must not be longer than 140 characters [footer-max-line-length]
+
+⚠   found 0 problems, 2 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case1] the template commitlint.config.js when: [t2] the header is malformed then: commitlint still exits non-zero, and names a header rule 1`] = `
+"⧗   input: Fixed the husky hook: forbid-timestamps hook refuses every time-of-day variant (#843)
+
+* fix(husky): forbid-timestamps hook refuses every time-of-day variant
+
+- hook halts every time-of-day variant
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches masked digits
+
+- no file kind is skipped
+
+- closes #845
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps meets main
+
+- merge main #827, whose hook names file and line only, never the line text
+- a line past the 100-char conventional cap and more words and more words and more words and more words and more words
+
+Co-authored-by: Test Human <human@example.com>
+
+---------
+
+Co-authored-by: Test Human <human@example.com>
+✖   subject may not be empty [subject-empty]
+✖   type may not be empty [type-empty]
+⚠   footer must have leading blank line [footer-leading-blank]
+
+✖   found 2 problems, 1 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case1] the template commitlint.config.js when: [t3.1] a short bullet cites an issue, every line ≤100 then: commitlint exits 0; only the footer blank-line rule warns 1`] = `
+"⧗   input: fix(lint): cite the dpdm issue
+
+- dpdm runs on every pr
+
+- closes #827
+⚠   footer must have leading blank line [footer-leading-blank]
+
+⚠   found 0 problems, 1 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case1] the template commitlint.config.js when: [t3.2] a body line runs past 140 and no line cites an issue then: commitlint exits 0; a ⚠ names the body line 1`] = `
+"⧗   input: fix(lint): grade dpdm cycles
+
+- dpdm runs on every pr, a line past the 140-char body allowance and more words and more words and more words and more words and more words and more words
+⚠   body's lines must not be longer than 140 characters [body-max-line-length]
+
+⚠   found 0 problems, 1 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case1] the template commitlint.config.js when: [t3] a plain commit has a short body and no ref then: commitlint exits 0 with 0 problems, 0 warnings 1`] = `
+"⧗   input: fix(lint): grade dpdm cycles
+
+- dpdm runs on every pr
+✔   found 0 problems, 0 warnings
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case1] the template commitlint.config.js when: [t4] a BREAKING CHANGE line opens the footer, then a line past 100 chars then: commitlint exits 0 with no ✖; only the footer blank-line rule warns 1`] = `
+"⧗   input: feat(cli): rename the plan flag
+
+- the plan flag is now --mode plan
+
+BREAKING CHANGE: the --plan flag is gone
+- callers that pass --plan must move to --mode plan and more words and more words and more words and more words and more words
+⚠   footer must have leading blank line [footer-leading-blank]
+
+⚠   found 0 problems, 1 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case2] a config that lacks the footer override, as the root had before the sync (config-conventional 19.x: footer error 100) when: [t0] the long line sits after the first issue ref then: commitlint reds on footer-max-line-length — the cause of #860 and #861 1`] = `
+"⧗   input: fix(husky): halt more clocks
+
+- closes #845
+- a line past the 100-char conventional cap and more words and more words and more words and more words and more words
+✖   footer's lines must not be longer than 100 characters [footer-max-line-length]
+
+✖   found 1 problems, 0 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case2] a config that lacks the footer override, as the root had before the sync (config-conventional 19.x: footer error 100) when: [t1] the same long line sits before the first issue ref then: commitlint exits 0 — before the ref the line is body, under the 140 body cap 1`] = `
+"⧗   input: fix(husky): halt more clocks
+
+- a line past the 100-char conventional cap and more words and more words and more words and more words and more words
+
+- closes #845
+⚠   footer must have leading blank line [footer-leading-blank]
+
+⚠   found 0 problems, 1 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case2] a config that lacks the footer override, as the root had before the sync (config-conventional 19.x: footer error 100) when: [t2] a BREAKING CHANGE line opens the footer, then a line past 100 chars then: commitlint reds on footer-max-line-length — the note opener counts too 1`] = `
+"⧗   input: feat(cli): rename the plan flag
+
+- the plan flag is now --mode plan
+
+BREAKING CHANGE: the --plan flag is gone
+- callers that pass --plan must move to --mode plan and more words and more words and more words and more words and more words
+✖   footer's lines must not be longer than 100 characters [footer-max-line-length]
+⚠   footer must have leading blank line [footer-leading-blank]
+
+✖   found 1 problems, 1 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case3] the root test:commits command, under the template config, over a real git range from the last tag when: [t0] the squash of #843 is the one commit since the tag then: test:commits exits 0 with no ✖; the 143-char footer line only warns 1`] = `
+"⧗   input: fix(husky): forbid-timestamps hook refuses every time-of-day variant (#843)
+
+* fix(husky): forbid-timestamps hook refuses every time-of-day variant
+
+- hook halts hhmmZ, hh:mmZ, a date then bare hhmm, one-digit h:mm, hour-only meridiem
+- a date with no time of day still passes
+- reads every file byte-wise, so a non-utf8 byte no longer hides a clock
+- one test per variant; upgrade journey via the lock suite
+- repo skill check.timestamps.probe runs the real hook over lines or files, with tests
+- behavior route, fulcrums, and dreams for followups
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches masked digits, dash time ids, and stamps in code files
+
+- masked clock: a digit swapped for x halts while the hour keeps one real digit
+- dash time id hh-mm-ss-fff halts bare with its zone, or after a date
+- no file kind is skipped: .ts and .sh are scanned like every other file
+- the lock restamps with the hook; root .husky copy synced
+- test fixtures spell clock digits fullwidth, restored at runtime
+
+- closes #845
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches any mask and compact zoned clocks
+
+- a clock digit masked by any character halts, in every masked shape; F17 holds out hex letters, blanks, joins, phrase-end punctuation, + and =
+- a compact zoned clock after a lead T or a dot halts with no left edge; a ticket id with no zone passes
+- mask classes built with printf octal escapes, so the hook still parses when pre-commit sources it under posix sh; a sh-sourced case clamps it
+- the lock restamps with the hook; root .husky copy synced
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps meets main, line-only halt and malfunction helper
+
+- merge main #827, whose hook names file and line only, never the line text
+- the hook keeps main's malfunction helper and its --no-renames ACMT stage list
+- halt assertions and snapshots move to the file and line shape
+- fault cases read the malfunction words main chose
+- main's rename, key, and binary cases renumber to case26 to case28
+- their clocks move to fullwidth fixtures, since .ts files are now scanned
+- the probe reads the file line, so a scanned line cannot pose as the detail
+- lock restamped; the root lock keeps main's rework
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps ends with a newline
+
+- the merged hook lost its final newline in a copy; restore it in both copies
+- lock restamped to the hook as it now stands
+
+Co-authored-by: Test Human <human@example.com>
+
+---------
+
+Co-authored-by: Test Human <human@example.com>
+⚠   footer must have leading blank line [footer-leading-blank]
+⚠   footer's lines must not be longer than 140 characters [footer-max-line-length]
+
+⚠   found 0 problems, 2 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case3] the root test:commits command, under the template config, over a real git range from the last tag when: [t1] the one commit since the tag has a malformed header then: test:commits exits non-zero, and names a header rule 1`] = `
+"⧗   input: Fixed the husky hook: forbid-timestamps hook refuses every time-of-day variant (#843)
+
+* fix(husky): forbid-timestamps hook refuses every time-of-day variant
+
+- hook halts every time-of-day variant
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches masked digits
+
+- no file kind is skipped
+
+- closes #845
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps meets main
+
+- merge main #827, whose hook names file and line only, never the line text
+- a line past the 100-char conventional cap and more words and more words and more words and more words and more words
+
+Co-authored-by: Test Human <human@example.com>
+
+---------
+
+Co-authored-by: Test Human <human@example.com>
+✖   subject may not be empty [subject-empty]
+✖   type may not be empty [type-empty]
+⚠   footer must have leading blank line [footer-leading-blank]
+
+✖   found 2 problems, 1 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case3] the root test:commits command, under the template config, over a real git range from the last tag when: [t2] the squash is one of several commits since the tag, not the last then: test:commits lints all three, newest first, and exits 0 with no ✖; the squash only warns 1`] = `
+"⧗   input: fix(lint): cite the dpdm issue
+
+- dpdm runs on every pr
+
+- closes #827
+⚠   footer must have leading blank line [footer-leading-blank]
+
+⚠   found 0 problems, 1 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+⧗   input: fix(husky): forbid-timestamps hook refuses every time-of-day variant (#843)
+
+* fix(husky): forbid-timestamps hook refuses every time-of-day variant
+
+- hook halts hhmmZ, hh:mmZ, a date then bare hhmm, one-digit h:mm, hour-only meridiem
+- a date with no time of day still passes
+- reads every file byte-wise, so a non-utf8 byte no longer hides a clock
+- one test per variant; upgrade journey via the lock suite
+- repo skill check.timestamps.probe runs the real hook over lines or files, with tests
+- behavior route, fulcrums, and dreams for followups
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches masked digits, dash time ids, and stamps in code files
+
+- masked clock: a digit swapped for x halts while the hour keeps one real digit
+- dash time id hh-mm-ss-fff halts bare with its zone, or after a date
+- no file kind is skipped: .ts and .sh are scanned like every other file
+- the lock restamps with the hook; root .husky copy synced
+- test fixtures spell clock digits fullwidth, restored at runtime
+
+- closes #845
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches any mask and compact zoned clocks
+
+- a clock digit masked by any character halts, in every masked shape; F17 holds out hex letters, blanks, joins, phrase-end punctuation, + and =
+- a compact zoned clock after a lead T or a dot halts with no left edge; a ticket id with no zone passes
+- mask classes built with printf octal escapes, so the hook still parses when pre-commit sources it under posix sh; a sh-sourced case clamps it
+- the lock restamps with the hook; root .husky copy synced
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps meets main, line-only halt and malfunction helper
+
+- merge main #827, whose hook names file and line only, never the line text
+- the hook keeps main's malfunction helper and its --no-renames ACMT stage list
+- halt assertions and snapshots move to the file and line shape
+- fault cases read the malfunction words main chose
+- main's rename, key, and binary cases renumber to case26 to case28
+- their clocks move to fullwidth fixtures, since .ts files are now scanned
+- the probe reads the file line, so a scanned line cannot pose as the detail
+- lock restamped; the root lock keeps main's rework
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps ends with a newline
+
+- the merged hook lost its final newline in a copy; restore it in both copies
+- lock restamped to the hook as it now stands
+
+Co-authored-by: Test Human <human@example.com>
+
+---------
+
+Co-authored-by: Test Human <human@example.com>
+⚠   footer must have leading blank line [footer-leading-blank]
+⚠   footer's lines must not be longer than 140 characters [footer-max-line-length]
+
+⚠   found 0 problems, 2 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+⧗   input: fix(lint): grade dpdm cycles
+
+- dpdm runs on every pr
+✔   found 0 problems, 0 warnings
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case3] the root test:commits command, under the template config, over a real git range from the last tag when: [t3] HEAD is a release commit with its own tag, after the squash then: test:commits reads from the tag before HEAD, lints the squash, and exits 0; the squash only warns 1`] = `
+"⧗   input: chore(release): v0.2.0 🎉
+✔   found 0 problems, 0 warnings
+⧗   input: fix(husky): forbid-timestamps hook refuses every time-of-day variant (#843)
+
+* fix(husky): forbid-timestamps hook refuses every time-of-day variant
+
+- hook halts hhmmZ, hh:mmZ, a date then bare hhmm, one-digit h:mm, hour-only meridiem
+- a date with no time of day still passes
+- reads every file byte-wise, so a non-utf8 byte no longer hides a clock
+- one test per variant; upgrade journey via the lock suite
+- repo skill check.timestamps.probe runs the real hook over lines or files, with tests
+- behavior route, fulcrums, and dreams for followups
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches masked digits, dash time ids, and stamps in code files
+
+- masked clock: a digit swapped for x halts while the hour keeps one real digit
+- dash time id hh-mm-ss-fff halts bare with its zone, or after a date
+- no file kind is skipped: .ts and .sh are scanned like every other file
+- the lock restamps with the hook; root .husky copy synced
+- test fixtures spell clock digits fullwidth, restored at runtime
+
+- closes #845
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches any mask and compact zoned clocks
+
+- a clock digit masked by any character halts, in every masked shape; F17 holds out hex letters, blanks, joins, phrase-end punctuation, + and =
+- a compact zoned clock after a lead T or a dot halts with no left edge; a ticket id with no zone passes
+- mask classes built with printf octal escapes, so the hook still parses when pre-commit sources it under posix sh; a sh-sourced case clamps it
+- the lock restamps with the hook; root .husky copy synced
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps meets main, line-only halt and malfunction helper
+
+- merge main #827, whose hook names file and line only, never the line text
+- the hook keeps main's malfunction helper and its --no-renames ACMT stage list
+- halt assertions and snapshots move to the file and line shape
+- fault cases read the malfunction words main chose
+- main's rename, key, and binary cases renumber to case26 to case28
+- their clocks move to fullwidth fixtures, since .ts files are now scanned
+- the probe reads the file line, so a scanned line cannot pose as the detail
+- lock restamped; the root lock keeps main's rework
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps ends with a newline
+
+- the merged hook lost its final newline in a copy; restore it in both copies
+- lock restamped to the hook as it now stands
+
+Co-authored-by: Test Human <human@example.com>
+
+---------
+
+Co-authored-by: Test Human <human@example.com>
+⚠   footer must have leading blank line [footer-leading-blank]
+⚠   footer's lines must not be longer than 140 characters [footer-max-line-length]
+
+⚠   found 0 problems, 2 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case3] the template test:commits command, under the template config, over a real git range from the last tag when: [t0] the squash of #843 is the one commit since the tag then: test:commits exits 0 with no ✖; the 143-char footer line only warns 1`] = `
+"⧗   input: fix(husky): forbid-timestamps hook refuses every time-of-day variant (#843)
+
+* fix(husky): forbid-timestamps hook refuses every time-of-day variant
+
+- hook halts hhmmZ, hh:mmZ, a date then bare hhmm, one-digit h:mm, hour-only meridiem
+- a date with no time of day still passes
+- reads every file byte-wise, so a non-utf8 byte no longer hides a clock
+- one test per variant; upgrade journey via the lock suite
+- repo skill check.timestamps.probe runs the real hook over lines or files, with tests
+- behavior route, fulcrums, and dreams for followups
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches masked digits, dash time ids, and stamps in code files
+
+- masked clock: a digit swapped for x halts while the hour keeps one real digit
+- dash time id hh-mm-ss-fff halts bare with its zone, or after a date
+- no file kind is skipped: .ts and .sh are scanned like every other file
+- the lock restamps with the hook; root .husky copy synced
+- test fixtures spell clock digits fullwidth, restored at runtime
+
+- closes #845
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches any mask and compact zoned clocks
+
+- a clock digit masked by any character halts, in every masked shape; F17 holds out hex letters, blanks, joins, phrase-end punctuation, + and =
+- a compact zoned clock after a lead T or a dot halts with no left edge; a ticket id with no zone passes
+- mask classes built with printf octal escapes, so the hook still parses when pre-commit sources it under posix sh; a sh-sourced case clamps it
+- the lock restamps with the hook; root .husky copy synced
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps meets main, line-only halt and malfunction helper
+
+- merge main #827, whose hook names file and line only, never the line text
+- the hook keeps main's malfunction helper and its --no-renames ACMT stage list
+- halt assertions and snapshots move to the file and line shape
+- fault cases read the malfunction words main chose
+- main's rename, key, and binary cases renumber to case26 to case28
+- their clocks move to fullwidth fixtures, since .ts files are now scanned
+- the probe reads the file line, so a scanned line cannot pose as the detail
+- lock restamped; the root lock keeps main's rework
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps ends with a newline
+
+- the merged hook lost its final newline in a copy; restore it in both copies
+- lock restamped to the hook as it now stands
+
+Co-authored-by: Test Human <human@example.com>
+
+---------
+
+Co-authored-by: Test Human <human@example.com>
+⚠   footer must have leading blank line [footer-leading-blank]
+⚠   footer's lines must not be longer than 140 characters [footer-max-line-length]
+
+⚠   found 0 problems, 2 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case3] the template test:commits command, under the template config, over a real git range from the last tag when: [t1] the one commit since the tag has a malformed header then: test:commits exits non-zero, and names a header rule 1`] = `
+"⧗   input: Fixed the husky hook: forbid-timestamps hook refuses every time-of-day variant (#843)
+
+* fix(husky): forbid-timestamps hook refuses every time-of-day variant
+
+- hook halts every time-of-day variant
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches masked digits
+
+- no file kind is skipped
+
+- closes #845
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps meets main
+
+- merge main #827, whose hook names file and line only, never the line text
+- a line past the 100-char conventional cap and more words and more words and more words and more words and more words
+
+Co-authored-by: Test Human <human@example.com>
+
+---------
+
+Co-authored-by: Test Human <human@example.com>
+✖   subject may not be empty [subject-empty]
+✖   type may not be empty [type-empty]
+⚠   footer must have leading blank line [footer-leading-blank]
+
+✖   found 2 problems, 1 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case3] the template test:commits command, under the template config, over a real git range from the last tag when: [t2] the squash is one of several commits since the tag, not the last then: test:commits lints all three, newest first, and exits 0 with no ✖; the squash only warns 1`] = `
+"⧗   input: fix(lint): cite the dpdm issue
+
+- dpdm runs on every pr
+
+- closes #827
+⚠   footer must have leading blank line [footer-leading-blank]
+
+⚠   found 0 problems, 1 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+⧗   input: fix(husky): forbid-timestamps hook refuses every time-of-day variant (#843)
+
+* fix(husky): forbid-timestamps hook refuses every time-of-day variant
+
+- hook halts hhmmZ, hh:mmZ, a date then bare hhmm, one-digit h:mm, hour-only meridiem
+- a date with no time of day still passes
+- reads every file byte-wise, so a non-utf8 byte no longer hides a clock
+- one test per variant; upgrade journey via the lock suite
+- repo skill check.timestamps.probe runs the real hook over lines or files, with tests
+- behavior route, fulcrums, and dreams for followups
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches masked digits, dash time ids, and stamps in code files
+
+- masked clock: a digit swapped for x halts while the hour keeps one real digit
+- dash time id hh-mm-ss-fff halts bare with its zone, or after a date
+- no file kind is skipped: .ts and .sh are scanned like every other file
+- the lock restamps with the hook; root .husky copy synced
+- test fixtures spell clock digits fullwidth, restored at runtime
+
+- closes #845
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches any mask and compact zoned clocks
+
+- a clock digit masked by any character halts, in every masked shape; F17 holds out hex letters, blanks, joins, phrase-end punctuation, + and =
+- a compact zoned clock after a lead T or a dot halts with no left edge; a ticket id with no zone passes
+- mask classes built with printf octal escapes, so the hook still parses when pre-commit sources it under posix sh; a sh-sourced case clamps it
+- the lock restamps with the hook; root .husky copy synced
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps meets main, line-only halt and malfunction helper
+
+- merge main #827, whose hook names file and line only, never the line text
+- the hook keeps main's malfunction helper and its --no-renames ACMT stage list
+- halt assertions and snapshots move to the file and line shape
+- fault cases read the malfunction words main chose
+- main's rename, key, and binary cases renumber to case26 to case28
+- their clocks move to fullwidth fixtures, since .ts files are now scanned
+- the probe reads the file line, so a scanned line cannot pose as the detail
+- lock restamped; the root lock keeps main's rework
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps ends with a newline
+
+- the merged hook lost its final newline in a copy; restore it in both copies
+- lock restamped to the hook as it now stands
+
+Co-authored-by: Test Human <human@example.com>
+
+---------
+
+Co-authored-by: Test Human <human@example.com>
+⚠   footer must have leading blank line [footer-leading-blank]
+⚠   footer's lines must not be longer than 140 characters [footer-max-line-length]
+
+⚠   found 0 problems, 2 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+⧗   input: fix(lint): grade dpdm cycles
+
+- dpdm runs on every pr
+✔   found 0 problems, 0 warnings
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case3] the template test:commits command, under the template config, over a real git range from the last tag when: [t3] HEAD is a release commit with its own tag, after the squash then: test:commits reads from the tag before HEAD, lints the squash, and exits 0; the squash only warns 1`] = `
+"⧗   input: chore(release): v0.2.0 🎉
+✔   found 0 problems, 0 warnings
+⧗   input: fix(husky): forbid-timestamps hook refuses every time-of-day variant (#843)
+
+* fix(husky): forbid-timestamps hook refuses every time-of-day variant
+
+- hook halts hhmmZ, hh:mmZ, a date then bare hhmm, one-digit h:mm, hour-only meridiem
+- a date with no time of day still passes
+- reads every file byte-wise, so a non-utf8 byte no longer hides a clock
+- one test per variant; upgrade journey via the lock suite
+- repo skill check.timestamps.probe runs the real hook over lines or files, with tests
+- behavior route, fulcrums, and dreams for followups
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches masked digits, dash time ids, and stamps in code files
+
+- masked clock: a digit swapped for x halts while the hour keeps one real digit
+- dash time id hh-mm-ss-fff halts bare with its zone, or after a date
+- no file kind is skipped: .ts and .sh are scanned like every other file
+- the lock restamps with the hook; root .husky copy synced
+- test fixtures spell clock digits fullwidth, restored at runtime
+
+- closes #845
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches any mask and compact zoned clocks
+
+- a clock digit masked by any character halts, in every masked shape; F17 holds out hex letters, blanks, joins, phrase-end punctuation, + and =
+- a compact zoned clock after a lead T or a dot halts with no left edge; a ticket id with no zone passes
+- mask classes built with printf octal escapes, so the hook still parses when pre-commit sources it under posix sh; a sh-sourced case clamps it
+- the lock restamps with the hook; root .husky copy synced
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps meets main, line-only halt and malfunction helper
+
+- merge main #827, whose hook names file and line only, never the line text
+- the hook keeps main's malfunction helper and its --no-renames ACMT stage list
+- halt assertions and snapshots move to the file and line shape
+- fault cases read the malfunction words main chose
+- main's rename, key, and binary cases renumber to case26 to case28
+- their clocks move to fullwidth fixtures, since .ts files are now scanned
+- the probe reads the file line, so a scanned line cannot pose as the detail
+- lock restamped; the root lock keeps main's rework
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps ends with a newline
+
+- the merged hook lost its final newline in a copy; restore it in both copies
+- lock restamped to the hook as it now stands
+
+Co-authored-by: Test Human <human@example.com>
+
+---------
+
+Co-authored-by: Test Human <human@example.com>
+⚠   footer must have leading blank line [footer-leading-blank]
+⚠   footer's lines must not be longer than 140 characters [footer-max-line-length]
+
+⚠   found 0 problems, 2 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
