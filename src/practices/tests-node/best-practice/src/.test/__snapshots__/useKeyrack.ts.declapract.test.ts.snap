@@ -28,32 +28,6 @@ exports[`exportAwsCredentialsFromSsoProfile given: [case3] the aws cli stalls pa
 }"
 `;
 
-exports[`getOneAwsSsoProfileFromEnv given: [case1] AWS_PROFILE is absent from env when: [t0] the profile is read then: the user-faced message, context block included, matches snapshot: AWS_PROFILE absent message 1`] = `
-"✋ ConstraintError: AWS_PROFILE not set. declare it in .agent/keyrack.yml (under env.test, and env.all so every access sources it), so keyrack.source() can set it.
-
-{
-  "key": "AWS_PROFILE",
-  "manifest": ".agent/keyrack.yml"
-}"
-`;
-
-exports[`getOneKeyrackEnvForAcceptance given: [case3] neither ACCESS nor LOCALLY, outside ci then: the message names the fix: acceptance access absent message 1`] = `
-"✋ ConstraintError: no ACCESS set for a cloud acceptance run. set ACCESS=prep|prod, or LOCALLY=true for an in-process run.
-
-{
-  "access": null,
-  "locally": null
-}"
-`;
-
-exports[`getOneKeyrackEnvForAcceptance given: [case4] ACCESS holds a value outside test|prep|prod then: it throws a ConstraintError that names the value and the valid ones: acceptance access invalid message 1`] = `
-"✋ ConstraintError: ACCESS=dev is not a known access. set ACCESS=test|prep|prod.
-
-{
-  "access": "dev"
-}"
-`;
-
 exports[`getAllKeyrackKeyNamesForEnv an empty record entry refuses 1`] = `
 "✋ ConstraintError: empty key entry in keyrack manifest: manifest-0.yml. each key entry must name its key
 
@@ -103,7 +77,31 @@ exports[`getAllOwnKeyrackManifestPaths invalid yaml refuses, named 1`] = `
 }"
 `;
 
-exports[`getOneKeyrackEnvForAcceptance given: [case3] neither ACCESS nor LOCALLY, outside ci then: the message names the fix: acceptance access absent message 1`] = `"✋ ConstraintError: no ACCESS set for a cloud acceptance run. set ACCESS=prep|prod for a cloud acceptance run, or LOCALLY=true for an in-process run."`;
+exports[`getOneAwsSsoProfileFromEnv given: [case1] AWS_PROFILE is absent from env when: [t0] the profile is read then: the user-faced message, context block included, matches snapshot: AWS_PROFILE absent message 1`] = `
+"✋ ConstraintError: AWS_PROFILE not set. declare it in .agent/keyrack.yml (under env.test, and env.all so every access sources it), so keyrack.source() can set it.
+
+{
+  "key": "AWS_PROFILE",
+  "manifest": ".agent/keyrack.yml"
+}"
+`;
+
+exports[`getOneKeyrackEnvForAcceptance given: [case3] neither ACCESS nor LOCALLY, outside ci then: the message names the fix: acceptance access absent message 1`] = `
+"✋ ConstraintError: no ACCESS set for a cloud acceptance run. set ACCESS=prep|prod, or LOCALLY=true for an in-process run.
+
+{
+  "access": null,
+  "locally": null
+}"
+`;
+
+exports[`getOneKeyrackEnvForAcceptance given: [case4] ACCESS holds a value outside test|prep|prod then: it throws a ConstraintError that names the value and the valid ones: acceptance access invalid message 1`] = `
+"✋ ConstraintError: ACCESS=dev is not a known access. set ACCESS=test|prep|prod.
+
+{
+  "access": "dev"
+}"
+`;
 
 exports[`useKeyrack given: [case10] a repo=.this manifest that extends another, which extends one more when: [t1] useKeyrack runs strict with test access, and the last extends the first back then: the refusal a human reads matches snapshot 1`] = `
 "✋ ConstraintError: circular extends in keyrack manifest: .agent/repo=.this/role=b/keyrack.yml extends .agent/repo=.this/role=a/keyrack.yml, already in the chain. drop that extend from .agent/repo=.this/role=b/keyrack.yml
