@@ -14,6 +14,14 @@ import { asPackageJSON } from '../../../../utils/asPackageJSON';
 const rhachetPackagePattern = /^rhachet(-[a-z]+-.*)?$/;
 const PRACTICE = 'rhachet/prod-deps';
 
+/**
+ * .what = whether the package.json is the one of the `rhachet` package itself
+ * .why  = the rule fits a repo that consumes rhachet, never rhachet: its prod code imports
+ *         `rhachet-artifact-git` and kin at runtime, so a devDependency is absent for every consumer
+ */
+const isRhachetRepo = (input: { packageJSON: Record<string, any> }): boolean =>
+  input.packageJSON.name === 'rhachet';
+
 export const check: FileCheckFunction = (contents) => {
   if (!contents)
     throw new Error(
@@ -21,6 +29,13 @@ export const check: FileCheckFunction = (contents) => {
     );
 
   const packageJSON = asPackageJSON({ contents }, { practice: PRACTICE });
+
+  // the rhachet repo itself ships these packages at runtime, so its prod deps are correct (#851, #853)
+  if (isRhachetRepo({ packageJSON }))
+    throw new Error(
+      'does not match bad practice: the repo is rhachet itself, whose prod code imports these packages at runtime',
+    );
+
   const prodDeps = Object.keys(packageJSON.dependencies ?? {});
 
   // check if any rhachet package is in prod dependencies
@@ -65,6 +80,9 @@ export const fix: FileFixFunction = (contents) => {
   if (!contents) return { contents };
 
   const packageJSON = asPackageJSON({ contents }, { practice: PRACTICE });
+
+  // the rhachet repo keeps its runtime deps where they are (#851, #853)
+  if (isRhachetRepo({ packageJSON })) return { contents };
 
   // relocate every rhachet package from prod deps into dev deps
   const { prodDeps, devDeps } = withRhachetDepsMovedToDevDeps({

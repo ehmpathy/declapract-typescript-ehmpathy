@@ -114,6 +114,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
         with:
           role-to-assume: ${{ inputs.creds-aws-role-arn-plan }}
+          role-session-name: ci-plan-${{ github.run_id }}
           aws-region: ${{ inputs.creds-aws-region }}
 
       - name: declastruct plan
@@ -210,9 +211,47 @@ jobs:
           role-to-assume: ${{ inputs.creds-aws-role-arn-apply }}
           aws-region: ${{ inputs.creds-aws-region }}
 
+      # .why = a failed-only rerun skips the plan job, so the gate plan predates any partial
+      #   apply and declastruct rightly calls it stale. plan again against the remote right
+      #   before apply, so a rerun converges. the gate plan stays the reviewed diff.
+      - name: declastruct replan
+        env:
+          GITHUB_TOKEN: ${{ steps.github-app-token.outputs.token }}
+        run: |
+          set -o pipefail
+          npx declastruct plan --wish ${{ inputs.wish-path }} --into ${{ inputs.wish-path }}.plan.fresh.json | tee ./plan.fresh.log
+
+      # .why = print the fresh plan beside the gate plan, so a drift is visible. apply only a
+      #   fresh plan whose every changed resource (class + slug; KEEP and OMIT are no-ops) the
+      #   gate already showed. the wish is the same, so a gate CREATE that a partial apply
+      #   left as a fresh UPDATE moves toward the reviewed target, and converges
+      - name: compare fresh plan to gate plan
+        run: |
+          GATE=${{ inputs.wish-path }}.plan.json
+          FRESH=${{ inputs.wish-path }}.plan.fresh.json
+          SHOW='"\(.forResource.class) \(.forResource.slug) \(.action)"'
+          KEY='"\(.forResource.class) \(.forResource.slug)"'
+          echo "gate plan changes:"
+          jq -r ".changes[] | select(.action != \"KEEP\" and .action != \"OMIT\") | $SHOW" "$GATE"
+          echo "fresh plan changes:"
+          jq -r ".changes[] | select(.action != \"KEEP\" and .action != \"OMIT\") | $SHOW" "$FRESH"
+          UNSHOWN=$(jq -r --slurpfile gate "$GATE" "
+            [\$gate[0].changes[] | select(.action != \"KEEP\" and .action != \"OMIT\") | $KEY] as \$shown
+            | .changes[]
+            | select(.action != \"KEEP\" and .action != \"OMIT\")
+            | select($KEY as \$k | \$shown | index(\$k) | not)
+            | $SHOW
+          " "$FRESH")
+          if [ -n "$UNSHOWN" ]; then
+            echo "::error::✋ ConstraintError: plan has a change the gate never showed"
+            echo "$UNSHOWN" | sed 's/^/  unshown change: /'
+            echo "rerun all jobs, so the plan job gates the new change. no change was applied"
+            exit 1
+          fi
+
       - name: declastruct apply
         run: |
           set -o pipefail
-          npx declastruct apply --plan ${{ inputs.wish-path }}.plan.json | tee ./apply.log
+          npx declastruct apply --plan ${{ inputs.wish-path }}.plan.fresh.json | tee ./apply.log
         env:
           GITHUB_TOKEN: ${{ steps.github-app-token.outputs.token }}

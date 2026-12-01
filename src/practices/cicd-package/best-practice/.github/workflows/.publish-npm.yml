@@ -11,12 +11,33 @@ jobs:
   install:
     uses: ./.github/workflows/.install.yml
 
+  # .why = a package that declares `"private": true` must not ship, and npm has no oidc trust
+  #   for it, so publish would go red on every tag. skip it green, with a note.
+  visibility:
+    runs-on: ubuntu-24.04
+    outputs:
+      is-private: ${{ steps.detect.outputs.is-private }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: detect private
+        id: detect
+        run: |
+          if [ "$(jq -r '.private // false' package.json)" = "true" ]; then
+            echo "is-private=true" >> "$GITHUB_OUTPUT"
+            echo "publish skipped: package.json declares \`private: true\`, so this package is not published to npm" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "is-private=false" >> "$GITHUB_OUTPUT"
+          fi
+
   publish:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       id-token: write # required for oidc
-    needs: [install]
+    needs: [install, visibility]
+    if: ${{ needs.visibility.outputs.is-private != 'true' }}
     steps:
       - name: checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

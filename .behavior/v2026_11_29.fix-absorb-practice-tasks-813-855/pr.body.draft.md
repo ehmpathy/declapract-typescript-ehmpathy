@@ -1,0 +1,39 @@
+> 🗺️ **review the triage first:** [every task #813–#855, fixed or left open with its reason and fast follow](https://github.com/ehmpathy/declapract-typescript-ehmpathy/blob/beav/fix-absorb-practice-tasks-813-855/.behavior/v2026_11_29.fix-absorb-practice-tasks-813-855/1.vision.yield.md#the-triage)
+
+## the fix
+
+every task #813–#855 is fixed in this tree or left open with a one-line reason. the fixes a next upgrade would trip on land first:
+
+- **an upgrade keeps what the repo added** — repo-local integration excludes, runner steps, and acceptance pre-steps each get a named seam (`jest.integration.excludes.ts`, `prepare:ci`, `test:acceptance:prepare`); a consumer `globalSetup` refuses and names the file instead of a silent drop (#821 #822 #829 #849)
+- **a public package stays public and ships** — `private` is read from `publishConfig.access` or the `cicd-package` practice, never backfilled `true`; with no signal, the plan names both values. a scoped name stays; a private package's tag skips publish, green (#814 #815 #817 #823)
+- **ci answers fast and converges** — each test job caps at 7 min; a shard pattern that matches no test fails `enshard` by name; a declastruct apply replans and applies only what the gate showed, so a failed-only rerun after a partial write converges (#831 #833 #842)
+- **the timestamp refusal is qualified and names the next move** that fits the file, printed once (#836 #844); the secrets hook reads binary blobs (#819)
+- **a `.tsx` repo upgrades whole** — the source fixers reach `.tsx`, `simple-type-guards` imports move to `type-fns`, the domain-dir barrel and `'..'` gaps close, unit suites match `*.test.tsx` (#848)
+- small fixes: #818 #824 #825 #826 #830 #847 #851 #853; #834 gets a clamp on the #528 fix
+
+each fix names its issue in a test. no practice is narrowed.
+
+## the 7-min cap, and the one lane near it
+
+rhachet-roles-ehmpathy's one dynamic acceptance shard ran 6m36s in its latest green run (46261758546), 24 s under the cap. on variance it goes red after the upgrade; the cure is one number, `dynamic.shards: 2` in its `jest.acceptance.shards.jsonc`. a job that cannot answer in 7 min splits into shards or lanes, never a higher cap.
+
+## proof
+
+local, before push: types, lint, format pass · unit 1460/1460 · integration `--thorough` 2360/2360 (167 suites) · `declapract validate` passes. ci on this pr is the gate of record
+
+## left open, and the fast follows
+
+- #855 #850 — the fix is done and verified on the `fix-test-suites-demand-unread-keys` tree (`4f5f25a` `6ed06db` `489e3a0`): `useKeyrack` no longer halts a suite for an agent-role key no test reads. it is not on this branch: the paved carry is a cutover, which needs `rhx git.branch.uses set --quant 1`. once granted, it joins this pr, with credit
+
+- #816 — the cure lives in declapract's CONTAINS json fix, which writes the raw template value for any absent key; reseeded there (queued; it sends once `radio.uses` is allowed), then a floor bump here
+- #848 items 6, 8, 9 — a web-app use case and a base `@types/*` hoist are a new surface, and the depcheck bump is unverified; one radio task, with the measure first
+- #837 #838 #840 #841 — the fix is in sdk-environment's github release v0.1.6, but npm ends at 0.1.5 until sdk-environment#24 lands; the floor bump in `environments` and `logs` follows it
+- #844 item 2 — the shadow it reports needs a real pnpm 10 install to confirm, and the one in-repo read points against it; the install read comes first, then the move or a close
+- #846 — owned by #803
+- #832 #854 #830 item 2 — owned by #861
+
+## pushback footnote
+
+- an absent `private` backfills `true` — `provision-github/bad-practices/implicit-package-privacy` — overturned by three public packages set private in three days (as-command, emoji-space-shim, iso-price), each of which blocks `npm publish` (#814 #817)
+- the timestamp refusal rides stdout and stderr — #836, from rhachet-roles-ehmpathy#1021 — overturned by git's `hook.h`: `RUN_HOOKS_OPT_INIT` sets `.stdout_to_stderr = 1` for every hook but pre-push, so under `git commit` each halt would print twice
+- templates overwrite `testMatch`, `test:acceptance`, and the shard job steps whole — `tests-node`, `tests-any`, `cicd-common` — overturned by four drops that each went red only on ci, in rhachet-roles-ehmpathy#1388 and app-marketplace-web#439 (#829 #849)

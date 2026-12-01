@@ -1,0 +1,14 @@
+# inventory of fulcrums
+
+| case | title | rework | status | confidence |
+|---|---|---|---|---|
+| [F1](./inventory.of=fulcrums.case=F1-raw-minversion-cure-lives-in-declapract.md) | #816: the raw `@declapract{…}` cure lives in declapract's CONTAINS fix, reseeded there | clean | ruled: lean stands | 80% |
+| [F2](./inventory.of=fulcrums.case=F2-timestamps-keeps-grep-binary-skip.md) | #819: secrets scans binary blobs with `-a`; timestamps keeps `-I` this release | clean | open | 75% |
+| [F3](./inventory.of=fulcrums.case=F3-web-app-use-case-waits.md) | #848 items 6, 9: a web-app use case and a base hoist are a new surface; they wait | clean | open | 85% |
+| [F4](./inventory.of=fulcrums.case=F4-npm-pin-stays-at-major.md) | #834: publish keeps `npm@11` from #528; a clamp refuses `npm@latest` | clean | open | 85% |
+| [F5](./inventory.of=fulcrums.case=F5-public-package-reads-visibility.md) | #814 #817: `private` comes from the extant github visibility, else a refusal that names both values | clean | ruled: lean stands | 80% |
+| [F7](./inventory.of=fulcrums.case=F7-test-job-cap-lands-after-a-shard.md) | #831: the 7-min cap lands as asked; an adopter shard at 6m36s is named with its one-number cure | clean | ruled: lean stands; cure noted in the pr body | 60% |
+| [F8](./inventory.of=fulcrums.case=F8-timestamp-refusal-stays-on-one-stream.md) | #836: the refusal goes to stderr once; git sends hook stdout to stderr | clean | ruled: lean stands | 85% |
+| [F9](./inventory.of=fulcrums.case=F9-855-lands-in-this-pr-via-the-tree-commit.md) | #855: the unread-keys tree's fix commit is picked into this pr, credited, per the director's ask | clean | open | 75% |
+| [F10](./inventory.of=fulcrums.case=F10-replan-subset-keys-on-resource.md) | #842: the replan subset check keys on class + slug, so a half-made gate create converges as an update | clean | open | 80% |
+| [F6](./inventory.of=fulcrums.case=F6-additions-get-named-seams.md) | #821 #829 #849: each repo-local addition gets a seam the practice names; `globalSetup` refuses instead | clean | open | 80% |

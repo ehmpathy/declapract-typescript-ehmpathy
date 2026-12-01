@@ -182,10 +182,11 @@ while IFS= read -r file; do
   # itself may also hold a key, and this halt prints before the secrets scan runs
   line=$(printf '%s\n' "$matches" | head -n 1 | cut -d: -f1)
   if [ -n "$line" ]; then
-    printf '✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included\n' >&2
-    printf '   ├─ why: a timestamp is a privacy leak, and churns every diff\n' >&2
-    printf '   ├─ file: %s:%s\n' "$file" "$line" >&2
-    printf '   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions\n' >&2
+    # one write, to stderr only: git routes a hook's stdout to stderr, so a second stream prints twice
+    # the last line is a hint that fits the file: a snapshot is fixed at its test, any other file by the mask alone
+    TIMESTAMPS_HINT='mask the clock (for a stamped log path in a doc, cite the log by its role)'
+    if [ "${file%.snap}" != "$file" ]; then TIMESTAMPS_HINT='mask the clock in the test, then run `rhx git.repo.test --what unit --mode apply --resnap`'; fi
+    printf '✋ ConstraintError: timestamps are forbidden in staged files\n   ├─ why: a timestamp is a privacy leak, and churns every diff\n   ├─ file: %s:%s\n   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions\n   └─ 🥥 did you know? %s\n' "$file" "$line" "$TIMESTAMPS_HINT" >&2
     exit 2
   fi
 done <<EOF

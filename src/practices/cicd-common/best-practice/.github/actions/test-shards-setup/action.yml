@@ -54,6 +54,22 @@ runs:
           matrix=$(echo "$matrix" | jq -c ". + [{\"type\": \"explicit\", \"index\": $i, \"patterns\": $patterns}]")
         done
 
+        # an explicit pattern that matches no test file is a stale entry; its shard would find
+        # `No tests found`, exit 0, and read green while it proved naught, so fail loud here
+        jest_config="jest.${test_type}.config.ts"
+        stale=0
+        while IFS= read -r pattern; do
+          [[ -z "$pattern" ]] && continue
+          listed=$(npx jest -c "$jest_config" --listTests "$pattern")
+          if [[ -z "$listed" ]]; then
+            echo "::error::✋ ConstraintError: shard pattern matches no test (pattern: $pattern, config: $jest_config, shards: $config_file)"
+            stale=1
+          fi
+        done < <(echo "$explicit" | jq -r '.[].patterns[]')
+        if [[ "$stale" == "1" ]]; then
+          exit 1
+        fi
+
         # add dynamic shards
         for i in $(seq 1 $dynamic_count); do
           matrix=$(echo "$matrix" | jq -c ". + [{\"type\": \"dynamic\", \"shard\": $i, \"total\": $dynamic_count}]")

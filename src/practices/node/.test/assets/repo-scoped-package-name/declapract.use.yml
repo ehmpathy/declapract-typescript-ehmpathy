@@ -1,0 +1,6 @@
+declarations: './'
+useCase: lambda-service
+# every @declapract{variable.*} any node file references must be defined here
+variables:
+  projectName: svc-example
+  organizationName: ehmpathy
