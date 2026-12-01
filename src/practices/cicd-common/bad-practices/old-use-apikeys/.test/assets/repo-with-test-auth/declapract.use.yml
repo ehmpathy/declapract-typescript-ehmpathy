@@ -1,0 +1,3 @@
+# .note = the declarations dir is repointed by the test
+declarations: 'declarations/declapract.declare.yml'
+useCase: typescript-project

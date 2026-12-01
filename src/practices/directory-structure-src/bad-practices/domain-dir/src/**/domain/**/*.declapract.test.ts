@@ -250,6 +250,31 @@ import { User } from './User';`);
       expect(result).toMatchSnapshot();
     });
 
+    it('[#848.4] should fix a bare .. specifier for files in domain/objects/', async () => {
+      const contents = `import { Quote } from '..';
+import type { Wave } from '../';
+export { Deep } from '../..';
+import { calculate } from '../../logic/calculate';
+import { odd } from '..foo';`;
+      const context = {
+        relativeFilePath: 'src/domain/objects/Invoice.ts',
+      } as any;
+
+      const result = await fix(contents, context);
+
+      expect(result.contents).toEqual(`import { Quote } from '.';
+import type { Wave } from './';
+export { Deep } from '..';
+import { calculate } from '../logic/calculate';
+import { odd } from '..foo';`);
+
+      // idempotent: the output is a fixed point at its relocated path (no depth to rewrite twice)
+      const twice = await fix(result.contents!, {
+        relativeFilePath: result.relativeFilePath,
+      } as any);
+      expect(twice.contents).toEqual(result.contents);
+    });
+
     it('should not modify ./ imports (same directory)', async () => {
       const contents = `import { User } from './User';`;
       const context = {

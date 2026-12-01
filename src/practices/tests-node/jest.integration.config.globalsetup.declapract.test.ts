@@ -1,0 +1,108 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import type { FileCheckContext, FileFixContext } from 'declapract';
+import { given, then, when } from 'test-fns';
+
+import * as expoDeclaration from '../tests-expo/best-practice/jest.integration.config.ts.declapract';
+import * as nodeDeclaration from './best-practice/jest.integration.config.ts.declapract';
+
+/**
+ * .what = clamps #821: an integration config whose globalSetup is a repo's own file is refused with a
+ *         ConstraintError that names the file and the fix, and plans as manual (the fix changes naught)
+ * .why  = the template sets `globalSetup: './jest.integration.prepare.ts'`, which replaced a repo's own
+ *         setup in silence; its wake stopped, and a cold-start flake returned
+ * .teeth = drop the check and the foreign case does not throw; let the fix write the template and the
+ *          manual case reddens, since declapract would plan an auto-fix that drops the file
+ * .note = the subject is the declaration beside each template. the context is a stand-in: the check and
+ *         fix read only `relativeFilePath` and `declaredFileContents`, and the `as unknown as` is
+ *         confined to this one helper (rule.forbid.as-cast).
+ */
+const asContext = <T>(input: { declared: string }): T =>
+  ({
+    relativeFilePath: 'jest.integration.config.ts',
+    declaredFileContents: input.declared,
+  }) as unknown as T;
+
+const TWINS = [
+  { name: 'tests-node', declaration: nodeDeclaration, dir: join(__dirname, 'best-practice') },
+  {
+    name: 'tests-expo',
+    declaration: expoDeclaration,
+    dir: join(__dirname, '..', 'tests-expo', 'best-practice'),
+  },
+];
+
+describe('jest.integration.config.ts globalSetup (#821)', () => {
+  for (const twin of TWINS) {
+    given(`[case] ${twin.name}`, () => {
+      const declared = readFileSync(join(twin.dir, 'jest.integration.config.ts'), 'utf-8');
+      const withSetup = (value: string) =>
+        declared.replace("globalSetup: './jest.integration.prepare.ts'", `globalSetup: ${value}`);
+      const check = async (contents: string | null) =>
+        twin.declaration.check(contents, asContext<FileCheckContext>({ declared }));
+      const fix = async (contents: string | null) =>
+        twin.declaration.fix(contents, asContext<FileFixContext>({ declared }));
+
+      when('[t0] the config is the template as shipped', () => {
+        then('the check passes', async () => {
+          await check(declared);
+        });
+      });
+
+      when('[t1] the config points globalSetup at a repo file', () => {
+        const foreign = withSetup("'./jest.integration.setup.ts'");
+
+        then('[#821] the check refuses, names the file, and names the fix', async () => {
+          const error = await check(foreign).catch((thrown) => thrown);
+          expect(error).toBeInstanceOf(Error);
+          expect(error.constructor.name).toEqual('ConstraintError');
+          expect(error.message).toContain('./jest.integration.setup.ts');
+          expect(error.message).toContain('wire');
+          expect(error.message).toContain('jest.integration.prepare.ts');
+        });
+
+        then('[#821] the plan is manual: the fix leaves the repo file as found', async () => {
+          const fixed = await fix(foreign);
+          expect(fixed.contents).toEqual(foreign);
+          expect(fixed.contents).toContain('jest.integration.setup.ts');
+        });
+      });
+
+      when('[t2] the config is a drifted copy of the template, with the practice prepare file', () => {
+        const drifted = `${declared}\n// drift\n`;
+
+        then('the check refuses, and the fix writes the template', async () => {
+          await expect(check(drifted)).rejects.toThrow('differs from the declared template');
+          expect((await fix(drifted)).contents).toEqual(declared);
+        });
+      });
+
+      when('[t3] the config sets the bare autoprune setup the template once shipped', () => {
+        const old = withSetup("'test-fns/autoprune.setup.jest'");
+
+        then('it is not foreign: the fix writes the template', async () => {
+          expect((await fix(old)).contents).toEqual(declared);
+        });
+      });
+
+      when('[t4] the config is absent', () => {
+        then('the check refuses, and the fix writes the template', async () => {
+          await expect(check(null)).rejects.toThrow('differs from the declared template');
+          expect((await fix(null)).contents).toEqual(declared);
+        });
+      });
+
+      when('[t5] a repo file is named only in a comment', () => {
+        const commented = declared.replace(
+          '  globalTeardown:',
+          "  // globalSetup: './jest.integration.setup.ts',\n  globalTeardown:",
+        );
+
+        then('it is not read as foreign', async () => {
+          expect((await fix(commented)).contents).toEqual(declared);
+        });
+      });
+    });
+  }
+});

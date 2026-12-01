@@ -127,7 +127,7 @@ describe('check.timestamps guard', () => {
       });
       then('it prints the verbatim constraint header on stderr (#681)', () => {
         expect(result.stderr).toContain(
-          '✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included\n',
+          '✋ ConstraintError: timestamps are forbidden in staged files\n',
         );
         expect(result.stdout).toEqual('');
       });
@@ -158,6 +158,43 @@ describe('check.timestamps guard', () => {
           '[timestamp]',
         );
         expect(masked).toMatchSnapshot('check.timestamps halt output');
+      });
+    });
+  });
+
+  // #836: the refusal names staged files, and ends on a hint that fits the file
+  given('[case1b] the refusal text (#836)', () => {
+    when('[t0] a .snap file has a clock', () => {
+      const dir = genStagedRepo({ 'a.test.ts.snap': 'at １４:３０:００ today\n' });
+      const result = runGuard({ dir });
+
+      then('[#836] it opens on the staged-files header and names file:line', () => {
+        expect(result.code).toEqual(2);
+        expect(result.stderr.startsWith('✋ ConstraintError: timestamps are forbidden in staged files\n')).toEqual(true);
+        expect(result.stderr).not.toContain('tracked files');
+        expect(result.stderr).toContain('   ├─ file: a.test.ts.snap:1\n');
+      });
+      then('[#836] it ends on the resnap hint, written to stderr once', () => {
+        expect(result.stderr).toContain(
+          '   └─ 🥥 did you know? mask the clock in the test, then run `rhx git.repo.test --what unit --mode apply --resnap`\n',
+        );
+        expect(result.stderr.split('ConstraintError').length - 1).toEqual(1);
+        expect(result.stdout).toEqual('');
+      });
+    });
+
+    when('[t1] a doc has a clock', () => {
+      const dir = genStagedRepo({ 'doc.md': 'see run.２０２６-０６-２５_１４-３０-００.log\n' });
+      const result = runGuard({ dir });
+
+      then('[#836] it ends on the mask hint, with no resnap line', () => {
+        expect(result.code).toEqual(2);
+        expect(result.stderr).toContain(
+          '   └─ 🥥 did you know? mask the clock (for a stamped log path in a doc, cite the log by its role)\n',
+        );
+        expect(result.stderr).not.toContain('resnap');
+        expect(result.stderr.split('ConstraintError').length - 1).toEqual(1);
+        expect(result.stdout).toEqual('');
       });
     });
   });

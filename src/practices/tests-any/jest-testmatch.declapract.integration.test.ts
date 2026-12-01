@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
 import type { Config } from 'jest';
@@ -39,7 +39,8 @@ const NODE_KIND = { ext: 'ts', practice: 'tests-node' };
 const EXPO_KIND = { ext: '{ts,tsx}', practice: 'tests-expo' };
 
 const CASES = [
-  { name: 'tests-node unit', config: nodeUnit, file: 'jest.unit.config.ts', kind: 'unit', ...NODE_KIND },
+  // node unit matches tsx too, so a react repo keeps its `*.test.tsx` suites (#848 item 5)
+  { name: 'tests-node unit', config: nodeUnit, file: 'jest.unit.config.ts', kind: 'unit', ...NODE_KIND, ext: '{ts,tsx}' },
   { name: 'tests-node integration', config: nodeIntegration, file: 'jest.integration.config.ts', kind: 'intg', ...NODE_KIND },
   { name: 'tests-node acceptance', config: nodeAcceptance, file: 'jest.acceptance.config.ts', kind: 'acpt', ...NODE_KIND },
   { name: 'tests-expo unit', config: expoUnit, file: 'jest.unit.config.ts', kind: 'unit', ...EXPO_KIND },
@@ -127,6 +128,12 @@ describe('the six jest testMatch arrays', () => {
             expect(testMatch).toContain(`**/*._.acpt.test.${testCase.ext}`);
           });
 
+        if (testCase.name === 'tests-node unit')
+          then('[#848] it matches *.test.tsx and loads tsx modules', () => {
+            expect(testMatch).toContain('**/*.test.{ts,tsx}');
+            expect(testCase.config.moduleFileExtensions).toContain('tsx');
+          });
+
         if (testCase.kind === 'unit')
           then('it excludes every other kind suffix, of both forms (#679)', () => {
             for (const suffix of [
@@ -167,6 +174,9 @@ describe('the six jest testMatch arrays', () => {
       const { default: config } = getModuleExportsFromTsSource<{ default: Config }>({
         source: `const __dirname = ${JSON.stringify(input.rootDir)};\nconst process = { env: {} };\n${source}`,
         requireStub: (id) => {
+          // the integration configs read the optional excludes seam through these two builtins (#829)
+          if (id === 'node:fs') return { existsSync };
+          if (id === 'node:path') return { join };
           throw new Error(`no stub for require('${id}')`);
         },
       });
