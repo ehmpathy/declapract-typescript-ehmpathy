@@ -1,9 +1,10 @@
-> 🗺️ **review the triage first:** [every task #813–#855, fixed or left open with its reason and fast follow](https://github.com/ehmpathy/declapract-typescript-ehmpathy/blob/beav/fix-absorb-practice-tasks-813-855/.behavior/v2026_11_29.fix-absorb-practice-tasks-813-855/1.vision.yield.md#the-triage)
+> 🗺️ **review the triage first:** [every task #813–#855, fixed or left open with its reason and fast follow](https://github.com/ehmpathy/declapract-typescript-ehmpathy/blob/beav/fix-absorb-practice-tasks-813-855-with-855/.behavior/v2026_11_29.fix-absorb-practice-tasks-813-855/1.vision.yield.md#the-triage)
 
 ## the fix
 
 every task #813–#855 is fixed in this tree or left open with a one-line reason. the fixes a next upgrade would trip on land first:
 
+- **a repo's suites demand only its own keys** — `useKeyrack` no longer halts an integration or acceptance run for an agent-role key no test reads, so a repo with no brain test runs with no brain key; a key the repo declares stays strict (#855 #850). these are the `fix-test-suites-demand-unread-keys` tree's own commits, carried here by cutover with credit
 - **an upgrade keeps what the repo added** — repo-local integration excludes, runner steps, and acceptance pre-steps each get a named seam (`jest.integration.excludes.ts`, `prepare:ci`, `test:acceptance:prepare`); a consumer `globalSetup` refuses and names the file instead of a silent drop (#821 #822 #829 #849)
 - **a public package stays public and ships** — `private` is read from `publishConfig.access` or the `cicd-package` practice, never backfilled `true`; with no signal, the plan names both values. a scoped name stays; a private package's tag skips publish, green (#814 #815 #817 #823)
 - **ci answers fast and converges** — each test job caps at 7 min; a shard pattern that matches no test fails `enshard` by name; a declastruct apply replans and applies only what the gate showed, so a failed-only rerun after a partial write converges (#831 #833 #842)
@@ -19,11 +20,10 @@ rhachet-roles-ehmpathy's one dynamic acceptance shard ran 6m36s in its latest gr
 
 ## proof
 
-local, before push: types, lint, format pass · unit 1460/1460 · integration `--thorough` 2360/2360 (167 suites) · `declapract validate` passes. ci on this pr is the gate of record
+local, before push: types, lint, format pass · unit 1493/1493 · integration `--thorough` 2417/2417 (171 suites) · acceptance `repoSkills` 234/234. ci on this pr is the gate of record
 
 ## left open, and the fast follows
 
-- #855 #850 — the fix is done and verified on the `fix-test-suites-demand-unread-keys` tree (`4f5f25a` `6ed06db` `489e3a0`): `useKeyrack` no longer halts a suite for an agent-role key no test reads. it is not on this branch: the paved carry is a cutover, which needs `rhx git.branch.uses set --quant 1`. once granted, it joins this pr, with credit
 
 - #816 — the cure lives in declapract's CONTAINS json fix, which writes the raw template value for any absent key; reseeded there (queued; it sends once `radio.uses` is allowed), then a floor bump here
 - #848 items 6, 8, 9 — a web-app use case and a base `@types/*` hoist are a new surface, and the depcheck bump is unverified; one radio task, with the measure first

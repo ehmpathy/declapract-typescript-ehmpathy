@@ -11,4 +11,5 @@
 | [F8](./inventory.of=fulcrums.case=F8-timestamp-refusal-stays-on-one-stream.md) | #836: the refusal goes to stderr once; git sends hook stdout to stderr | clean | ruled: lean stands | 85% |
 | [F9](./inventory.of=fulcrums.case=F9-855-lands-in-this-pr-via-the-tree-commit.md) | #855: the unread-keys tree's fix commit is picked into this pr, credited, per the director's ask | clean | open | 75% |
 | [F10](./inventory.of=fulcrums.case=F10-replan-subset-keys-on-resource.md) | #842: the replan subset check keys on class + slug, so a half-made gate create converges as an update | clean | open | 80% |
+| [F11](./inventory.of=fulcrums.case=F11-855-ships-in-a-pr-that-supersedes-903.md) | #855: the paved cutover cuts a new branch, so the fix ships in a pr that supersedes #903, not in #903 | clean | open | 70% |
 | [F6](./inventory.of=fulcrums.case=F6-additions-get-named-seams.md) | #821 #829 #849: each repo-local addition gets a seam the practice names; `globalSetup` refuses instead | clean | open | 80% |
