@@ -4,6 +4,8 @@ import path from 'node:path';
 import { executeApply } from 'declapract';
 import { genTempDir, given, then, useThen, when } from 'test-fns';
 
+import { getPlanOutputFromDeclapract } from '../../.test/getPlanOutputFromDeclapract';
+
 // executeApply is slow (full practice evaluation), so grant a generous limit
 jest.setTimeout(180_000);
 
@@ -95,4 +97,107 @@ describe('directory-structure-src domain barrels and bare barrel imports', () =>
       });
     });
   });
+
+  /**
+   * .what = an outer barrel of `./objects` plus a `./constants` forward, in either apply order (#848.3, #848.4).
+   * .why  = the outer barrel is a pure forwarder, so it must yield the path, with `./constants` carried
+   *   into the merged barrel; else the move strips `./objects` and the barrel loses its exports.
+   */
+  // declapract orders one apply deepest path first (cross-path-sort deepFirst), so a full apply runs the
+  // inner barrel before the outer one; both single-file orders are proven too, one apply each
+  const orders: { name: string; files: (string | null)[] }[] = [
+    { name: 'one full apply, deepest path first', files: [null] },
+    {
+      name: 'inner barrel first',
+      files: [
+        'src/domain/objects/index.ts',
+        'src/domain/objects/Quote.ts',
+        'src/domain/index.ts',
+        'src/domain/constants.ts',
+      ],
+    },
+    {
+      name: 'outer barrel first',
+      files: [
+        'src/domain/index.ts',
+        'src/domain/constants.ts',
+        'src/domain/objects/index.ts',
+        'src/domain/objects/Quote.ts',
+      ],
+    },
+  ];
+  orders.forEach((order) =>
+    given(`[case2] a repo whose outer barrel forwards ./objects and ./constants (${order.name})`, () => {
+      const tempDir = genTempDir({
+        slug: 'declapract-dirs-forward-barrels',
+        clone: './src/.test/assets/directory-structure-src/demo-repo-with-forward-barrels',
+        symlink: [
+          {
+            at: 'declarations',
+            to: './src/.test/assets/directory-structure-src/declarations',
+          },
+          { at: 'node_modules', to: 'node_modules' },
+        ],
+      });
+      const read = (relativePath: string) =>
+        fs.readFile(path.join(tempDir, relativePath), 'utf-8');
+      const isPresent = (relativePath: string) =>
+        fs
+          .access(path.join(tempDir, relativePath))
+          .then(() => true)
+          .catch(() => false);
+      const applyOne = (input: { file: string | null }) =>
+        executeApply({
+          config: path.join(tempDir, 'declapract.use.yml'),
+          practice: 'directory-structure-src',
+          file: input.file ?? undefined,
+        });
+
+      when('[t1] the moves are applied, one apply per file', () => {
+        const after = useThen('apply each file', async () => {
+          // plan once before the applies, so the clean plan after is proven against a flagged one
+          const planBefore = await getPlanOutputFromDeclapract({
+            config: path.join(tempDir, 'declapract.use.yml'),
+            practice: 'directory-structure-src',
+          });
+          for (const file of order.files) await applyOne({ file });
+          const plan = await getPlanOutputFromDeclapract({
+            config: path.join(tempDir, 'declapract.use.yml'),
+            practice: 'directory-structure-src',
+          });
+          return {
+            planBefore: planBefore.lines.join('\n'),
+            plan: plan.lines.join('\n'),
+            barrel: await read('src/domain.objects/index.ts'),
+            quote: await read('src/domain.objects/Quote.ts'),
+            outerPresent: await isPresent('src/domain/index.ts'),
+          };
+        });
+
+        then('[#848.3] the merged barrel keeps ./Quote and carries ./constants, and the outer barrel yields', () => {
+          expect(after.barrel).toContain("export * from './Quote';");
+          expect(after.barrel).toContain("export * from './constants';");
+          expect(after.barrel).not.toContain('./objects');
+          expect(after.outerPresent).toBe(false);
+        });
+
+        then('[#848.3] the plan after that one pass flags naught for this practice', () => {
+          expect(after.planBefore).toContain('domain-dir'); // the same read flags the repo before the applies
+          expect(after.plan).not.toContain('domain-dir');
+          expect(after.plan).not.toMatch(/src\/domain\//);
+          expect(after.plan).not.toContain('FIX_AUTOMATIC');
+        });
+
+        then('[#848.4] a bare .. import of a direct child lands on the merged barrel', () => {
+          expect(after.quote).toContain("from '.';");
+        });
+
+        then('[#848.3] a second apply over the output changes naught', async () => {
+          const before = await read('src/domain.objects/index.ts');
+          await applyOne({ file: 'src/domain.objects/index.ts' });
+          expect(await read('src/domain.objects/index.ts')).toEqual(before);
+        });
+      });
+    }),
+  );
 });

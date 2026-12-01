@@ -73,7 +73,9 @@ exports[`reusable workflows reconcile caller against callee (#573 · #580) given
     },
     {
       "base": ".install.yml",
-      "inputs": [],
+      "inputs": [
+        "ref",
+      ],
       "inputsRequired": [],
       "secrets": [],
       "secretsRequired": [],

@@ -69,9 +69,9 @@ while IFS= read -r file; do
 
     # grep exits 0 on a match, 1 on none, 2 on a fault; only a fault halts as a malfunction
     # (sh has no portable pipefail, so the status is read from grep itself)
-    # LC_ALL=C reads bytes: under a utf-8 locale, grep -I would read a latin-1 file as binary and skip its key
+    # LC_ALL=C reads bytes; -a scans a blob grep calls binary (a nul byte, a latin-1 byte), so its key is still caught
     SECRETS_GREP_STATUS=0
-    matches=$(printf '%s\n' "$content" | LC_ALL=C grep -nIE -e "$regex") || SECRETS_GREP_STATUS=$?
+    matches=$(printf '%s\n' "$content" | LC_ALL=C grep -naE -e "$regex") || SECRETS_GREP_STATUS=$?
     [ "$SECRETS_GREP_STATUS" -le 1 ] || secrets_malfunction what="scan for the $name shape" tool='grep' file="$file"
 
     line=$(printf '%s\n' "$matches" | head -n 1 | cut -d: -f1)

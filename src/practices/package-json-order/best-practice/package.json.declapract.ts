@@ -55,7 +55,6 @@ export const desiredRelativeKeyOrder = {
     'provision:testdb',
     'start:testdb',
     'start:livedb:prep',
-    'test:auth',
     'test:commits',
     'test:types',
     'test:format:prettier',
