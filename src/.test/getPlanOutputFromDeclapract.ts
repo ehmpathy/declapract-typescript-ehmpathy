@@ -8,6 +8,7 @@ import { executePlan } from 'declapract';
  */
 export const getPlanOutputFromDeclapract = async (input: {
   config: string;
+  practice?: string;
 }): Promise<{ lines: string[]; stderr: string }> => {
   const logOriginal = console.log;
   const spyLog = jest.spyOn(console, 'log').mockImplementation((...args) => logOriginal(...args));
@@ -18,7 +19,7 @@ export const getPlanOutputFromDeclapract = async (input: {
   });
 
   // each spy records every call; read them once the plan ends, before the restore clears them
-  const calls = await executePlan({ config: input.config })
+  const calls = await executePlan({ config: input.config, practice: input.practice })
     .then(() => spyLog.mock.calls.map((args) => args.map(String).join(' ')))
     .finally(() => {
       spyLog.mockRestore();

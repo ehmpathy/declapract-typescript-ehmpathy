@@ -1,0 +1,26 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`cicd-common/old-use-apikeys given: [case1] a repo with test:auth and use.apikeys.sh when: [t0] before any apply then: the package.json matches snapshot: package.json -- before 1`] = `
+"{
+  "name": "test-project",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "npm run test:unit",
+    "test:auth": "source .agent/repo=.this/role=any/skills/use.apikeys.sh && echo ok",
+    "test:unit": "jest"
+  }
+}
+"
+`;
+
+exports[`cicd-common/old-use-apikeys given: [case1] a repo with test:auth and use.apikeys.sh when: [t1] the practice is applied then: the package.json after matches snapshot: package.json -- after 1`] = `
+"{
+  "name": "test-project",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "npm run test:unit",
+    "test:unit": "jest"
+  }
+}
+"
+`;
