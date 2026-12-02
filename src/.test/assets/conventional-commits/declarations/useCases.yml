@@ -1,0 +1,7 @@
+# minimal conventional-commits-only usecase for the adopter upgrade integration test (#878)
+# .why = scopes the apply to the conventional-commits practice alone, so no other practice's
+#        variables are needed to evaluate the usecase.
+use-cases:
+  conventional-commits-repo:
+    practices:
+      - conventional-commits

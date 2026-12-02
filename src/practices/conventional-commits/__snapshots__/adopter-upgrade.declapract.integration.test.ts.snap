@@ -1,0 +1,49 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`conventional-commits — an adopter upgrade to the pull range (#878) given: [case1] an adopter repo whose test:commits grades from the last tag when: [t1] the conventional-commits practice is applied then: the before + after contents match snapshot: package.json — after 1`] = `
+"{
+  "name": "adopter-with-last-tag-range",
+  "version": "1.0.0",
+  "scripts": {
+    "commit:with-cli": "npx cz",
+    "test:commits": "BASE=$(git merge-base origin/main HEAD 2>/dev/null) || { echo \\"✋ ConstraintError: test:commits found no merge base with origin/main\\" >&2; echo \\"   ├─ why: the range starts at the merge base of HEAD and origin/main\\" >&2; echo \\"   └─ fix\\" >&2; echo \\"      ├─ fetch it: git fetch origin main\\" >&2; echo \\"      └─ or, where this repo's base is not main, point test:commits at that base\\" >&2; exit 2; }; COUNT=$(git rev-list --count \\"$BASE\\"..HEAD) && echo \\"test:commits: $COUNT commit$([ \\"$COUNT\\" = 1 ] || echo s), from $(git rev-parse --short \\"$BASE\\") (merge base with origin/main) to $(git rev-parse --short HEAD) (HEAD)\\" && commitlint --from \\"$BASE\\" --to HEAD --verbose",
+    "test:types": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "19.5.0",
+    "@commitlint/config-conventional": "19.5.0",
+    "cz-conventional-changelog": "3.3.0",
+    "husky": "8.0.3"
+  },
+  "config": {
+    "commitizen": {
+      "path": "./node_modules/cz-conventional-changelog"
+    }
+  }
+}
+"
+`;
+
+exports[`conventional-commits — an adopter upgrade to the pull range (#878) given: [case1] an adopter repo whose test:commits grades from the last tag when: [t1] the conventional-commits practice is applied then: the before + after contents match snapshot: package.json — before 1`] = `
+"{
+  "name": "adopter-with-last-tag-range",
+  "version": "1.0.0",
+  "scripts": {
+    "commit:with-cli": "npx cz",
+    "test:commits": "LAST_TAG=$(git describe --tags --abbrev=0 @^ 2> /dev/null || git rev-list --max-parents=0 HEAD) && commitlint --from \\"\${LAST_TAG:-}\\" --to HEAD --verbose",
+    "test:types": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "19.5.0",
+    "@commitlint/config-conventional": "19.5.0",
+    "cz-conventional-changelog": "3.3.0",
+    "husky": "8.0.3"
+  },
+  "config": {
+    "commitizen": {
+      "path": "./node_modules/cz-conventional-changelog"
+    }
+  }
+}
+"
+`;

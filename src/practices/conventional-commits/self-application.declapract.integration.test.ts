@@ -3,6 +3,8 @@ import path from 'node:path';
 
 import { given, then, when } from 'test-fns';
 
+import { getOneTestCommitsCommand } from './.test/getOneTestCommitsCommand';
+
 /**
  * .what = this repo's own commitlint.config.js equals the one the conventional-commits practice declares
  * .why  = ci lints this repo's commits with its root copy. the root once lacked the footer allowance the
@@ -40,6 +42,23 @@ describe('conventional-commits self-application', () => {
         expect(root).toContain("'footer-max-line-length': [1, 'always', 140],");
         expect(root).toMatchSnapshot('commitlint.config.js — root');
       });
+    });
+
+    /**
+     * .what = this repo's own `test:commits` equals the one the template declares
+     * .why = ci grades this repo's commits with the root command. before #878 the two had drifted
+     *        (`npx commitlint --from $LAST_TAG` beside `commitlint --from "${LAST_TAG:-}"`) and no test saw it;
+     *        a range fix that lands in one copy and not the other would pass review and fail in ci
+     */
+    when('[t2] its root package.json test:commits is compared to the template', () => {
+      then(
+        'it equals the template; on drift, sync it via: rhx declapract.self.apply --practice conventional-commits --file package.json',
+        () => {
+          expect(getOneTestCommitsCommand({ packageJson: path.join(repoRoot, 'package.json') })).toEqual(
+            getOneTestCommitsCommand({ packageJson: path.join(templateDir, 'package.json') }),
+          );
+        },
+      );
     });
   });
 });

@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { ConstraintError, MalfunctionError } from 'helpful-errors';
-import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
+import { genTempDir, given, then, useBeforeAll, useThen, when } from 'test-fns';
+
+import { getOneTestCommitsCommand } from './.test/getOneTestCommitsCommand';
 
 /**
  * .what = clamps the squash-body red: a commit github squashes lints green under the shipped config
@@ -12,7 +14,7 @@ import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
  *        later lines are graded as footer, capped at error 100 by config-conventional. a squash with a long
  *        bullet after a ref reds every pr whose lint range has it (#860, #861 on the #843 squash)
  * .teeth = delete the footer-max-line-length line from the template and [case1] [t0] [t1] [t1.1] [t4] and every
- *          [case3] [t0] [t2] [t3] redden (config-conventional's error 100 reasserts); from the root, the
+ *          [case3] [t0] [t2] [t3] and [case4] [t1] redden (config-conventional's error 100 reasserts); from the root, the
  *          self-application clamp reddens
  * .note = runs the real commitlint cli over stdin. this file sits at the practice ROOT, so declapract
  *         never emits it
@@ -37,11 +39,11 @@ const asLongLine = (input: { lead: string; width: number }): string =>
   input.lead + ' and more words'.repeat(Math.floor((input.width - input.lead.length) / 15));
 
 /**
- * .what = the verdict lines of a commitlint run: each ⚠, ✖, and ✔ line
- * .why = a case whose input echo is unreadable (a wall of one char) snaps only what the cli concluded
+ * .what = stdout with each wall of one char read as its width, as `<148 x>`
+ * .why = a wall of `x` swamps a snapshot, and two walls that differ by one char should differ by one digit
  */
-const asVerdictLines = (input: { stdout: string }): string[] =>
-  input.stdout.split('\n').filter((line) => /^[⚠✖✔]/.test(line));
+const asStdoutWithWallsMasked = (input: { stdout: string }): string =>
+  input.stdout.replace(/x{20,}/g, (wall) => `<${wall.length} x>`);
 
 /**
  * .what = a footer bullet of an exact width
@@ -204,20 +206,10 @@ const runCommitlint = (input: {
       config: input.config,
       status: result.status,
       stderr: result.stderr.toString(),
+      hint: 'the cli linted naught; a config it could not load is the usual cause, so read stderr',
     });
 
   return { status: result.status, stdout };
-};
-
-/**
- * .what = reads the `test:commits` command a package.json ships
- * .why = the range clamp runs the command as shipped, so a drift in it reaches the test
- */
-const getOneTestCommitsCommand = (input: { packageJson: string }): string => {
-  const command = JSON.parse(fs.readFileSync(input.packageJson, 'utf-8')).scripts?.['test:commits'];
-  if (typeof command !== 'string')
-    throw new MalfunctionError('package.json declares no test:commits', { packageJson: input.packageJson });
-  return command;
 };
 
 // git, with no identity, signature, or hook from the host
@@ -257,46 +249,95 @@ const runGit = (input: { repo: string; args: string[]; stdin: string | null }): 
     throw new MalfunctionError('git setup step failed', {
       args: input.args,
       status: result.status,
+      signal: result.signal,
+      cause: result.error,
+      hint: 'a setup step failed, so the history under test was never built; read the cause, then stderr, for why',
       stderr: result.stderr?.toString(),
     });
 };
 
 /**
- * .what = a temp repo with a tagged seed commit, then one commit per input message, in order
- * .why = `test:commits` lints from the last tag before HEAD to HEAD, so this history puts exactly
- *        the input messages in its range, as #843 sat in the range of #860 and #861
- * .note = tagHead tags the last commit too, as a release commit is tagged; `describe @^` must skip it
+ * .what = one empty commit per message, in order, each message kept verbatim
+ * .why = the range clamps grade commit messages only, so no file content is owed
  */
-const genRepoWithCommitsSinceTag = (input: {
+const setCommits = (input: { repo: string; messages: string[] }): void =>
+  input.messages.forEach((message) =>
+    runGit({ repo: input.repo, args: ['commit', '--allow-empty', '--cleanup=verbatim', '-F', '-'], stdin: message }),
+  );
+
+/**
+ * .what = a temp repo whose `origin/main` and pull branch are laid out per the input
+ * .why = `test:commits` grades from the merge base with `origin/main` to HEAD, so each clamp lays
+ *        out exactly where its commits sit: below the base, on the pull, or merged in after
+ * .note = base = 'tracked' points `origin/main` at the main line; 'absent' leaves it unset;
+ *         'unrelated' points it at an orphan commit that shares no ancestor with the pull
+ */
+const genRepoWithPull = (input: {
   slug: string;
   config: string;
-  messages: string[];
-  tagHead: boolean;
+  main: string[];
+  pull: string[];
+  mainAfterFork: string[];
+  base: 'tracked' | 'absent' | 'unrelated';
 }): { repo: string } => {
+  // fail fast on a contradiction, since a merged-in main needs a tracked origin/main to merge from
+  if (input.mainAfterFork.length > 0 && input.base !== 'tracked')
+    throw new ConstraintError('mainAfterFork needs base: tracked', {
+      base: input.base,
+      hint: "set base to 'tracked', or pass mainAfterFork: []",
+    });
+
   const repo = genTempDir({ slug: input.slug, git: true });
 
   // the config, and the deps its extends names
   fs.copyFileSync(input.config, join(repo, 'commitlint.config.js'));
   fs.symlinkSync(join(REPO_ROOT, 'node_modules'), join(repo, 'node_modules'));
 
-  // a tagged seed, then each message under test, kept verbatim
+  // the main line: a seed, then its commits, tracked as origin/main where asked
+  runGit({ repo, args: ['checkout', '-q', '-b', 'mainline'], stdin: null });
   runGit({ repo, args: ['commit', '--allow-empty', '-m', 'chore(init): seed the repo'], stdin: null });
-  runGit({ repo, args: ['tag', 'v0.1.0'], stdin: null });
-  input.messages.forEach((message) =>
-    runGit({ repo, args: ['commit', '--allow-empty', '--cleanup=verbatim', '-F', '-'], stdin: message }),
-  );
+  setCommits({ repo, messages: input.main });
+  if (input.base === 'tracked') runGit({ repo, args: ['update-ref', 'refs/remotes/origin/main', 'HEAD'], stdin: null });
 
-  // the release tag on HEAD, when asked
-  if (input.tagHead) runGit({ repo, args: ['tag', 'v0.2.0'], stdin: null });
+  // the pull: cut from the main line, then its own commits
+  runGit({ repo, args: ['checkout', '-q', '-b', 'pull'], stdin: null });
+  setCommits({ repo, messages: input.pull });
+
+  // main moves on after the fork, then the pull merges it in, as an author who catches up
+  if (input.mainAfterFork.length > 0) {
+    runGit({ repo, args: ['checkout', '-q', 'mainline'], stdin: null });
+    setCommits({ repo, messages: input.mainAfterFork });
+    runGit({ repo, args: ['update-ref', 'refs/remotes/origin/main', 'HEAD'], stdin: null });
+    runGit({ repo, args: ['checkout', '-q', 'pull'], stdin: null });
+    runGit({ repo, args: ['merge', '-m', "Merge branch 'main' into pull", 'refs/remotes/origin/main'], stdin: null }); // a fixed message, since git's default text varies by version
+  }
+
+  // an origin/main with no shared ancestor, for the unrelated-history clamp
+  if (input.base === 'unrelated') {
+    runGit({ repo, args: ['checkout', '-q', '--orphan', 'elsewhere'], stdin: null });
+    runGit({ repo, args: ['commit', '--allow-empty', '-m', 'chore(init): an unrelated root'], stdin: null });
+    runGit({ repo, args: ['update-ref', 'refs/remotes/origin/main', 'HEAD'], stdin: null });
+    runGit({ repo, args: ['checkout', '-q', 'pull'], stdin: null });
+  }
 
   return { repo };
 };
 
 /**
+ * .what = masks the shas in the range line `test:commits` prints
+ * .why = each run commits anew, so its shas differ; the snapshot must read the same every run
+ */
+const asStdoutWithShasMasked = (input: { stdout: string }): string =>
+  input.stdout.replace(/ from [0-9a-f]{7,} \(/g, ' from <sha> (').replace(/ to [0-9a-f]{7,} \(HEAD\)/g, ' to <sha> (HEAD)');
+
+/**
  * .what = runs a `test:commits` command in a repo, as `npm run` would, with this repo's bins on PATH
  * .why = the wish names `test:commits` itself, so the clamp must read the range it reads, not only stdin
  */
-const runTestCommits = (input: { repo: string; command: string }): { status: number; stdout: string } => {
+const runTestCommits = (input: {
+  repo: string;
+  command: string;
+}): { status: number; stdout: string; stderr: string } => {
   const result = spawnSync('sh', ['-c', input.command], { // `npm run` uses sh (dash on ubuntu ci), so a bashism reds here too
     cwd: input.repo,
     env: {
@@ -311,15 +352,20 @@ const runTestCommits = (input: { repo: string; command: string }): { status: num
       command: input.command,
       signal: result.signal,
       cause: result.error,
+      hint: 'a signal means the 60s spawn timeout fired; rerun the case alone to see whether a git or commitlint step hangs',
     });
+  // fail fast if a run printed no verdict: a graded run owes stdout, and only an exit 2 may print its named error on stderr alone
   const stdout = result.stdout.toString();
-  if (!stdout)
-    throw new MalfunctionError('test:commits printed no stdout', {
+  const stderr = result.stderr.toString();
+  const hasVerdict = result.status === 2 ? Boolean(stdout || stderr) : Boolean(stdout);
+  if (!hasVerdict)
+    throw new MalfunctionError('test:commits printed no verdict', {
       command: input.command,
       status: result.status,
-      stderr: result.stderr.toString(),
+      stderr,
+      hint: 'a run that grades must print on stdout; only an exit 2 may print a ConstraintError on stderr alone',
     });
-  return { status: result.status, stdout };
+  return { status: result.status, stdout, stderr };
 };
 
 describe('conventional-commits commitlint on a github squash body', () => {
@@ -361,7 +407,7 @@ describe('conventional-commits commitlint on a github squash body', () => {
         expect(atCap.stdout).not.toContain('[footer-max-line-length]');
         expect(pastCap.stdout).toContain("footer's lines must not be longer than 140 characters [footer-max-line-length]");
         expect([atCap.status, pastCap.status]).toEqual([0, 0]);
-        expect({ atCap: asVerdictLines({ stdout: atCap.stdout }), pastCap: asVerdictLines({ stdout: pastCap.stdout }) }).toMatchSnapshot(); // two walls of x differ by one char, so snap the verdicts
+        expect({ atCap: asStdoutWithWallsMasked({ stdout: atCap.stdout }), pastCap: asStdoutWithWallsMasked({ stdout: pastCap.stdout }) }).toMatchSnapshot(); // the walls read as their widths, so the two differ by one visible digit
       });
     });
 
@@ -482,8 +528,7 @@ describe('conventional-commits commitlint on a github squash body', () => {
     });
   });
 
-  // each `test:commits` command, as shipped; the two commands differ, so each runs. both run under the
-  // template config, since the self-application clamp makes the root config equal it
+  // each `test:commits` command as shipped, run under the template config, so the root cannot drift unseen
   const SHIPPED = {
     template: {
       command: getOneTestCommitsCommand({ packageJson: join(__dirname, 'best-practice/package.json') }),
@@ -495,35 +540,42 @@ describe('conventional-commits commitlint on a github squash body', () => {
     },
   };
 
+  // both run, though the self-application clamp pins them equal: the root command is the one ci executes, and a
+  // string-equality test does not prove that it runs as written against real git history
   Object.entries(SHIPPED).forEach(([name, shipped]) => {
-    given(`[case3] the ${name} test:commits command, under the template config, over a real git range from the last tag`, () => {
-      when('[t0] the squash of #843 is the one commit since the tag', () => {
+    given(`[case3] the ${name} test:commits command, under the template config, over a pull cut from origin/main`, () => {
+      when('[t0] the squash of #843 is the pull\'s one commit', () => {
         const scene = useBeforeAll(async () =>
-          genRepoWithCommitsSinceTag({
+          genRepoWithPull({
             slug: `test-commits-${name}`,
             config: shipped.config,
-            messages: [SQUASH_BODY_843],
-            tagHead: false,
+            main: [],
+            pull: [SQUASH_BODY_843],
+            mainAfterFork: [],
+            base: 'tracked',
           }),
         );
 
         then('test:commits exits 0 with no ✖; the 143-char footer line only warns', () => {
           const result = runTestCommits({ repo: scene.repo, command: shipped.command });
+          expect(result.stdout).toContain('test:commits: 1 commit, from ');
           expect(result.stdout).toContain('fix(husky): forbid-timestamps hook refuses every time-of-day variant (#843)');
           expect(result.stdout).not.toContain('✖');
           expect(result.stdout).toContain("footer's lines must not be longer than 140 characters [footer-max-line-length]");
           expect(result.status).toEqual(0);
-          expect(result.stdout).toMatchSnapshot();
+          expect(asStdoutWithShasMasked({ stdout: result.stdout })).toMatchSnapshot();
         });
       });
 
-      when('[t1] the one commit since the tag has a malformed header', () => {
+      when('[t1] the pull\'s one commit has a malformed header', () => {
         const scene = useBeforeAll(async () =>
-          genRepoWithCommitsSinceTag({
+          genRepoWithPull({
             slug: `test-commits-${name}-malformed`,
             config: shipped.config,
-            messages: [MALFORMED_HEADER_BODY],
-            tagHead: false,
+            main: [],
+            pull: [MALFORMED_HEADER_BODY],
+            mainAfterFork: [],
+            base: 'tracked',
           }),
         );
 
@@ -531,49 +583,279 @@ describe('conventional-commits commitlint on a github squash body', () => {
           const result = runTestCommits({ repo: scene.repo, command: shipped.command });
           expect(result.stdout).toMatch(/\[(type-empty|subject-empty)\]/);
           expect(result.status).not.toEqual(0);
-          expect(result.stdout).toMatchSnapshot();
+          expect(asStdoutWithShasMasked({ stdout: result.stdout })).toMatchSnapshot();
         });
       });
 
-      when('[t2] the squash is one of several commits since the tag, not the last', () => {
+      when('[t2] the squash is one of several commits on the pull, not the last', () => {
         const scene = useBeforeAll(async () =>
-          genRepoWithCommitsSinceTag({
+          genRepoWithPull({
             slug: `test-commits-${name}-several`,
             config: shipped.config,
-            messages: [PLAIN_COMMIT, SQUASH_BODY_843, SHORT_REF_COMMIT],
-            tagHead: false,
+            main: [],
+            pull: [PLAIN_COMMIT, SQUASH_BODY_843, SHORT_REF_COMMIT],
+            mainAfterFork: [],
+            base: 'tracked',
           }),
         );
 
         then('test:commits lints all three, newest first, and exits 0 with no ✖; the squash only warns', () => {
           // commitlint walks the range newest first, so the snap reads short-ref, the squash, then plain
           const result = runTestCommits({ repo: scene.repo, command: shipped.command });
+          expect(result.stdout).toContain('test:commits: 3 commits, from ');
           expect(result.stdout.indexOf('cite the dpdm issue')).toBeLessThan(result.stdout.indexOf('(#843)'));
           expect(result.stdout).toContain('(#843)');
           expect(result.stdout.match(/⧗ {3}input:/g)?.length).toEqual(3);
           expect(result.stdout).not.toContain('✖');
           expect(result.status).toEqual(0);
-          expect(result.stdout).toMatchSnapshot();
+          expect(asStdoutWithShasMasked({ stdout: result.stdout })).toMatchSnapshot();
         });
       });
 
-      when('[t3] HEAD is a release commit with its own tag, after the squash', () => {
+      when('[t3] the pull is a release commit on top of the squash', () => {
         const scene = useBeforeAll(async () =>
-          genRepoWithCommitsSinceTag({
-            slug: `test-commits-${name}-tagged-head`,
+          genRepoWithPull({
+            slug: `test-commits-${name}-release`,
             config: shipped.config,
-            messages: [SQUASH_BODY_843, 'chore(release): v0.2.0 🎉'],
-            tagHead: true,
+            main: [],
+            pull: [SQUASH_BODY_843, 'chore(release): v0.2.0 🎉'],
+            mainAfterFork: [],
+            base: 'tracked',
           }),
         );
 
-        then('test:commits reads from the tag before HEAD, lints the squash, and exits 0; the squash only warns', () => {
+        then('test:commits lints both, and exits 0; the squash only warns', () => {
           const result = runTestCommits({ repo: scene.repo, command: shipped.command });
           expect(result.stdout).toContain('(#843)');
           expect(result.stdout).toContain('chore(release): v0.2.0');
           expect(result.stdout).not.toContain('✖');
           expect(result.status).toEqual(0);
-          expect(result.stdout).toMatchSnapshot();
+          expect(asStdoutWithShasMasked({ stdout: result.stdout })).toMatchSnapshot();
+        });
+      });
+    });
+
+    /**
+     * .what = clamps the range of #878: test:commits grades only the commits a pull adds
+     * .why = under the last-tag range, a malformed squash on main reddened every later pull (#860, #861)
+     */
+    given(`[case4] the ${name} test:commits command, over the range a pull adds (#878)`, () => {
+      when('[t0] main has a malformed commit below the pull\'s fork point', () => {
+        const scene = useBeforeAll(async () =>
+          genRepoWithPull({
+            slug: `test-commits-${name}-below-base`,
+            config: shipped.config,
+            main: [MALFORMED_HEADER_BODY],
+            pull: [PLAIN_COMMIT],
+            mainAfterFork: [],
+            base: 'tracked',
+          }),
+        );
+
+        then('it grades only the pull\'s commit, never main\'s, and exits 0', () => {
+          const result = runTestCommits({ repo: scene.repo, command: shipped.command });
+          expect(result.stdout).toContain('test:commits: 1 commit, from ');
+          expect(result.stdout.match(/⧗ {3}input:/g)?.length).toEqual(1);
+          expect(result.stdout).not.toContain('Fixed the husky hook');
+          expect(result.stdout).not.toContain('✖');
+          expect(result.status).toEqual(0);
+          expect(asStdoutWithShasMasked({ stdout: result.stdout })).toMatchSnapshot();
+        });
+      });
+
+      when('[t1] the pull\'s own commit has a footer line past 140, below a ref', () => {
+        const scene = useBeforeAll(async () =>
+          genRepoWithPull({
+            slug: `test-commits-${name}-own-footer`,
+            config: shipped.config,
+            main: [MALFORMED_HEADER_BODY],
+            pull: [
+              ['fix(commits): grade the pull range', '', '- closes #878', asExactLine({ width: 150 })].join('\n'),
+            ],
+            mainAfterFork: [],
+            base: 'tracked',
+          }),
+        );
+
+        then('the footer warn shows, so the pull\'s commit is graded; it exits 0 per the warn-140 config', () => {
+          const result = runTestCommits({ repo: scene.repo, command: shipped.command });
+          expect(result.stdout).toContain('test:commits: 1 commit, from ');
+          expect(result.stdout).toContain("footer's lines must not be longer than 140 characters [footer-max-line-length]");
+          expect(result.stdout).not.toContain('Fixed the husky hook');
+          expect(result.status).toEqual(0);
+          expect(asStdoutWithWallsMasked({ stdout: asStdoutWithShasMasked({ stdout: result.stdout }) })).toMatchSnapshot();
+        });
+      });
+
+      when('[t2] main gains a malformed commit after the fork, and the pull merges main in', () => {
+        const scene = useBeforeAll(async () =>
+          genRepoWithPull({
+            slug: `test-commits-${name}-merged-in`,
+            config: shipped.config,
+            main: [],
+            pull: [PLAIN_COMMIT],
+            mainAfterFork: [MALFORMED_HEADER_BODY],
+            base: 'tracked',
+          }),
+        );
+
+        const result = useThen('test:commits runs on the pull', async () =>
+          runTestCommits({ repo: scene.repo, command: shipped.command }),
+        );
+
+        then('the range line counts, as a number, each commit commitlint then shows: the pull\'s and the merge', () => {
+          // a count git refuses must never print as a range line, so assert the digits and git's silence on stderr
+          const count = result.stdout.match(/^test:commits: (\d+) commits?, from [0-9a-f]{7,} \(merge base with origin\/main\) to [0-9a-f]{7,} \(HEAD\)$/m)?.[1];
+          expect(count).toEqual('2');
+          expect(result.stdout.match(/⧗ {3}input:/g)?.length).toEqual(2);
+          expect(result.stderr).not.toMatch(/fatal|usage:/);
+        });
+
+        then('main\'s commit stays out, the merge is graded clean, and it exits 0', () => {
+          expect(result.stdout).not.toContain('Fixed the husky hook');
+          expect(result.stdout).not.toContain('✖');
+          expect(result.status).toEqual(0);
+          // the two blank lines after the merge input are commitlint's own render of a commit with no body, kept verbatim
+          expect(asStdoutWithShasMasked({ stdout: result.stdout })).toMatchSnapshot();
+        });
+      });
+
+      when('[t3] the pull is stacked on a parent pull whose commit is malformed (F05)', () => {
+        const scene = useBeforeAll(async () =>
+          genRepoWithPull({
+            slug: `test-commits-${name}-stacked`,
+            config: shipped.config,
+            main: [],
+            pull: [MALFORMED_HEADER_BODY, PLAIN_COMMIT], // the parent's commit, then the child's
+            mainAfterFork: [],
+            base: 'tracked',
+          }),
+        );
+
+        then('it grades the parent\'s commit, exits non-zero, and names the rule', () => {
+          const result = runTestCommits({ repo: scene.repo, command: shipped.command });
+          expect(result.stdout).toContain('test:commits: 2 commits, from ');
+          expect(result.stdout).toMatch(/\[(type-empty|subject-empty)\]/);
+          expect(result.status).not.toEqual(0);
+          expect(asStdoutWithShasMasked({ stdout: result.stdout })).toMatchSnapshot();
+        });
+      });
+
+      when('[t4] HEAD is the origin/main tip, as on a deploy run', () => {
+        const scene = useBeforeAll(async () =>
+          genRepoWithPull({
+            slug: `test-commits-${name}-on-base`,
+            config: shipped.config,
+            main: [MALFORMED_HEADER_BODY],
+            pull: [],
+            mainAfterFork: [],
+            base: 'tracked',
+          }),
+        );
+
+        then('it prints a 0-commit range line, grades naught, and exits 0', () => {
+          const result = runTestCommits({ repo: scene.repo, command: shipped.command });
+          expect(result.stdout).toContain('test:commits: 0 commits, from ');
+          const ends = result.stdout.match(/ from ([0-9a-f]{7,}) \(merge base with origin\/main\) to ([0-9a-f]{7,}) \(HEAD\)/);
+          expect(ends?.[1]).toBeDefined();
+          expect(ends?.[1]).toEqual(ends?.[2]); // the two ends are one commit, so the reader sees why naught was graded
+          expect(result.stdout).not.toContain('⧗');
+          expect(result.status).toEqual(0);
+          expect(asStdoutWithShasMasked({ stdout: result.stdout })).toMatchSnapshot();
+        });
+      });
+
+      when('[t5] the repo has no origin/main', () => {
+        const scene = useBeforeAll(async () =>
+          genRepoWithPull({
+            slug: `test-commits-${name}-absent`,
+            config: shipped.config,
+            main: [],
+            pull: [PLAIN_COMMIT],
+            mainAfterFork: [],
+            base: 'absent',
+          }),
+        );
+
+        then('it exits 2 before commitlint runs, with a named error that names the fix', () => {
+          const result = runTestCommits({ repo: scene.repo, command: shipped.command });
+          expect(result.status).toEqual(2);
+          expect(result.stdout).not.toContain('⧗');
+          expect(result.stderr).toContain('✋ ConstraintError: test:commits found no merge base with origin/main');
+          expect(result.stderr).toContain('fetch it: git fetch origin main');
+          expect(result.stderr.startsWith('✋ ConstraintError:')).toEqual(true); // the named error stands in place of git's own text
+          expect(result.stderr).not.toContain('fatal:');
+          expect(result.stderr).toMatchSnapshot();
+        });
+      });
+
+      when('[t6] origin/main shares no ancestor with the pull', () => {
+        const scene = useBeforeAll(async () =>
+          genRepoWithPull({
+            slug: `test-commits-${name}-unrelated`,
+            config: shipped.config,
+            main: [MALFORMED_HEADER_BODY],
+            pull: [PLAIN_COMMIT],
+            mainAfterFork: [],
+            base: 'unrelated',
+          }),
+        );
+
+        then('it exits 2 with the named error, and never grades all of history', () => {
+          const result = runTestCommits({ repo: scene.repo, command: shipped.command });
+          expect(result.status).toEqual(2);
+          expect(result.stdout).not.toContain('⧗'); // an empty base that reached commitlint would grade every commit
+          expect(result.stderr).toContain('✋ ConstraintError: test:commits found no merge base with origin/main');
+          expect(result.stderr).toMatchSnapshot();
+        });
+      });
+
+      when('[t7] main has the squash of #843 below the fork, and the pull is a release commit, as #860', () => {
+        const scene = useBeforeAll(async () =>
+          genRepoWithPull({
+            slug: `test-commits-${name}-860`,
+            config: shipped.config,
+            main: [SQUASH_BODY_843],
+            pull: ['chore(release): v0.51.2 🎉'],
+            mainAfterFork: [],
+            base: 'tracked',
+          }),
+        );
+
+        then('it grades the release commit alone: no #843 input, no footer warn, and it exits 0', () => {
+          const result = runTestCommits({ repo: scene.repo, command: shipped.command });
+          expect(result.stdout).toContain('test:commits: 1 commit, from ');
+          expect(result.stdout).toContain('chore(release): v0.51.2');
+          expect(result.stdout.match(/⧗ {3}input:/g)?.length).toEqual(1);
+          expect(result.stdout).not.toContain('(#843)');
+          expect(result.stdout).not.toContain('[footer-max-line-length]');
+          expect(result.status).toEqual(0);
+          expect(asStdoutWithShasMasked({ stdout: result.stdout })).toMatchSnapshot();
+        });
+      });
+
+      when('[t8] the daily pull: three clean commits, and main has a malformed one below the fork', () => {
+        const scene = useBeforeAll(async () =>
+          genRepoWithPull({
+            slug: `test-commits-${name}-daily`,
+            config: shipped.config,
+            main: [MALFORMED_HEADER_BODY],
+            pull: [PLAIN_COMMIT, 'feat(cli): rename the plan flag', 'chore(deps): bump yaml'],
+            mainAfterFork: [],
+            base: 'tracked',
+          }),
+        );
+
+        then('it grades all three, each clean, with no warn and no red, and it exits 0', () => {
+          const result = runTestCommits({ repo: scene.repo, command: shipped.command });
+          expect(result.stdout).toContain('test:commits: 3 commits, from ');
+          expect(result.stdout.match(/⧗ {3}input:/g)?.length).toEqual(3);
+          expect(result.stdout.match(/✔ {3}found 0 problems, 0 warnings/g)?.length).toEqual(3);
+          expect(result.stdout).not.toContain('✖');
+          expect(result.stdout).not.toContain('⚠');
+          expect(result.stdout).not.toContain('Fixed the husky hook');
+          expect(result.status).toEqual(0);
+          expect(asStdoutWithShasMasked({ stdout: result.stdout })).toMatchSnapshot();
         });
       });
     });

@@ -1,0 +1,4 @@
+# .note = declarations dir is symlinked by the test to src/.test/assets/conventional-commits/declarations
+# .why  = an adopter whose test:commits still grades from the last tag (#878)
+declarations: 'declarations/declapract.declare.yml'
+useCase: conventional-commits-repo
