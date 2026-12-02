@@ -1,0 +1,20 @@
+{
+  "name": "adopter-with-last-tag-range",
+  "version": "1.0.0",
+  "scripts": {
+    "commit:with-cli": "npx cz",
+    "test:commits": "LAST_TAG=$(git describe --tags --abbrev=0 @^ 2> /dev/null || git rev-list --max-parents=0 HEAD) && commitlint --from \"${LAST_TAG:-}\" --to HEAD --verbose",
+    "test:types": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "19.5.0",
+    "@commitlint/config-conventional": "19.5.0",
+    "cz-conventional-changelog": "3.3.0",
+    "husky": "8.0.3"
+  },
+  "config": {
+    "commitizen": {
+      "path": "./node_modules/cz-conventional-changelog"
+    }
+  }
+}

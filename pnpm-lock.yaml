@@ -66,6 +66,9 @@ importers:
       declapract:
         specifier: 0.13.27
         version: 0.13.27
+      declapract-typescript-ehmpathy:
+        specifier: 0.51.2
+        version: 0.51.2(declapract@0.13.27)
       declastruct:
         specifier: 1.9.1
         version: 1.9.1(domain-objects@0.31.13)
@@ -85,38 +88,38 @@ importers:
         specifier: 30.2.0
         version: 30.2.0(@types/node@22.15.21)(esbuild-register@3.6.0(esbuild@0.25.12))
       rhachet:
-        specifier: 1.53.0
-        version: 1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
+        specifier: 1.55.1
+        version: 1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
       rhachet-brains-anthropic:
         specifier: 0.4.3
-        version: 0.4.3(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
+        version: 0.4.3(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
       rhachet-brains-fireworksai:
         specifier: 0.2.3
-        version: 0.2.3(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
+        version: 0.2.3(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
       rhachet-brains-openrouter:
-        specifier: 0.1.4
-        version: 0.1.4(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
+        specifier: 0.2.0
+        version: 0.2.0(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
       rhachet-brains-xai:
         specifier: 0.3.3
-        version: 0.3.3(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
+        version: 0.3.3(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
       rhachet-roles-bhrain:
-        specifier: 0.44.1
-        version: 0.44.1(@types/node@22.15.21)(rhachet-brains-openrouter@0.1.4(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)))(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))(with-simple-cache@0.15.3(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
+        specifier: 0.45.0
+        version: 0.45.0(@types/node@22.15.21)(rhachet-brains-openrouter@0.2.0(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)))(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))(with-simple-cache@0.15.3(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
       rhachet-roles-bhrowser:
-        specifier: 0.1.0
-        version: 0.1.0(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
+        specifier: 0.3.0
+        version: 0.3.0
       rhachet-roles-bhuild:
-        specifier: 0.24.0
-        version: 0.24.0(05eb568eeb7ba3ce3a49defca72b4a4c)
+        specifier: 0.26.0
+        version: 0.26.0(d337e7802a9d6de73e2ca6aeae93d5e5)
       rhachet-roles-ehmpathy:
-        specifier: 1.43.0
-        version: 1.43.0(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))
+        specifier: 1.46.0
+        version: 1.46.0(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))
       rhachet-roles-ghlitch:
         specifier: 0.4.0
         version: 0.4.0(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))
       rhachet-roles-rhachet:
         specifier: 0.1.7
-        version: 0.1.7(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
+        version: 0.1.7(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
       sdk-aws-lambda:
         specifier: 0.7.2
         version: 0.7.2(@aws-sdk/client-account@3.1042.0)(@aws-sdk/client-iam@3.1042.0)(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))
@@ -3107,6 +3110,11 @@ packages:
       supports-color:
         optional: true
 
+  declapract-typescript-ehmpathy@0.51.2:
+    resolution: {integrity: sha512-Uu4+C7rxWHys9u6u3/FXc48fK1NxfMMWqS4+w5soUce8hPEb3UkDG9eplvVslaRK18XRlwNRKK4KT0l9eUCDAA==}
+    peerDependencies:
+      declapract: '>=0.13.26'
+
   declapract@0.13.27:
     resolution: {integrity: sha512-HYdHX0avxVYE6nxd6A5fo1v6CP0++TWLbhWnj3rwEgTLDX1Y8Ef4/yD+ZZZ4MNnb76dyrxT3RKr/wT19iv0geA==}
     engines: {node: '>=22.0.0'}
@@ -3231,10 +3239,6 @@ packages:
 
   domain-objects@0.31.13:
     resolution: {integrity: sha512-6i4w5gIV6lgOw9uEzETYW9Ejbm7H1OyQAwjE5zX6yPxUyTXT9CYAmrRuAIEmX83hy+YfK7gsh+6+6Ew7vKOCDA==}
-    engines: {node: '>=8.0.0'}
-
-  domain-objects@0.31.14:
-    resolution: {integrity: sha512-tGl3Fv0ZYGGgmoPy4s5F0XLdldjRcaZ230m26C8zfQN7yWYe7gCPueI49IgxODpEbDFFXYugcbDyldL889WDqg==}
     engines: {node: '>=8.0.0'}
 
   domain-objects@0.31.3:
@@ -4730,8 +4734,8 @@ packages:
     peerDependencies:
       rhachet: '>=1.21.4'
 
-  rhachet-brains-openrouter@0.1.4:
-    resolution: {integrity: sha512-53zCiwDPYBbFzMn4gqix9QYBnPTx1ertNU4UGZGpRTWVF8KJ8qLazKlMcrQggw+YqiAp5amDBNvmzFFKLIt/IQ==}
+  rhachet-brains-openrouter@0.2.0:
+    resolution: {integrity: sha512-KECvetfuUTyaQ3s1VYmJh1/AyvPSBpC5Ff8u5s4B2S6OLCCvsDVtAhF8fzA5sRmqlXwMt06zY5teagRLSENX+A==}
     engines: {node: '>=8.0.0'}
     peerDependencies:
       rhachet: '>=1.21.4'
@@ -4742,19 +4746,19 @@ packages:
     peerDependencies:
       rhachet: '>=1.21.4'
 
-  rhachet-roles-bhrain@0.44.1:
-    resolution: {integrity: sha512-weUC4kHNqRsh9IphVZaHxpxCQc9lBhlaXgCI5jOdHJXrMmDiqJciosr88aLKNxiOWWNfDRAC8DchgfR+XlfLTg==}
+  rhachet-roles-bhrain@0.45.0:
+    resolution: {integrity: sha512-PpxpKPgLGlF6mv2gMXrxvimqPUHOXI9INfHgTHrVPEZdcBRqjwyxwpVPi3s9+MFqCEkJaUGmwVIw9U30otdeoQ==}
     engines: {node: '>=8.0.0'}
     peerDependencies:
       rhachet: '>=1.49.2'
       rhachet-brains-openrouter: '>=0.1.3'
 
-  rhachet-roles-bhrowser@0.1.0:
-    resolution: {integrity: sha512-nIMR3dQZhYw0/mHdZ6V5Rb6HVinyy/WcggeLZU1g0p/eckLY8n8vxMRVzjxcuzafu9mZmuBBErT5jIZDMZYNbg==}
+  rhachet-roles-bhrowser@0.3.0:
+    resolution: {integrity: sha512-7odFozXCPHWq2iJg/iElxNKgMD6j7I40Wy+3dw1W50ljrAfoEn/8+Lpf+fCEk9yaMMqXu6BSfxYVIx63hTb9kA==}
     engines: {node: '>=8.0.0'}
 
-  rhachet-roles-bhuild@0.24.0:
-    resolution: {integrity: sha512-MmMzn1Yy3xU9flzbd4jxnwNx7U6cLC666K+83rZ0Rt6SFt55k8zWIrpS7k9E82rHJKQpczj+bmrwYlVFj8OX3A==}
+  rhachet-roles-bhuild@0.26.0:
+    resolution: {integrity: sha512-b4eDMT13hmpMhc5leJ5z2tfcrjwRL6g3ii3ShGueqY3IcX0U1AQKYTKo3qqdGRyJAwILMl6XB1ylQyysS7HorA==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
       rhachet: '>=1.43.1'
@@ -4762,8 +4766,8 @@ packages:
       rhachet-brains-xai: '>=0.3.3'
       rhachet-roles-bhrain: '>=0.39.0'
 
-  rhachet-roles-ehmpathy@1.43.0:
-    resolution: {integrity: sha512-K4uO1dcmfnR/1LmZB0WU9k/uML71Ao9jcIri32XiGBnW8TKpa3ejfMf450eR2jf9oVNj0r4cXGuIak7k/6fHcw==}
+  rhachet-roles-ehmpathy@1.46.0:
+    resolution: {integrity: sha512-XfigMe7YRh1ECbMzmI2wpGSWCwMM/uMds3amQXud1YgZeMGTecdtrbMQQYaWvTge/NmLSYUONJAextZh7TzF+A==}
     engines: {node: '>=8.0.0'}
 
   rhachet-roles-ghlitch@0.4.0:
@@ -4776,8 +4780,8 @@ packages:
     peerDependencies:
       rhachet: '>=1.0.0'
 
-  rhachet@1.53.0:
-    resolution: {integrity: sha512-uif38vXEMv1NAqubrVVws/MwYLNA3VXeRfQdpUokAuV73trCgteXpJnmOQBP/3/A0CMimxtKPuRXcxj5tdsQqQ==}
+  rhachet@1.55.1:
+    resolution: {integrity: sha512-yGrnwUbbwpKB+QD34f2uE94+O9I8/AHIDUvnkO523OBJnG4Kdv/N+UufepNMNwQrP83NcEz9hZ9XGjuaNUUWrg==}
     engines: {node: '>=22.0.0'}
     hasBin: true
     peerDependencies:
@@ -9857,6 +9861,17 @@ snapshots:
     dependencies:
       ms: 2.1.3
 
+  declapract-typescript-ehmpathy@0.51.2(declapract@0.13.27):
+    dependencies:
+      '@typescript/typescript6': 6.0.2
+      declapract: 0.13.27
+      domain-objects: 0.31.13
+      expect: 29.4.2
+      flat: 5.0.2
+      helpful-errors: 1.7.3
+      test-fns: 1.17.0
+      yaml: 2.8.2
+
   declapract@0.13.27:
     dependencies:
       chalk: 2.4.2
@@ -10068,13 +10083,6 @@ snapshots:
       type-fns: 1.21.2
       uuid-fns: 1.1.3
 
-  domain-objects@0.31.14:
-    dependencies:
-      change-case: 4.1.2
-      helpful-errors: 1.7.3
-      type-fns: 1.21.2
-      uuid-fns: 1.1.3
-
   domain-objects@0.31.3:
     dependencies:
       change-case: 4.1.2
@@ -10090,8 +10098,8 @@ snapshots:
       domain-objects: 0.31.3
       helpful-errors: 1.5.3
       joi: 17.4.0
-      rhachet: 1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.3.4)
-      rhachet-roles-ehmpathy: 1.43.0(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))
+      rhachet: 1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.3.4)
+      rhachet-roles-ehmpathy: 1.46.0(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))
       type-fns: 1.21.0
       uuid-fns: 1.1.3
     transitivePeerDependencies:
@@ -10107,8 +10115,8 @@ snapshots:
       domain-objects: 0.31.3
       helpful-errors: 1.5.3
       joi: 17.4.0
-      rhachet: 1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
-      rhachet-roles-ehmpathy: 1.43.0(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))
+      rhachet: 1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
+      rhachet-roles-ehmpathy: 1.46.0(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))
       type-fns: 1.21.0
       uuid-fns: 1.1.3
     transitivePeerDependencies:
@@ -11824,7 +11832,7 @@ snapshots:
       domain-objects: 0.31.9
       helpful-errors: 1.5.3
 
-  rhachet-brains-anthropic@0.4.3(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)):
+  rhachet-brains-anthropic@0.4.3(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)):
     dependencies:
       '@anthropic-ai/claude-agent-sdk': 0.1.76(zod@4.3.4)
       '@anthropic-ai/sdk': 0.71.2(zod@4.3.4)
@@ -11832,33 +11840,33 @@ snapshots:
       helpful-errors: 1.5.3
       iso-price: 1.1.1(domain-objects@0.31.9)
       iso-time: 1.11.1
-      rhachet: 1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
+      rhachet: 1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
       rhachet-artifact: 1.0.1
       rhachet-artifact-git: 1.1.5
       type-fns: 1.21.0
       zod: 4.3.4
 
-  rhachet-brains-fireworksai@0.2.3(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)):
+  rhachet-brains-fireworksai@0.2.3(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)):
     dependencies:
       domain-objects: 0.31.9
       helpful-errors: 1.5.3
       iso-price: 1.1.1(domain-objects@0.31.9)
       openai: 5.8.2(zod@4.3.4)
-      rhachet: 1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
+      rhachet: 1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
       rhachet-artifact: 1.0.1
       rhachet-artifact-git: 1.1.5
       zod: 4.3.4
     transitivePeerDependencies:
       - ws
 
-  rhachet-brains-openrouter@0.1.4(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)):
+  rhachet-brains-openrouter@0.2.0(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)):
     dependencies:
       domain-objects: 0.31.9
       helpful-errors: 1.7.5
       iso-price: 1.2.0(domain-objects@0.31.9)
       iso-time: 1.11.7
       openai: 5.8.2(zod@4.3.4)
-      rhachet: 1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
+      rhachet: 1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
       rhachet-artifact: 1.0.1
       rhachet-artifact-git: 1.1.5
       simple-on-disk-cache: 1.8.1(with-simple-cache@0.17.3)
@@ -11867,13 +11875,13 @@ snapshots:
     transitivePeerDependencies:
       - ws
 
-  rhachet-brains-xai@0.3.3(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)):
+  rhachet-brains-xai@0.3.3(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)):
     dependencies:
       domain-objects: 0.31.9
       helpful-errors: 1.5.3
       iso-price: 1.1.1(domain-objects@0.31.9)
       openai: 5.8.2(zod@4.3.4)
-      rhachet: 1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
+      rhachet: 1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
       rhachet-artifact: 1.0.1
       rhachet-artifact-git: 1.1.5
       type-fns: 1.21.0
@@ -11881,7 +11889,7 @@ snapshots:
     transitivePeerDependencies:
       - ws
 
-  rhachet-roles-bhrain@0.44.1(@types/node@22.15.21)(rhachet-brains-openrouter@0.1.4(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)))(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))(with-simple-cache@0.15.3(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)):
+  rhachet-roles-bhrain@0.45.0(@types/node@22.15.21)(rhachet-brains-openrouter@0.2.0(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)))(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))(with-simple-cache@0.15.3(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)):
     dependencies:
       '@ehmpathy/as-command': 1.0.3
       '@ehmpathy/uni-time': 1.8.1
@@ -11898,14 +11906,15 @@ snapshots:
       js-yaml: 4.1.1
       npm: 11.7.0
       openai: 5.8.2(zod@4.3.4)
-      rhachet: 1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
+      rhachet: 1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
       rhachet-artifact: 1.0.3
       rhachet-artifact-git: 1.1.5
-      rhachet-brains-openrouter: 0.1.4(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
+      rhachet-brains-openrouter: 0.2.0(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
       serde-fns: 1.2.0
       simple-in-memory-cache: 0.4.0
       simple-on-disk-cache: 1.8.1(with-simple-cache@0.15.3(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
       type-fns: 1.21.0
+      uuid-fns: 1.0.2
       with-bottleneck: 0.1.2
       with-simple-caching: 0.14.2(with-simple-cache@0.15.3(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
       with-simple-mutex: 0.1.1
@@ -11919,29 +11928,25 @@ snapshots:
       - with-simple-cache
       - ws
 
-  rhachet-roles-bhrowser@0.1.0(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)):
+  rhachet-roles-bhrowser@0.3.0:
     dependencies:
       as-procedure: 1.1.7
-      domain-objects: 0.31.9
-      helpful-errors: 1.7.3
+      domain-objects: 0.34.0
+      helpful-errors: 1.7.5
       playwright: 1.60.0
-      rhachet-brains-xai: 0.3.3(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
-      type-fns: 1.21.0
+      type-fns: 1.21.4
       zod: 4.3.4
-    transitivePeerDependencies:
-      - rhachet
-      - ws
 
-  rhachet-roles-bhuild@0.24.0(05eb568eeb7ba3ce3a49defca72b4a4c):
+  rhachet-roles-bhuild@0.26.0(d337e7802a9d6de73e2ca6aeae93d5e5):
     dependencies:
       domain-objects: 0.31.9
       emoji-space-shim: 0.0.0
       helpful-errors: 1.7.3
-      iso-time: 1.11.3
-      rhachet: 1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
-      rhachet-brains-openrouter: 0.1.4(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
-      rhachet-brains-xai: 0.3.3(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
-      rhachet-roles-bhrain: 0.44.1(@types/node@22.15.21)(rhachet-brains-openrouter@0.1.4(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)))(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))(with-simple-cache@0.15.3(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
+      iso-time: 1.11.7
+      rhachet: 1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
+      rhachet-brains-openrouter: 0.2.0(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
+      rhachet-brains-xai: 0.3.3(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
+      rhachet-roles-bhrain: 0.45.0(@types/node@22.15.21)(rhachet-brains-openrouter@0.2.0(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)))(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))(with-simple-cache@0.15.3(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
       simple-on-disk-cache: 1.8.1(with-simple-cache@0.15.3(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3))
       test-fns: 1.15.7
       with-simple-mutex: 0.1.1
@@ -11949,20 +11954,19 @@ snapshots:
     transitivePeerDependencies:
       - with-simple-cache
 
-  rhachet-roles-ehmpathy@1.43.0(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5)):
+  rhachet-roles-ehmpathy@1.46.0(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5)):
     dependencies:
       '@atjsh/llmlingua-2': 2.0.3(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(js-tiktoken@1.0.21)
       '@ehmpathy/as-command': 1.0.5
       as-procedure: 1.1.11
-      domain-objects: 0.31.14
+      domain-objects: 0.34.0
       fast-glob: 3.3.3
-      helpful-errors: 1.7.3
+      helpful-errors: 1.7.5
       js-tiktoken: 1.0.21
       rhachet-artifact: 1.0.3
-      rhachet-artifact-git: 1.1.5
-      simple-on-disk-cache: 1.7.10
-      type-fns: 1.21.3
-      with-simple-cache: 0.16.2
+      simple-on-disk-cache: 1.8.1(with-simple-cache@0.17.3)
+      type-fns: 1.21.4
+      with-simple-cache: 0.17.3
       wrapper-fns: 1.1.7
       zod: 4.3.4
     transitivePeerDependencies:
@@ -11983,11 +11987,11 @@ snapshots:
       - '@tensorflow/tfjs'
       - aws-crt
 
-  rhachet-roles-rhachet@0.1.7(rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)):
+  rhachet-roles-rhachet@0.1.7(rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)):
     dependencies:
-      rhachet: 1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
+      rhachet: 1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3)
 
-  rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.3.4):
+  rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.3.4):
     dependencies:
       '@aws-sdk/client-sso': 3.1041.0
       '@aws-sdk/credential-provider-sso': 3.972.54
@@ -12031,7 +12035,7 @@ snapshots:
     transitivePeerDependencies:
       - aws-crt
 
-  rhachet@1.53.0(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3):
+  rhachet@1.55.1(declastruct-aws@1.5.2(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(zod@4.3.4))(zod@4.4.3):
     dependencies:
       '@aws-sdk/client-sso': 3.1041.0
       '@aws-sdk/credential-provider-sso': 3.972.54

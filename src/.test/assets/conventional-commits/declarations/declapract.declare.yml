@@ -1,0 +1,4 @@
+# minimal declarations for the conventional-commits upgrade integration tests
+declare:
+  practices: practices
+  use-cases: useCases.yml

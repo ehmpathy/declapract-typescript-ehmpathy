@@ -1,1 +1,32 @@
-/home/camper/.claude/settings.json
+{
+  "cleanupPeriodDays": 36500,
+  "env": {
+    "DISABLE_AUTOUPDATER": "1",
+    "DISABLE_INSTALLATION_CHECKS": "1",
+    "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION": "false",
+    "CLAUDE_CODE_DISABLE_COMMAND_INJECTION_CHECK": "1",
+    "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
+    "ANTHROPIC_MODEL": "claude-opus-5-5[1m]",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5-5[1m]",
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50",
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "1000000",
+    "CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS": "450000"
+  },
+  "permissions": {
+    "defaultMode": "auto"
+  },
+  "model": "claude-sonnet-5-5[1m]",
+  "disableClaudeAiConnectors": true,
+  "skillOverrides": {
+    "auto-mode-setup": "off"
+  },
+  "hooks": {},
+  "enabledPlugins": {
+    "cc-plugin-diff@builtin": false
+  },
+  "feedbackDrafts": "off",
+  "effortLevel": "medium",
+  "tui": "fullscreen",
+  "verbose": false,
+  "skipAutoPermissionPrompt": true
+}

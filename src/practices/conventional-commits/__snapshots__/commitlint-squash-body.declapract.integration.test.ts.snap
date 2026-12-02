@@ -37,13 +37,22 @@ Co-authored-by: Test Human <human@example.com>
 
 exports[`conventional-commits commitlint on a github squash body given: [case1] the template commitlint.config.js when: [t1.1] a footer line sits exactly at the 140 cap, or one past it then: 140 is quiet; 141 warns on the footer rule; neither reds 1`] = `
 {
-  "atCap": [
-    "✔   found 0 problems, 0 warnings",
-  ],
-  "pastCap": [
-    "⚠   footer's lines must not be longer than 140 characters [footer-max-line-length]",
-    "⚠   found 0 problems, 1 warnings",
-  ],
+  "atCap": "⧗   input: fix(husky): halt more clocks
+
+- closes #845
+- <138 x>
+✔   found 0 problems, 0 warnings
+",
+  "pastCap": "⧗   input: fix(husky): halt more clocks
+
+- closes #845
+- <139 x>
+⚠   footer's lines must not be longer than 140 characters [footer-max-line-length]
+
+⚠   found 0 problems, 1 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+",
 }
 `;
 
@@ -243,8 +252,9 @@ BREAKING CHANGE: the --plan flag is gone
 "
 `;
 
-exports[`conventional-commits commitlint on a github squash body given: [case3] the root test:commits command, under the template config, over a real git range from the last tag when: [t0] the squash of #843 is the one commit since the tag then: test:commits exits 0 with no ✖; the 143-char footer line only warns 1`] = `
-"⧗   input: fix(husky): forbid-timestamps hook refuses every time-of-day variant (#843)
+exports[`conventional-commits commitlint on a github squash body given: [case3] the root test:commits command, under the template config, over a pull cut from origin/main when: [t0] the squash of #843 is the pull's one commit then: test:commits exits 0 with no ✖; the 143-char footer line only warns 1`] = `
+"test:commits: 1 commit, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: fix(husky): forbid-timestamps hook refuses every time-of-day variant (#843)
 
 * fix(husky): forbid-timestamps hook refuses every time-of-day variant
 
@@ -310,8 +320,9 @@ Co-authored-by: Test Human <human@example.com>
 "
 `;
 
-exports[`conventional-commits commitlint on a github squash body given: [case3] the root test:commits command, under the template config, over a real git range from the last tag when: [t1] the one commit since the tag has a malformed header then: test:commits exits non-zero, and names a header rule 1`] = `
-"⧗   input: Fixed the husky hook: forbid-timestamps hook refuses every time-of-day variant (#843)
+exports[`conventional-commits commitlint on a github squash body given: [case3] the root test:commits command, under the template config, over a pull cut from origin/main when: [t1] the pull's one commit has a malformed header then: test:commits exits non-zero, and names a header rule 1`] = `
+"test:commits: 1 commit, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: Fixed the husky hook: forbid-timestamps hook refuses every time-of-day variant (#843)
 
 * fix(husky): forbid-timestamps hook refuses every time-of-day variant
 
@@ -347,8 +358,9 @@ Co-authored-by: Test Human <human@example.com>
 "
 `;
 
-exports[`conventional-commits commitlint on a github squash body given: [case3] the root test:commits command, under the template config, over a real git range from the last tag when: [t2] the squash is one of several commits since the tag, not the last then: test:commits lints all three, newest first, and exits 0 with no ✖; the squash only warns 1`] = `
-"⧗   input: fix(lint): cite the dpdm issue
+exports[`conventional-commits commitlint on a github squash body given: [case3] the root test:commits command, under the template config, over a pull cut from origin/main when: [t2] the squash is one of several commits on the pull, not the last then: test:commits lints all three, newest first, and exits 0 with no ✖; the squash only warns 1`] = `
+"test:commits: 3 commits, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: fix(lint): cite the dpdm issue
 
 - dpdm runs on every pr
 
@@ -428,8 +440,9 @@ Co-authored-by: Test Human <human@example.com>
 "
 `;
 
-exports[`conventional-commits commitlint on a github squash body given: [case3] the root test:commits command, under the template config, over a real git range from the last tag when: [t3] HEAD is a release commit with its own tag, after the squash then: test:commits reads from the tag before HEAD, lints the squash, and exits 0; the squash only warns 1`] = `
-"⧗   input: chore(release): v0.2.0 🎉
+exports[`conventional-commits commitlint on a github squash body given: [case3] the root test:commits command, under the template config, over a pull cut from origin/main when: [t3] the pull is a release commit on top of the squash then: test:commits lints both, and exits 0; the squash only warns 1`] = `
+"test:commits: 2 commits, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: chore(release): v0.2.0 🎉
 ✔   found 0 problems, 0 warnings
 ⧗   input: fix(husky): forbid-timestamps hook refuses every time-of-day variant (#843)
 
@@ -497,8 +510,9 @@ Co-authored-by: Test Human <human@example.com>
 "
 `;
 
-exports[`conventional-commits commitlint on a github squash body given: [case3] the template test:commits command, under the template config, over a real git range from the last tag when: [t0] the squash of #843 is the one commit since the tag then: test:commits exits 0 with no ✖; the 143-char footer line only warns 1`] = `
-"⧗   input: fix(husky): forbid-timestamps hook refuses every time-of-day variant (#843)
+exports[`conventional-commits commitlint on a github squash body given: [case3] the template test:commits command, under the template config, over a pull cut from origin/main when: [t0] the squash of #843 is the pull's one commit then: test:commits exits 0 with no ✖; the 143-char footer line only warns 1`] = `
+"test:commits: 1 commit, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: fix(husky): forbid-timestamps hook refuses every time-of-day variant (#843)
 
 * fix(husky): forbid-timestamps hook refuses every time-of-day variant
 
@@ -564,8 +578,9 @@ Co-authored-by: Test Human <human@example.com>
 "
 `;
 
-exports[`conventional-commits commitlint on a github squash body given: [case3] the template test:commits command, under the template config, over a real git range from the last tag when: [t1] the one commit since the tag has a malformed header then: test:commits exits non-zero, and names a header rule 1`] = `
-"⧗   input: Fixed the husky hook: forbid-timestamps hook refuses every time-of-day variant (#843)
+exports[`conventional-commits commitlint on a github squash body given: [case3] the template test:commits command, under the template config, over a pull cut from origin/main when: [t1] the pull's one commit has a malformed header then: test:commits exits non-zero, and names a header rule 1`] = `
+"test:commits: 1 commit, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: Fixed the husky hook: forbid-timestamps hook refuses every time-of-day variant (#843)
 
 * fix(husky): forbid-timestamps hook refuses every time-of-day variant
 
@@ -601,8 +616,9 @@ Co-authored-by: Test Human <human@example.com>
 "
 `;
 
-exports[`conventional-commits commitlint on a github squash body given: [case3] the template test:commits command, under the template config, over a real git range from the last tag when: [t2] the squash is one of several commits since the tag, not the last then: test:commits lints all three, newest first, and exits 0 with no ✖; the squash only warns 1`] = `
-"⧗   input: fix(lint): cite the dpdm issue
+exports[`conventional-commits commitlint on a github squash body given: [case3] the template test:commits command, under the template config, over a pull cut from origin/main when: [t2] the squash is one of several commits on the pull, not the last then: test:commits lints all three, newest first, and exits 0 with no ✖; the squash only warns 1`] = `
+"test:commits: 3 commits, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: fix(lint): cite the dpdm issue
 
 - dpdm runs on every pr
 
@@ -682,8 +698,9 @@ Co-authored-by: Test Human <human@example.com>
 "
 `;
 
-exports[`conventional-commits commitlint on a github squash body given: [case3] the template test:commits command, under the template config, over a real git range from the last tag when: [t3] HEAD is a release commit with its own tag, after the squash then: test:commits reads from the tag before HEAD, lints the squash, and exits 0; the squash only warns 1`] = `
-"⧗   input: chore(release): v0.2.0 🎉
+exports[`conventional-commits commitlint on a github squash body given: [case3] the template test:commits command, under the template config, over a pull cut from origin/main when: [t3] the pull is a release commit on top of the squash then: test:commits lints both, and exits 0; the squash only warns 1`] = `
+"test:commits: 2 commits, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: chore(release): v0.2.0 🎉
 ✔   found 0 problems, 0 warnings
 ⧗   input: fix(husky): forbid-timestamps hook refuses every time-of-day variant (#843)
 
@@ -748,5 +765,247 @@ Co-authored-by: Test Human <human@example.com>
 ⚠   found 0 problems, 2 warnings
 ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
 
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the root test:commits command, over the range a pull adds (#878) when: [t0] main has a malformed commit below the pull's fork point then: it grades only the pull's commit, never main's, and exits 0 1`] = `
+"test:commits: 1 commit, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: fix(lint): grade dpdm cycles
+
+- dpdm runs on every pr
+✔   found 0 problems, 0 warnings
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the root test:commits command, over the range a pull adds (#878) when: [t1] the pull's own commit has a footer line past 140, below a ref then: the footer warn shows, so the pull's commit is graded; it exits 0 per the warn-140 config 1`] = `
+"test:commits: 1 commit, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: fix(commits): grade the pull range
+
+- closes #878
+- <148 x>
+⚠   footer's lines must not be longer than 140 characters [footer-max-line-length]
+
+⚠   found 0 problems, 1 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the root test:commits command, over the range a pull adds (#878) when: [t2] main gains a malformed commit after the fork, and the pull merges main in then: main's commit stays out, the merge is graded clean, and it exits 0 1`] = `
+"test:commits: 2 commits, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: Merge branch 'main' into pull
+
+
+✔   found 0 problems, 0 warnings
+⧗   input: fix(lint): grade dpdm cycles
+
+- dpdm runs on every pr
+✔   found 0 problems, 0 warnings
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the root test:commits command, over the range a pull adds (#878) when: [t3] the pull is stacked on a parent pull whose commit is malformed (F05) then: it grades the parent's commit, exits non-zero, and names the rule 1`] = `
+"test:commits: 2 commits, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: fix(lint): grade dpdm cycles
+
+- dpdm runs on every pr
+✔   found 0 problems, 0 warnings
+⧗   input: Fixed the husky hook: forbid-timestamps hook refuses every time-of-day variant (#843)
+
+* fix(husky): forbid-timestamps hook refuses every time-of-day variant
+
+- hook halts every time-of-day variant
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches masked digits
+
+- no file kind is skipped
+
+- closes #845
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps meets main
+
+- merge main #827, whose hook names file and line only, never the line text
+- a line past the 100-char conventional cap and more words and more words and more words and more words and more words
+
+Co-authored-by: Test Human <human@example.com>
+
+---------
+
+Co-authored-by: Test Human <human@example.com>
+✖   subject may not be empty [subject-empty]
+✖   type may not be empty [type-empty]
+⚠   footer must have leading blank line [footer-leading-blank]
+
+✖   found 2 problems, 1 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the root test:commits command, over the range a pull adds (#878) when: [t4] HEAD is the origin/main tip, as on a deploy run then: it prints a 0-commit range line, grades naught, and exits 0 1`] = `
+"test:commits: 0 commits, from <sha> (merge base with origin/main) to <sha> (HEAD)
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the root test:commits command, over the range a pull adds (#878) when: [t5] the repo has no origin/main then: it exits 2 before commitlint runs, with a named error that names the fix 1`] = `
+"✋ ConstraintError: test:commits found no merge base with origin/main
+   ├─ why: the range starts at the merge base of HEAD and origin/main
+   └─ fix
+      ├─ fetch it: git fetch origin main
+      └─ or, where this repo's base is not main, point test:commits at that base
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the root test:commits command, over the range a pull adds (#878) when: [t6] origin/main shares no ancestor with the pull then: it exits 2 with the named error, and never grades all of history 1`] = `
+"✋ ConstraintError: test:commits found no merge base with origin/main
+   ├─ why: the range starts at the merge base of HEAD and origin/main
+   └─ fix
+      ├─ fetch it: git fetch origin main
+      └─ or, where this repo's base is not main, point test:commits at that base
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the root test:commits command, over the range a pull adds (#878) when: [t7] main has the squash of #843 below the fork, and the pull is a release commit, as #860 then: it grades the release commit alone: no #843 input, no footer warn, and it exits 0 1`] = `
+"test:commits: 1 commit, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: chore(release): v0.51.2 🎉
+✔   found 0 problems, 0 warnings
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the root test:commits command, over the range a pull adds (#878) when: [t8] the daily pull: three clean commits, and main has a malformed one below the fork then: it grades all three, each clean, with no warn and no red, and it exits 0 1`] = `
+"test:commits: 3 commits, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: chore(deps): bump yaml
+✔   found 0 problems, 0 warnings
+⧗   input: feat(cli): rename the plan flag
+✔   found 0 problems, 0 warnings
+⧗   input: fix(lint): grade dpdm cycles
+
+- dpdm runs on every pr
+✔   found 0 problems, 0 warnings
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the template test:commits command, over the range a pull adds (#878) when: [t0] main has a malformed commit below the pull's fork point then: it grades only the pull's commit, never main's, and exits 0 1`] = `
+"test:commits: 1 commit, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: fix(lint): grade dpdm cycles
+
+- dpdm runs on every pr
+✔   found 0 problems, 0 warnings
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the template test:commits command, over the range a pull adds (#878) when: [t1] the pull's own commit has a footer line past 140, below a ref then: the footer warn shows, so the pull's commit is graded; it exits 0 per the warn-140 config 1`] = `
+"test:commits: 1 commit, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: fix(commits): grade the pull range
+
+- closes #878
+- <148 x>
+⚠   footer's lines must not be longer than 140 characters [footer-max-line-length]
+
+⚠   found 0 problems, 1 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the template test:commits command, over the range a pull adds (#878) when: [t2] main gains a malformed commit after the fork, and the pull merges main in then: main's commit stays out, the merge is graded clean, and it exits 0 1`] = `
+"test:commits: 2 commits, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: Merge branch 'main' into pull
+
+
+✔   found 0 problems, 0 warnings
+⧗   input: fix(lint): grade dpdm cycles
+
+- dpdm runs on every pr
+✔   found 0 problems, 0 warnings
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the template test:commits command, over the range a pull adds (#878) when: [t3] the pull is stacked on a parent pull whose commit is malformed (F05) then: it grades the parent's commit, exits non-zero, and names the rule 1`] = `
+"test:commits: 2 commits, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: fix(lint): grade dpdm cycles
+
+- dpdm runs on every pr
+✔   found 0 problems, 0 warnings
+⧗   input: Fixed the husky hook: forbid-timestamps hook refuses every time-of-day variant (#843)
+
+* fix(husky): forbid-timestamps hook refuses every time-of-day variant
+
+- hook halts every time-of-day variant
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps catches masked digits
+
+- no file kind is skipped
+
+- closes #845
+
+Co-authored-by: Test Human <human@example.com>
+
+* cont(husky): check.timestamps meets main
+
+- merge main #827, whose hook names file and line only, never the line text
+- a line past the 100-char conventional cap and more words and more words and more words and more words and more words
+
+Co-authored-by: Test Human <human@example.com>
+
+---------
+
+Co-authored-by: Test Human <human@example.com>
+✖   subject may not be empty [subject-empty]
+✖   type may not be empty [type-empty]
+⚠   footer must have leading blank line [footer-leading-blank]
+
+✖   found 2 problems, 1 warnings
+ⓘ   Get help: https://github.com/conventional-changelog/commitlint/#what-is-commitlint
+
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the template test:commits command, over the range a pull adds (#878) when: [t4] HEAD is the origin/main tip, as on a deploy run then: it prints a 0-commit range line, grades naught, and exits 0 1`] = `
+"test:commits: 0 commits, from <sha> (merge base with origin/main) to <sha> (HEAD)
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the template test:commits command, over the range a pull adds (#878) when: [t5] the repo has no origin/main then: it exits 2 before commitlint runs, with a named error that names the fix 1`] = `
+"✋ ConstraintError: test:commits found no merge base with origin/main
+   ├─ why: the range starts at the merge base of HEAD and origin/main
+   └─ fix
+      ├─ fetch it: git fetch origin main
+      └─ or, where this repo's base is not main, point test:commits at that base
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the template test:commits command, over the range a pull adds (#878) when: [t6] origin/main shares no ancestor with the pull then: it exits 2 with the named error, and never grades all of history 1`] = `
+"✋ ConstraintError: test:commits found no merge base with origin/main
+   ├─ why: the range starts at the merge base of HEAD and origin/main
+   └─ fix
+      ├─ fetch it: git fetch origin main
+      └─ or, where this repo's base is not main, point test:commits at that base
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the template test:commits command, over the range a pull adds (#878) when: [t7] main has the squash of #843 below the fork, and the pull is a release commit, as #860 then: it grades the release commit alone: no #843 input, no footer warn, and it exits 0 1`] = `
+"test:commits: 1 commit, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: chore(release): v0.51.2 🎉
+✔   found 0 problems, 0 warnings
+"
+`;
+
+exports[`conventional-commits commitlint on a github squash body given: [case4] the template test:commits command, over the range a pull adds (#878) when: [t8] the daily pull: three clean commits, and main has a malformed one below the fork then: it grades all three, each clean, with no warn and no red, and it exits 0 1`] = `
+"test:commits: 3 commits, from <sha> (merge base with origin/main) to <sha> (HEAD)
+⧗   input: chore(deps): bump yaml
+✔   found 0 problems, 0 warnings
+⧗   input: feat(cli): rename the plan flag
+✔   found 0 problems, 0 warnings
+⧗   input: fix(lint): grade dpdm cycles
+
+- dpdm runs on every pr
+✔   found 0 problems, 0 warnings
 "
 `;
