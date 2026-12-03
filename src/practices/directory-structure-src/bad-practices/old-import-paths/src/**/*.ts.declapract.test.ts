@@ -544,24 +544,25 @@ import { Other } from '../domain';
       ).not.toThrow();
     });
 
-    it('the check skips a package subpath and a relative import that lands elsewhere', () => {
+    it('the check skips a package subpath, and flags a nested old dir the domain mover moves too', () => {
       expect(() =>
         check(`import { Widget } from 'some-pkg/domain';`, context),
       ).toThrow('does not match bad practice');
-      // '../domain' from src/domain.operations/quote/ lands on src/domain.operations/domain
+      // '../domain' from src/domain.operations/quote/ lands on src/domain.operations/domain, a dir
+      // the domain-dir mover (src/**/domain/**) moves to src/domain.operations/domain.objects
       expect(() =>
         check(`import { Other } from '../domain';`, context),
-      ).toThrow('does not match bad practice');
+      ).not.toThrow();
     });
 
-    it('the fix repoints each bare barrel import and leaves the rest', async () => {
+    it('the fix repoints each bare barrel import, nested ones included, and leaves package subpaths', async () => {
       const after = (await fix(before, context)).contents as string;
       expect(after).toContain(`import { Quote } from '@/src/domain.objects';`);
       expect(after).toContain(`import { Lead } from '../../domain.objects';`);
       expect(after).toContain(`import { leadDao } from '../../access';`);
       expect(after).toContain(`import { genQuote } from '@/src/domain.operations';`);
       expect(after).toContain(`import { Widget } from 'some-pkg/domain';`);
-      expect(after).toContain(`import { Other } from '../domain';`);
+      expect(after).toContain(`import { Other } from '../domain.objects';`);
       expect(after).toMatchSnapshot('bare barrels — after');
     });
 

@@ -84,8 +84,9 @@ describe('genOldImportPathsDeclaration', () => {
     });
   });
 
-  given('[case6] an importer deep in src, with old dir names that are nested, not top dirs', () => {
-    // .teeth = match an old dir name at any depth and the nested `data/` and `logic/` dirs are repointed: [t0] reddens
+  given('[case6] an importer deep in src, with old dirs at any depth, beside names that only contain one', () => {
+    // .teeth = repoint only an old dir that is a direct child of src and the nested `data/` and `logic/` importers stay behind their moved files: [t0] reddens
+    // .teeth = match the dir names as text and `metadata/`, `dataset/`, and a path outside src are rewritten: [t1] reddens
     const asContextAt = <T>(): T =>
       ({ relativeFilePath: 'src/domain.operations/a/b.ts' }) as unknown as T;
     const contents = [
@@ -97,29 +98,34 @@ describe('genOldImportPathsDeclaration', () => {
       "import { y } from '@/src/utils/logic/y';",
       '',
     ].join('\n');
+    const unmoved = [
+      "import { m } from './metadata/m';",
+      "import { set } from '../../utils/dataset/set';",
+      "import { seed } from '../../../tools/data/seed';",
+      '',
+    ].join('\n');
 
-    when('[t0] the fix runs', () => {
-      then('only an old dir that is a direct child of src is repointed', async () => {
+    when('[t0] the fix runs over old dirs at any depth', () => {
+      then('each importer follows the movers, which move an old dir at any depth', async () => {
         const fixed = await fix(contents, asContextAt<FileFixContext>());
         expect(fixed.contents).toEqual(
           [
-            "import { x } from './data/x';",
-            "import { parse } from '../../utils/data/parse';",
-            "import { charge } from '../payments/logic/charge';",
+            "import { x } from './access/x';",
+            "import { parse } from '../../utils/access/parse';",
+            "import { charge } from '../payments/domain.operations/charge';",
             "import { daoUser } from '../../access/daos/daoUser';",
             "import { getUser } from '@/src/domain.operations/getUser';",
-            "import { y } from '@/src/utils/logic/y';",
+            "import { y } from '@/src/utils/domain.operations/y';",
             '',
           ].join('\n'),
         );
       });
     });
 
-    when('[t1] the check runs over the nested names alone', () => {
+    when('[t1] the check runs over names that only contain an old dir, or land outside src', () => {
       then('it does not flag the file', async () => {
-        const nestedOnly = [0, 1, 2, 5].flatMap((at) => [contents.split('\n')[at]]).join('\n');
         const error = await getError(async () =>
-          check(nestedOnly, asContextAt<FileCheckContext>()),
+          check(unmoved, asContextAt<FileCheckContext>()),
         );
         expect(error.message).toEqual('does not match bad practice');
       });

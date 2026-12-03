@@ -8,32 +8,41 @@ import { isDeferredToDeprecatedDirMove } from './isDeferredToDeprecatedDirMove';
 import { isOwnModuleSpecifier } from './isOwnModuleSpecifier';
 
 /**
- * .what = a path under `src/` (the part after `src/`), its old top dir repointed at the new one
- * .why  = an old dir is a direct child of `src/`; a nested dir of the same name (`utils/data/`,
- *         `payments/logic/`) is the repo's own, and a repoint there names a path that never existed
- * .note = ordered most specific first, so `data/dao` is read before `data/`
+ * .what = a path under `src/` (the part after `src/`), each old dir in it repointed at the new one
+ * .why  = the dir movers (data-dir, domain-dir, logic-dir, model-dir, services-dir,
+ *         nonpublished-modules-dir) move an old dir at any depth under `src/`, so
+ *         `src/payments/logic/charge.ts` lands at `src/payments/domain.operations/charge.ts`;
+ *         an importer must follow each move the movers make, segment for segment
+ * .note = each rule mirrors its mover's path rewrite, most specific first, so `data/dao` is read
+ *         before `data/`; the path is framed in `/…/` so a segment at either end (`src/data`, a
+ *         dir named by its index) matches the same rule a file under it does
  */
-const asSrcSubpathRepointed = (input: { subpath: string }): string =>
-  input.subpath
-    // data layer fixes
-    .replace(/^data\/dao\b/, 'access/daos')
-    .replace(/^data\/clients\b/, 'access/sdks')
-    .replace(/^data\//, 'access/')
-    // domain layer fixes
-    .replace(/^domain\/objects\b/, 'domain.objects')
-    .replace(/^domain\//, 'domain.objects/')
-    // logic layer fixes
-    .replace(/^logic\//, 'domain.operations/')
-    // the oldest layer, before domain.objects
-    .replace(/^model\/domainObjects\b/, 'domain.objects')
-    .replace(/^model\//, 'domain.objects/')
-    // services layer fixes (services = business logic, not service clients)
-    .replace(/^services\//, 'domain.operations/')
-    // nonpublished modules dir fix
-    .replace(/^__nonpublished_modules__\//, '_topublish/');
+const asSrcSubpathRepointed = (input: { subpath: string }): string => {
+  const isTrailed = input.subpath.endsWith('/');
+  const framed = `/${input.subpath.replace(/\/$/, '')}/`;
+  const moved = framed
+    // data-dir
+    .replace(/\/data\/dao\//g, '/access/daos/')
+    .replace(/\/data\/clients\//g, '/access/sdks/')
+    .replace(/\/data\//g, '/access/')
+    // domain-dir
+    .replace(/\/domain\/objects(?=\/)/g, '/domain.objects')
+    .replace(/\/domain(?=\/)/g, '/domain.objects')
+    // logic-dir
+    .replace(/\/logic\//g, '/domain.operations/')
+    // model-dir, the oldest layer, before domain.objects
+    .replace(/\/model\/domainObjects\//g, '/domain.objects/')
+    .replace(/\/model\//g, '/domain.objects/')
+    // services-dir (services = business logic, not service clients)
+    .replace(/\/services\//g, '/domain.operations/')
+    // nonpublished-modules-dir, whose mover reads only the top dir of `src/`
+    .replace(/^\/__nonpublished_modules__\//, '/_topublish/');
+  const unframed = moved.slice(1, -1);
+  return isTrailed ? `${unframed}/` : unframed;
+};
 
 /**
- * .what = one own specifier, its old top dir under `src/` repointed at the new one
+ * .what = one own specifier, each old dir under `src/` repointed at the new one
  * .why  = an alias (`@/src/`, `@src/`, `src/`, and `@/` where an older tsconfig maps it onto
  *         `src/*`) names its `src/` subpath outright; a relative specifier is joined to the
  *         importer's dir first, so `../../data/dao/x` and `./data/x` are read by where they land,
