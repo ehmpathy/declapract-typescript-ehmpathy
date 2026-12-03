@@ -1,24 +1,127 @@
+import ts from '@typescript/typescript6';
+
 /**
- * .what = a module specifier as code writes it: an import or export `from`, a side-effect or dynamic
- *         `import`, a `require`, or a jest module call (`jest.mock`, `jest.requireActual`, and kin).
- *         group 1 is the lead, group 2 the quote, group 3 the specifier text
- * .why  = each source fixer reads the same specifiers, so a fix rewrites no string outside one
- *         (an `export const OUT = '../out'` or a `fetch('/api/data/users')` stays as written)
+ * .what = the jest module calls whose first argument names a module
  */
-const MODULE_SPECIFIER =
-  /(\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|\bjest\.(?:mock|unmock|doMock|dontMock|requireActual|requireMock|createMockFromModule)\s*\(\s*)(['"])([^'"\n]*)\2/g;
+const JEST_MODULE_CALLS = new Set([
+  'mock',
+  'unmock',
+  'doMock',
+  'dontMock',
+  'requireActual',
+  'requireMock',
+  'createMockFromModule',
+]);
+
+/**
+ * .what = the parse kind for a source file, or null when the file is no source
+ * .note = the compiler api names this enum `ScriptKind`; the name is theirs
+ */
+const asParseKind = (input: {
+  relativeFilePath: string;
+}): ts.ScriptKind | null => {
+  if (/\.(tsx|jsx)$/.test(input.relativeFilePath)) return ts.ScriptKind.TSX;
+  if (/\.(ts|mts|cts)$/.test(input.relativeFilePath)) return ts.ScriptKind.TS;
+  if (/\.(js|mjs|cjs)$/.test(input.relativeFilePath)) return ts.ScriptKind.JS;
+  return null;
+};
+
+/**
+ * .what = the string literal a node names a module by, if it is one of the module forms
+ * .note = the forms: an import or export `from`, an `import x = require(…)`, a `require(…)`, a
+ *         dynamic `import(…)`, a `jest.mock(…)` and kin, an `import('…')` type, and a
+ *         `declare module '…'`
+ */
+const getOneModuleSpecifierNode = (input: {
+  node: ts.Node;
+}): ts.StringLiteralLike | null => {
+  const { node } = input;
+  if (
+    (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+    node.moduleSpecifier &&
+    ts.isStringLiteral(node.moduleSpecifier)
+  )
+    return node.moduleSpecifier;
+  if (
+    ts.isExternalModuleReference(node) &&
+    ts.isStringLiteral(node.expression)
+  )
+    return node.expression;
+  if (
+    ts.isImportTypeNode(node) &&
+    ts.isLiteralTypeNode(node.argument) &&
+    ts.isStringLiteral(node.argument.literal)
+  )
+    return node.argument.literal;
+  if (ts.isModuleDeclaration(node) && ts.isStringLiteral(node.name))
+    return node.name;
+  if (!ts.isCallExpression(node)) return null;
+
+  // a call names a module by its first argument, when the callee is a module call
+  const [first] = node.arguments;
+  if (!first || !ts.isStringLiteralLike(first)) return null;
+  const callee = node.expression;
+  const isRequire = ts.isIdentifier(callee) && callee.text === 'require';
+  const isImport = callee.kind === ts.SyntaxKind.ImportKeyword;
+  const isJestModuleCall =
+    ts.isPropertyAccessExpression(callee) &&
+    ts.isIdentifier(callee.expression) &&
+    callee.expression.text === 'jest' &&
+    JEST_MODULE_CALLS.has(callee.name.text);
+  return isRequire || isImport || isJestModuleCall ? first : null;
+};
+
+/**
+ * .what = every module specifier literal in a source file, in source order
+ */
+const getAllModuleSpecifierNodes = (input: {
+  source: ts.SourceFile;
+}): ts.StringLiteralLike[] => {
+  const found: ts.StringLiteralLike[] = [];
+  const visit = (node: ts.Node): void => {
+    const specifier = getOneModuleSpecifierNode({ node });
+    if (specifier) found.push(specifier); // .note = deliberate mutation, local to this walk
+    ts.forEachChild(node, visit);
+  };
+  visit(input.source);
+  return found;
+};
 
 /**
  * .what = the contents with each module specifier replaced via the given transform, and no other
  *         string touched
- * .note = the transform sees the bare specifier, without its quotes
+ * .why  = each source fixer reads the same specifiers, through the typescript parser, so a fix
+ *         rewrites no string outside a module form: a comment, a template literal, or a fixture
+ *         string with `from '../x'` as text stays as written
+ * .note = the transform sees the bare specifier, without its quotes. a file that is no source (a
+ *         json, a markdown) is returned as found
  */
 export const asModuleSpecifiersReplaced = (input: {
   contents: string;
+  relativeFilePath: string;
   replace: (input: { specifier: string }) => string;
-}): string =>
-  input.contents.replace(
-    MODULE_SPECIFIER,
-    (_match, lead: string, quote: string, specifier: string) =>
-      `${lead}${quote}${input.replace({ specifier })}${quote}`,
+}): string => {
+  const kind = asParseKind({ relativeFilePath: input.relativeFilePath });
+  if (kind === null) return input.contents;
+  const source = ts.createSourceFile(
+    input.relativeFilePath,
+    input.contents,
+    ts.ScriptTarget.Latest,
+    true,
+    kind,
   );
+
+  // splice from the end, so each earlier offset stays true
+  const splices = getAllModuleSpecifierNodes({ source })
+    .flatMap((node) => {
+      const replaced = input.replace({ specifier: node.text });
+      if (replaced === node.text) return [];
+      return [{ start: node.getStart(source) + 1, end: node.getEnd() - 1, text: replaced }];
+    })
+    .sort((a, b) => b.start - a.start);
+  return splices.reduce(
+    (contents, splice) =>
+      `${contents.slice(0, splice.start)}${splice.text}${contents.slice(splice.end)}`,
+    input.contents,
+  );
+};

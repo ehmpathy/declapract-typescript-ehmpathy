@@ -97,12 +97,13 @@ describe('jest.integration.config.ts globalSetup (#821)', () => {
           "globalTeardown: './jest.integration.cleanup.ts'",
         );
 
-        then('the check refuses, names the file, and names how to keep autoprune', async () => {
+        then('the check refuses, names the file, and names the move that keeps every upgrade', async () => {
           expect(cleanup).not.toEqual(declared);
           const error = await check(cleanup).catch((thrown) => thrown);
           expect(error.constructor.name).toEqual('ConstraintError');
           expect(error.message).toContain('./jest.integration.cleanup.ts');
-          expect(error.message).toContain('test-fns/autoprune.teardown.jest');
+          expect(error.message).toContain('afterAll');
+          expect(error.message).toContain('drop globalTeardown from this file');
           expect(error.message).toMatchSnapshot('the reason the plan prints');
         });
 
@@ -128,6 +129,22 @@ describe('jest.integration.config.ts globalSetup (#821)', () => {
 
         then('the plan is manual: the fix leaves the repo file as found', async () => {
           expect((await fix(added)).contents).toEqual(added);
+        });
+      });
+
+      when('[t1.4] the config is a module.exports object, which the guard cannot read', () => {
+        // .teeth = read an unreadable config as empty and the fix writes the template over each addition it carries
+        const unreadable = `module.exports = {\n  testTimeout: 90000,\n  globalSetup: './jest.wake.ts',\n};\n`;
+
+        then('the check refuses, and says the config could not be read', async () => {
+          const error = await check(unreadable).catch((thrown) => thrown);
+          expect(error.constructor.name).toEqual('ConstraintError');
+          expect(error.message).toContain('the config could not be read');
+          expect(error.message).toMatchSnapshot('the reason the plan prints');
+        });
+
+        then('the plan is manual: the fix leaves the repo file as found', async () => {
+          expect((await fix(unreadable)).contents).toEqual(unreadable);
         });
       });
 

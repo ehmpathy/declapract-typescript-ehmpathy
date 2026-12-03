@@ -145,6 +145,7 @@ const asContentsWithRelativeSpecifiersMoved = (input: {
 }): string =>
   asModuleSpecifiersReplaced({
     contents: input.contents,
+    relativeFilePath: input.relativeFilePath,
     replace: ({ specifier }) =>
       /^\.\.?(?:\/|$)/.test(specifier)
         ? asRelativeSpecifierMoved({
@@ -253,17 +254,58 @@ const getOneOuterBarrelBesideInner = (input: {
 };
 
 /**
+ * .what = whether this file's move would land on a different file already at its new path
+ * .why  = `domain/Foo.ts` and `domain/objects/Foo.ts` both move to `domain.objects/Foo.ts`, so the
+ *         second move would overwrite the first and the repo would lose a file with no error. the
+ *         inner barrel is exempt: it merges with what landed there, never overwrites it
+ */
+const isMoveOntoOtherFile = (input: {
+  contents: string | null | undefined;
+  relativeFilePath: string;
+  projectRoot: string | null;
+}): boolean => {
+  if (
+    !input.projectRoot ||
+    input.contents === null ||
+    input.contents === undefined
+  )
+    return false;
+  if (/(?:^|\/)domain\/objects\/index\.ts$/.test(input.relativeFilePath))
+    return false;
+  const target = getOneFileContents({
+    absolutePath: path.join(
+      input.projectRoot,
+      asPathMoved({ relativeFilePath: input.relativeFilePath }),
+    ),
+  });
+  return target !== null && target !== input.contents;
+};
+
+/**
  * .what = move a `/domain/` file to `/domain.objects/`; an outer barrel yields to the inner one
  * .why  = an outer barrel of pure forwards has no export of its own, so if it won the merged path
  *         every domain export would vanish with no error (#655). it carries its other forwards into
  *         the merged barrel in the same step (#848.3)
+ * .note = a move onto a different file already at the new path leaves this file as found, so the
+ *         plan flags it on every run until a human merges the two; no file is lost in silence
  */
 export const fix: FileFixFunction = (contents, context) => {
+  const projectRoot = context.getProjectRootDirectory?.() ?? null;
   const outer = getOneOuterBarrelBesideInner({
     contents,
     relativeFilePath: context.relativeFilePath,
-    projectRoot: context.getProjectRootDirectory?.() ?? null,
+    projectRoot,
   });
+
+  // a move onto a different file already there would overwrite it: leave this one as found
+  const isCollision =
+    !outer &&
+    isMoveOntoOtherFile({
+      contents,
+      relativeFilePath: context.relativeFilePath,
+      projectRoot,
+    });
+  if (isCollision) return { contents: contents ?? null };
   if (!outer) return fixAt(contents, context);
 
   // no other forward to carry: yield outright

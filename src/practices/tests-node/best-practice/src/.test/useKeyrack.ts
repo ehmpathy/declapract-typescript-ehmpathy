@@ -260,8 +260,16 @@ export const useKeyrack = (
   // skip in CI — credentials arrive from secrets, not from a local keyrack
   if (processEnv.CI) return;
 
-  // skip if the consumer declares no keyrack manifest
+  // an aws account in declapract.use.yml marks an aws consumer, with or without a keyrack manifest
+  const isAwsAccountDeclared = isAwsAuthDeclared({
+    useYmlText: readText({ path: join(cwd, 'declapract.use.yml') }),
+  });
+
+  // no keyrack manifest: naught to source. an aws consumer still gets the metadata bar, so the
+  // instance role never stands in for the creds the shell supplies
   const manifestText = readText({ path: join(cwd, KEYRACK_MANIFEST_PATH) });
+  if (manifestText === null && isAwsAccountDeclared)
+    processEnv.AWS_EC2_METADATA_DISABLED = 'true';
   if (manifestText === null) return;
 
   // source the merged manifest lenient, so a role key the repo never declared never refuses the run.
@@ -280,9 +288,7 @@ export const useKeyrack = (
   // marks one: an aws account in declapract.use.yml, or an AWS_PROFILE any own manifest declares,
   // so a repo with no declapract.use.yml keeps the bar
   const requiresAwsAuth =
-    isAwsAuthDeclared({
-      useYmlText: readText({ path: join(cwd, 'declapract.use.yml') }),
-    }) || keysOwn.includes('AWS_PROFILE');
+    isAwsAccountDeclared || keysOwn.includes('AWS_PROFILE');
 
   // strict under aws auth, else the caller's mode (lenient by default)
   const mode = requiresAwsAuth ? 'strict' : (input?.mode ?? 'lenient');

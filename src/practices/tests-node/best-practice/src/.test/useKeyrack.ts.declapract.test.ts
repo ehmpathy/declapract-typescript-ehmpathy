@@ -844,7 +844,8 @@ describe('useKeyrack', () => {
   });
 
   given('[case9] a repo that declares no keyrack manifest', () => {
-    when('[t0] useKeyrack runs strict', () => {
+    when('[t0] useKeyrack runs strict, and declapract.use.yml declares an aws account', () => {
+      // .teeth = return on the absent manifest before the aws read and the bar drops; this reddens
       const env: NodeJS.ProcessEnv = {};
       const stub = genKeyrackStub();
       useKeyrack(
@@ -857,7 +858,26 @@ describe('useKeyrack', () => {
         },
       );
 
-      then('keyrack and the metadata bar are skipped, as before', () => {
+      then('keyrack is skipped, and the metadata bar is still set', () => {
+        expect(stub.calls).toEqual([]);
+        expect(env.AWS_EC2_METADATA_DISABLED).toEqual('true');
+      });
+    });
+
+    when('[t1] useKeyrack runs, and declapract.use.yml declares no aws account', () => {
+      const env: NodeJS.ProcessEnv = {};
+      const stub = genKeyrackStub();
+      useKeyrack(
+        { env: 'test' },
+        {
+          env,
+          cwd: '/repo',
+          keyrack: stub.keyrack,
+          readText: asReadText({ [USE_YML]: 'useCase: npm-package' }),
+        },
+      );
+
+      then('keyrack and the metadata bar are both skipped', () => {
         expect(stub.calls).toEqual([]);
         expect(env.AWS_EC2_METADATA_DISABLED).toBeUndefined();
       });

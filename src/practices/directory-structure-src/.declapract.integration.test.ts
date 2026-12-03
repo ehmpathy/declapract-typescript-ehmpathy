@@ -275,4 +275,61 @@ describe('directory-structure-src domain barrels and bare barrel imports', () =>
       });
     });
   });
+
+  /**
+   * .what = two files whose moves land on one path: `domain/Wave.ts` and `domain/objects/Wave.ts`
+   * .why  = each moves to `domain.objects/Wave.ts`; the second move would overwrite the first, and
+   *         the repo would lose a file with no error
+   * .teeth = drop the collision guard and the second file overwrites the first: [t1] reddens
+   */
+  given('[case4] two domain files whose moves land on one path', () => {
+    const tempDir = genTempDir({
+      slug: 'declapract-dirs-move-collision',
+      clone: './src/.test/assets/directory-structure-src/demo-repo-with-forward-barrels',
+      symlink: [
+        {
+          at: 'declarations',
+          to: './src/.test/assets/directory-structure-src/declarations',
+        },
+        { at: 'node_modules', to: 'node_modules' },
+      ],
+    });
+    const read = (relativePath: string) =>
+      fs.readFile(path.join(tempDir, relativePath), 'utf-8');
+    const isPresent = (relativePath: string) =>
+      fs
+        .access(path.join(tempDir, relativePath))
+        .then(() => true)
+        .catch(() => false);
+
+    when('[t1] one full apply runs', () => {
+      const after = useThen('add the twins, then apply', async () => {
+        await fs.writeFile(
+          path.join(tempDir, 'src/domain/Wave.ts'),
+          "export const WAVE = 'outer';\n",
+        );
+        await fs.writeFile(
+          path.join(tempDir, 'src/domain/objects/Wave.ts'),
+          "export const WAVE = 'inner';\n",
+        );
+        await executeApply({
+          config: path.join(tempDir, 'declapract.use.yml'),
+          practice: 'directory-structure-src',
+        });
+        return {
+          moved: await read('src/domain.objects/Wave.ts'),
+          outerLeft: await isPresent('src/domain/Wave.ts'),
+          innerLeft: await isPresent('src/domain/objects/Wave.ts'),
+        };
+      });
+
+      then('one twin moves, and the other is left as found: no file is lost', () => {
+        const isOneMoved = ["export const WAVE = 'outer';\n", "export const WAVE = 'inner';\n"].includes(
+          after.moved,
+        );
+        expect(isOneMoved).toBe(true);
+        expect([after.outerLeft, after.innerLeft].filter(Boolean)).toHaveLength(1);
+      });
+    });
+  });
 });

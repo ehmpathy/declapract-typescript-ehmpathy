@@ -1,4 +1,4 @@
-import { getAllJestConfigEntries } from './getAllJestConfigEntries';
+import type { JestConfigEntry } from './getAllJestConfigEntries';
 
 /**
  * .what = every top-level key a past jest integration template set on its config, in tests-node and
@@ -33,24 +33,17 @@ const CONFIG_KEYS_SHIPPED_BEFORE = [
  * .why  = the template is rewritten whole on upgrade, so a repo's own `testTimeout`, `testRetries`,
  *         or `snapshotSerializers` would drop in silence, and its suite would change behavior with no
  *         flag (the #821 #829 #849 class). the halt names each key, so the human moves it
- * .note = a config whose object cannot be read is returned as `config`, never treated as empty; a
- *         spread (`...base`) is returned as written, since the keys it brings cannot be read either
+ * .note = a spread (`...base`) is returned as written, since the keys it brings cannot be read
  */
 export const getAllForeignConfigKeys = (input: {
-  contents: string | null;
-  declared: string | null;
+  entries: JestConfigEntry[];
+  entriesDeclared: JestConfigEntry[];
 }): string[] => {
-  if (!input.contents) return [];
-  const entries = getAllJestConfigEntries({ contents: input.contents });
-  if (!entries) return ['config'];
   const owned = new Set([
     ...CONFIG_KEYS_SHIPPED_BEFORE,
-    ...Array.from(
-      getAllJestConfigEntries({ contents: input.declared ?? '' }) ?? [],
-      (entry) => entry.key,
-    ),
+    ...Array.from(input.entriesDeclared, (entry) => entry.key),
   ]);
-  return Array.from(entries, (entry) => entry.key).filter(
+  return Array.from(input.entries, (entry) => entry.key).filter(
     (key) => !owned.has(key),
   );
 };
