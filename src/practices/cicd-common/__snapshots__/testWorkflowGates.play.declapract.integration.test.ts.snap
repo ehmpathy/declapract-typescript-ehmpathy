@@ -1,0 +1,22 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`reusable test + install workflows given: [case1] the jobs of .test.yml when: [t0] each test-* job is read then: [#831] each test-* job declares timeout-minutes: 7: [#831] timeout of each test job 1`] = `
+{
+  "test-acceptance-locally": 7,
+  "test-commits": 7,
+  "test-evaluation": 7,
+  "test-format": 7,
+  "test-integration": 7,
+  "test-lint": 7,
+  "test-shards-acceptance": 7,
+  "test-shards-integration": 7,
+  "test-shards-omit": 7,
+  "test-types": 7,
+  "test-unit": 7,
+}
+`;
+
+exports[`reusable test + install workflows given: [case3] the test-shards-setup step when: [t1] one explicit pattern matches no test then: [#833] it prints a github ::error:: that names the pattern and the config: the stale shard refusal 1`] = `
+"::error::✋ ConstraintError: shard pattern matches no test (pattern: src/stale, config: jest.integration.config.ts, shards: jest.integration.shards.jsonc)
+"
+`;

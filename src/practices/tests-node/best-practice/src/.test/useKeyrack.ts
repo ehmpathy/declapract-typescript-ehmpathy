@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 
 import { ConstraintError, MalfunctionError } from 'helpful-errors';
 import { keyrack } from 'rhachet/keyrack';
+import { parse as parseYaml, YAMLError } from 'yaml';
 
 /**
  * .what = classify an execFileSync fault: the child exited non-zero, the child stalled past its
@@ -201,13 +202,20 @@ export const getOneAwsSsoProfileFromEnv = (
  * .how  =
  *   1. skip in CI (credentials arrive from secrets, not keyrack)
  *   2. skip if the consumer declares no `.agent/keyrack.yml`
- *   3. keyrack.source for the access (sets AWS_PROFILE)
+ *   3. keyrack.source for the access (sets AWS_PROFILE): the merged manifest lenient, then each
+ *      own key strict when the mode is strict
  *   4. set ACCESS for sdk-environment when the access is not `test`
  *   5. if static creds are already present, clear AWS_PROFILE so the sdk prefers them, and return
  *   6. else, when the consumer requires aws auth, export the sso profile's static creds via the
  *      shared static-cred guard
  * .note = `mode` defaults to `lenient` (the org useKeyrack default). when the repo declares aws
- *         auth, keyrack is sourced `strict` regardless, so an absent aws key fails loud.
+ *         auth, the mode is `strict` regardless, so an absent aws key fails loud.
+ * .note = strict gates only the keys the repo itself declares: its `.agent/keyrack.yml` sections,
+ *         plus each manifest it extends from its own `.agent/repo=.this/` tree. the merged manifest
+ *         (which adds every role manifest the repo extends from other packages) is sourced
+ *         `lenient`, so a role key is injected when granted and never refuses a test boot; then
+ *         each own key is sourced `strict` by name. a role key is an agent's key, read when the
+ *         agent acts, never by the repo's tests.
  * .note = when the repo declares aws auth, the ec2 metadata service is barred
  *         (`AWS_EC2_METADATA_DISABLED=true`), so the sdk credential chain can never fall through to a
  *         dev box's instance role and pass against resources the test never meant to touch.
@@ -216,7 +224,9 @@ export const getOneAwsSsoProfileFromEnv = (
  * .note = called once per run from the `jest.*.prepare.ts` globalSetup; jest workers fork
  *         after globalSetup, so they inherit the env it sets.
  * .note = every boundary (env, cwd, keyrack, file reads, the cred export) is injectable via
- *         `context`, so each gate is clamped without a real process.env edit or fs read.
+ *         `context`, so each gate is clamped without a real process.env edit or fs read. real
+ *         keyrack reads its manifest from `process.cwd()`, so an injected `cwd` is for tests that
+ *         also inject `keyrack`; the gate and keyrack read one root only at the default.
  */
 export const useKeyrack = (
   input?: {
@@ -231,6 +241,7 @@ export const useKeyrack = (
       source: (input: {
         env: string;
         owner: string;
+        key?: string;
         mode?: 'strict' | 'lenient';
       }) => void;
     };
@@ -249,17 +260,43 @@ export const useKeyrack = (
   // skip in CI — credentials arrive from secrets, not from a local keyrack
   if (processEnv.CI) return;
 
-  // skip if the consumer declares no keyrack manifest
-  if (readText({ path: join(cwd, '.agent/keyrack.yml') }) === null) return;
-
-  // only aws consumers need the metadata bar, strict mode, and the static-cred export
-  const requiresAwsAuth = isAwsAuthDeclared({
+  // an aws account in declapract.use.yml marks an aws consumer, with or without a keyrack manifest
+  const isAwsAccountDeclared = isAwsAuthDeclared({
     useYmlText: readText({ path: join(cwd, 'declapract.use.yml') }),
   });
 
-  // source the access's aws profile from keyrack (sets AWS_PROFILE); strict under aws auth
+  // no keyrack manifest: naught to source. an aws consumer still gets the metadata bar, so the
+  // instance role never stands in for the creds the shell supplies
+  const manifestText = readText({ path: join(cwd, KEYRACK_MANIFEST_PATH) });
+  if (manifestText === null && isAwsAccountDeclared)
+    processEnv.AWS_EC2_METADATA_DISABLED = 'true';
+  if (manifestText === null) return;
+
+  // source the merged manifest lenient, so a role key the repo never declared never refuses the run.
+  // it runs first, so a manifest keyrack cannot read is reported by keyrack itself
+  keyrackSdk.source({ env, owner, mode: 'lenient' });
+
+  // read the keys the repo itself declares, across its root manifest and every repo=.this extend.
+  // the walk runs on every boot: an own manifest it cannot read refuses by name, since it may
+  // declare the AWS_PROFILE that gates the metadata bar below
+  const keysOwn = getAllOwnKeyrackKeyNames(
+    { manifest: { path: KEYRACK_MANIFEST_PATH, text: manifestText }, cwd, env },
+    { readText },
+  );
+
+  // only aws consumers need the metadata bar, strict mode, and the static-cred export. either source
+  // marks one: an aws account in declapract.use.yml, or an AWS_PROFILE any own manifest declares,
+  // so a repo with no declapract.use.yml keeps the bar
+  const requiresAwsAuth =
+    isAwsAccountDeclared || keysOwn.includes('AWS_PROFILE');
+
+  // strict under aws auth, else the caller's mode (lenient by default)
   const mode = requiresAwsAuth ? 'strict' : (input?.mode ?? 'lenient');
-  keyrackSdk.source({ env, owner, mode });
+
+  // under strict, gate each key the repo itself declares, by name; an absent own key refuses.
+  // a refusal here names a key the repo's own tests read: set it in keyrack, never relax the mode
+  if (mode === 'strict')
+    for (const key of keysOwn) keyrackSdk.source({ env, owner, key, mode: 'strict' });
 
   // set ACCESS for sdk-environment when the access is not the default `test`
   if (env !== 'test') processEnv.ACCESS = env;
@@ -285,63 +322,290 @@ export const useKeyrack = (
   );
 };
 
-// the `awsAccountId:` key at the head of its own line: group 1 = its indent, group 2 = the text after
-// the colon. the `\s*:` right after the name keeps a longer key (`awsAccountIdLegacy:`) out
-const AWS_ACCOUNT_ID_KEY_LINE = /^(\s*)awsAccountId\s*:(.*)$/;
+// the repo's own keyrack manifest, named from the repo root, as each `extends` entry is
+const KEYRACK_MANIFEST_PATH = '.agent/keyrack.yml';
 
-// the yaml scalars that declare a key with no value
-const YAML_EMPTY_SCALARS = new Set(['', "''", '""', '~', 'null']);
+// the prefix of an extend the repo declares for itself; any other extend is another package's role
+const KEYRACK_OWN_EXTEND_PREFIX = '.agent/repo=.this/';
 
 /**
- * .what = decide whether a key line carries a value on the line itself, after the colon.
- * .why  = `awsAccountId: '123'` declares an account inline; `awsAccountId:` or `awsAccountId: ''`
- *         does not. a ` # note` at the end of the line is a comment, never a value.
+ * .what = cast a value to a plain record of unknown values, or null when it is no record.
+ * .why  = the one narrow the yaml reads share: a parsed value is `unknown`, and a record rebuilt
+ *         from its own entries reaches `Record<string, unknown>` with no `as` cast.
  */
-const hasInlineYamlValue = (input: { textAfterColon: string }): boolean =>
-  !YAML_EMPTY_SCALARS.has(
-    input.textAfterColon.replace(/(^|\s)#.*$/, '').trim(),
+const asRecordOfUnknownOrNull = (input: {
+  value: unknown;
+}): Record<string, unknown> | null => {
+  if (typeof input.value !== 'object' || input.value === null) return null;
+  if (Array.isArray(input.value)) return null;
+  return Object.fromEntries(Object.entries(input.value));
+};
+
+/**
+ * .what = parse one keyrack manifest's text into its top-level record.
+ * .why  = the shared parse of the own-key reads. it refuses what rhachet's own manifest load
+ *         refuses (invalid yaml, a root that is no record), so the gate never reads a shape keyrack
+ *         rejects, and a typo surfaces as a ConstraintError that names the file.
+ */
+const asKeyrackManifestRecord = (input: {
+  manifest: { path: string; text: string };
+}): Record<string, unknown> => {
+  // parse the yaml; a yaml error is caller-must-fix, named with its file and cause. any other
+  // throw is a fault in this code or the lib, so it is rethrown as is, never relabeled
+  const parsed = ((): unknown => {
+    try {
+      return parseYaml(input.manifest.text);
+    } catch (error) {
+      if (!(error instanceof YAMLError)) throw error;
+      throw new ConstraintError(
+        `keyrack manifest has invalid yaml: ${input.manifest.path}. fix the yaml, then rerun`,
+        { path: input.manifest.path, cause: error },
+      );
+    }
+  })();
+
+  // refuse a root that is no record (a list, a scalar, an empty file), as keyrack does
+  const record = asRecordOfUnknownOrNull({ value: parsed });
+  if (record === null)
+    throw new ConstraintError(
+      `keyrack manifest root must be a record: ${input.manifest.path}. declare org and env.* sections at its top level`,
+      { path: input.manifest.path },
+    );
+  return record;
+};
+
+/**
+ * .what = decide whether a value is a string.
+ * .why  = the type guard the yaml reads use to narrow a parsed list with no cast.
+ */
+const isString = (value: unknown): value is string => typeof value === 'string';
+
+/**
+ * .what = list the extends of a keyrack manifest that the repo declares for itself: each entry under
+ *         `.agent/repo=.this/`.
+ * .why  = a `repo=.this` manifest lists keys the repo's own code reads, so its keys are own. an
+ *         extend under `.agent/repo=<pkg>/` is another package's role manifest: an agent's keys,
+ *         never the repo's.
+ * .note = `extends` must be a list of paths, as keyrack requires; any other shape refuses.
+ * .note = each path is cast to its canonical posix form before the prefix test, so
+ *         `./.agent/repo=.this/x` is own and `.agent/repo=.this/../repo=<pkg>/x` (another
+ *         package's manifest) is not.
+ */
+export const getAllOwnKeyrackManifestPaths = (input: {
+  manifest: { path: string; text: string };
+}): string[] => {
+  const extendsValue = asKeyrackManifestRecord(input).extends;
+  if (extendsValue === undefined) return [];
+  if (!Array.isArray(extendsValue) || !extendsValue.every(isString))
+    throw new ConstraintError(
+      `keyrack manifest extends must be a list of paths: ${input.manifest.path}. list each extend on its own line, as \`- <path>\``,
+      { path: input.manifest.path },
+    );
+  return Array.from(extendsValue, (path) => posix.normalize(path)).filter((path) =>
+    path.startsWith(KEYRACK_OWN_EXTEND_PREFIX),
   );
+};
 
 /**
- * .what = decide whether a key line opens a nested block: the next content line sits deeper.
- * .why  = `awsAccountId:` followed by indented `prep:` / `prod:` lines declares an account per
- *         access. blank lines and comment lines between the key and its block are skipped.
+ * .what = read one keyrack manifest the repo extends, by its path from the repo root.
+ * .why  = an own extend that names no file is caller-must-fix, so it refuses with the path, as
+ *         keyrack's own load does.
  */
-const hasNestedYamlValueBelow = (input: {
-  lines: string[];
-  index: number;
-  indent: string;
-}): boolean => {
-  const lineNext = input.lines
-    .slice(input.index + 1)
-    .find((line) => line.trim() !== '' && !line.trim().startsWith('#'));
-  if (lineNext === undefined) return false;
-  return lineNext.length - lineNext.trimStart().length > input.indent.length;
+const getOneKeyrackManifestByPath = (
+  input: { path: string; cwd: string },
+  context: { readText: (input: { path: string }) => string | null },
+): { path: string; text: string } => {
+  const text = context.readText({ path: join(input.cwd, input.path) });
+  if (text === null)
+    throw new ConstraintError(
+      `extended keyrack manifest not found: ${input.path}. create it, or drop it from extends`,
+      { path: input.path },
+    );
+  return { path: input.path, text };
+};
+
+/**
+ * .what = read each manifest the repo declares for itself: the given one, then each `repo=.this`
+ *         extend it names, and theirs in turn.
+ * .why  = the own-key gate reads exactly these. it follows own extends as deep as keyrack does, so
+ *         a nested own manifest stays strict; a role manifest from another package is never read.
+ * .note = `pathsAbove` carries the chain of manifests that led here; an extend back into that chain
+ *         is a cycle, and refuses as keyrack's own load refuses it. keyrack also refuses a diamond
+ *         (two own extends that share one), in the lenient bulk source that runs first; this walk
+ *         reads the shared file once per branch, and the key dedupe absorbs it.
+ * .note = in a strict boot, every refusal here is a drift guard: the lenient bulk source has already
+ *         hydrated the same manifests and refused any shape keyrack rejects.
+ */
+const getAllOwnKeyrackManifests = (
+  input: { manifest: { path: string; text: string }; cwd: string; pathsAbove: string[] },
+  context: { readText: (input: { path: string }) => string | null },
+): Array<{ path: string; text: string }> => {
+  const manifestsNested = getAllOwnKeyrackManifestPaths({ manifest: input.manifest }).flatMap(
+    (path) => {
+      // refuse an extend back into the chain, as keyrack does
+      if (input.pathsAbove.includes(path))
+        throw new ConstraintError(
+          `circular extends in keyrack manifest: ${input.manifest.path} extends ${path}, already in the chain. drop that extend from ${input.manifest.path}`,
+          { path, extendedBy: input.manifest.path, pathsAbove: input.pathsAbove },
+        );
+
+      // read it, then walk its own extends in turn
+      return getAllOwnKeyrackManifests(
+        {
+          manifest: getOneKeyrackManifestByPath({ path, cwd: input.cwd }, context),
+          cwd: input.cwd,
+          pathsAbove: [...input.pathsAbove, path],
+        },
+        context,
+      );
+    },
+  );
+  return [input.manifest, ...manifestsNested];
+};
+
+/**
+ * .what = cast one entry of a keyrack env section to its key name, in each shape keyrack reads:
+ *         `- KEY`, `- key: KEY` (with `is-optional-if-has`, `grade`, `reaches`), `- KEY: <grade>`,
+ *         and `- KEY: { reaches }`.
+ * .why  = an own key declared in any shape must reach the strict gate; a shape the gate skipped
+ *         would leave that key lenient with no word. an entry keyrack refuses refuses here too.
+ */
+const asKeyrackKeyNameFromEntry = (input: {
+  entry: unknown;
+  path: string;
+}): string => {
+  // a bare name
+  if (typeof input.entry === 'string') return input.entry;
+
+  // a record: its `key` when that names the key, else its first field name
+  const record = asRecordOfUnknownOrNull({ value: input.entry });
+  if (record === null)
+    throw new ConstraintError(
+      `invalid key entry in keyrack manifest: ${input.path}. declare each key as a name or a record`,
+      { path: input.path, entry: input.entry },
+    );
+  if (typeof record.key === 'string') return record.key;
+  const [name] = Object.keys(record);
+  if (name === undefined)
+    throw new ConstraintError(
+      `empty key entry in keyrack manifest: ${input.path}. each key entry must name its key`,
+      { path: input.path },
+    );
+  return name;
+};
+
+/**
+ * .what = list the entries of the `env.all` and `env.<env>` sections of one manifest.
+ * .why  = the sections the own-key gate reads; keyrack expands `env.all` into each env.
+ * .note = a section that is no list (null, absent, or another shape) declares no key, as keyrack
+ *         reads it.
+ */
+const getAllKeyrackEntriesForEnv = (input: {
+  manifest: { path: string; text: string };
+  env: string;
+}): unknown[] => {
+  const record = asKeyrackManifestRecord({ manifest: input.manifest });
+  return [record['env.all'], record[`env.${input.env}`]].flatMap((section) =>
+    Array.isArray(section) ? section : [],
+  );
+};
+
+/**
+ * .what = collect the deduped key names declared under `env.all` and `env.<env>` across the given
+ *         manifests.
+ * .why  = the own-key gate sources each name once, strict. a key listed in both sections, or in two
+ *         manifests, is still one key.
+ */
+export const getAllKeyrackKeyNamesForEnv = (input: {
+  manifests: Array<{ path: string; text: string }>;
+  env: string;
+}): string[] => {
+  const names = input.manifests.flatMap((manifest) =>
+    Array.from(getAllKeyrackEntriesForEnv({ manifest, env: input.env }), (entry) =>
+      asKeyrackKeyNameFromEntry({ entry, path: manifest.path }),
+    ),
+  );
+  return [...new Set(names)];
+};
+
+/**
+ * .what = collect the deduped key names the repo itself declares for an env: across its root
+ *         manifest and each `repo=.this` manifest it extends, as deep as they nest.
+ * .why  = the one list the aws-auth read and the strict gate share; the walk's chain of paths
+ *         stays inside, so the caller names only what it reads.
+ */
+const getAllOwnKeyrackKeyNames = (
+  input: { manifest: { path: string; text: string }; cwd: string; env: string },
+  context: { readText: (input: { path: string }) => string | null },
+): string[] =>
+  getAllKeyrackKeyNamesForEnv({
+    manifests: getAllOwnKeyrackManifests(
+      { manifest: input.manifest, cwd: input.cwd, pathsAbove: [input.manifest.path] },
+      context,
+    ),
+    env: input.env,
+  });
+
+/**
+ * .what = decide whether a parsed yaml value declares a value: a non-blank scalar, or a record or
+ *         list with at least one entry.
+ * .why  = `awsAccountId: '123'` and a per-access record (`prep:` / `prod:`) each declare an account;
+ *         an empty string, a null, or an empty record does not.
+ */
+const isYamlValueDeclared = (input: { value: unknown }): boolean => {
+  if (input.value === null || input.value === undefined) return false;
+  if (typeof input.value === 'string') return input.value.trim() !== '';
+  if (typeof input.value === 'object') return Object.keys(input.value).length > 0;
+  return true;
+};
+
+/**
+ * .what = list every value an `awsAccountId` key has, at any depth of a parsed yaml document.
+ * .why  = the key sits under `variables:` today; a walk reads it wherever the document puts it, in
+ *         block or flow style alike.
+ */
+const getAllAwsAccountIdValues = (input: { node: unknown }): unknown[] => {
+  if (Array.isArray(input.node))
+    return input.node.flatMap((node) => getAllAwsAccountIdValues({ node }));
+  const record = asRecordOfUnknownOrNull({ value: input.node });
+  if (record === null) return [];
+  return Object.entries(record).flatMap(([key, value]) => [
+    ...(key === 'awsAccountId' ? [value] : []),
+    ...getAllAwsAccountIdValues({ node: value }),
+  ]);
 };
 
 /**
  * .what = decide whether a repo's `declapract.use.yml` declares an aws account: an
- *         `awsAccountId:` KEY with a value, inline or a nested map.
+ *         `awsAccountId` KEY with a value, a scalar or a per-access record.
  * .why  = this gates the ec2 metadata bar and strict keyrack mode, so a wrong answer is a security
- *         defect. a bare text match answered yes for a comment or a longer key that held the text,
- *         and so forced strict mode onto a repo with no aws account. this reads the key, not the text.
- * .note = absent file (`null`) declares no aws account. block-style yaml only (the shape
- *         `declapract.use.yml` takes); a flow-style map (`{ awsAccountId: 1 }`) reads as no account.
+ *         defect. it reads the parsed document, never the text: a comment, or a longer key that has
+ *         the name in it, declares naught, and a flow-style record (`{ awsAccountId: 1 }`) declares an
+ *         account as a block one does. a line scan read the flow style as no account, so failed open
+ * .note = absent file (`null`) declares no aws account. an unparseable file refuses by name, rather
+ *         than read as no account and drop the bar
  */
 export const isAwsAuthDeclared = (input: {
   useYmlText: string | null;
 }): boolean => {
   if (input.useYmlText === null) return false;
-  const lines = input.useYmlText.split('\n');
-  return lines.some((line, index) => {
-    const keyLine = line.match(AWS_ACCOUNT_ID_KEY_LINE);
-    if (!keyLine) return false;
-    const [, indent = '', textAfterColon = ''] = keyLine;
-    return (
-      hasInlineYamlValue({ textAfterColon }) ||
-      hasNestedYamlValueBelow({ lines, index, indent })
-    );
-  });
+
+  // parse the yaml; a yaml error is caller-must-fix, named with its file. any other throw is rethrown
+  const parsed = ((): unknown => {
+    try {
+      return parseYaml(input.useYmlText);
+    } catch (error) {
+      if (!(error instanceof YAMLError)) throw error;
+      throw new ConstraintError(
+        'declapract.use.yml has invalid yaml, so whether it declares an aws account is unknown. fix the yaml, then rerun',
+        { path: 'declapract.use.yml', cause: error },
+      );
+    }
+  })();
+
+  return getAllAwsAccountIdValues({ node: parsed }).some((value) =>
+    isYamlValueDeclared({ value }),
+  );
 };
 
 /**

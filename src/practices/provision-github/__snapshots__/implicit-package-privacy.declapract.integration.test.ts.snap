@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`provision-github implicit-package-privacy given: [case1] a repo whose package.json omits private when: [t0] the input, before any fix then: package.json has no private key: package.json — before 1`] = `
+exports[`provision-github implicit-package-privacy given: [case1] a repo whose package.json omits private, with no signal when: [t0] the input, before any fix then: package.json has no private key: package.json — before 1`] = `
 "{
   "name": "test-project",
   "description": "a demo repo whose visibility is implicit",
@@ -17,12 +17,14 @@ exports[`provision-github implicit-package-privacy given: [case1] a repo whose p
 "
 `;
 
-exports[`provision-github implicit-package-privacy given: [case1] a repo whose package.json omits private when: [t1] apply runs then: package.json declares private: true, before version: package.json — after 1`] = `
+exports[`provision-github implicit-package-privacy given: [case2] a repo whose package.json omits private, and publishes with access public when: [t0] the input, before any fix then: package.json has no private key: package.json — before 1`] = `
 "{
   "name": "test-project",
-  "description": "a demo repo whose visibility is implicit",
-  "private": true,
+  "description": "a demo repo published to npm, whose visibility is implicit",
   "version": "1.0.0",
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc"
   },
@@ -33,4 +35,29 @@ exports[`provision-github implicit-package-privacy given: [case1] a repo whose p
   }
 }
 "
+`;
+
+exports[`provision-github implicit-package-privacy given: [case2] a repo whose package.json omits private, and publishes with access public when: [t2] the plan runs after the apply then: [#814][#817] the plan an adopter reads for that file matches snapshot: plan — after apply 1`] = `
+"🔎 reading configs and declarations...
+🔬️ evaluating project...
+  ✓ evaluated practice:provision-github
+📖 displaying results...
+  * [NO_CHANGE] __snapshots__/declapract.use.yml.declapract.test.ts.snap
+  * [NO_CHANGE] __snapshots__/package.json.declapract.integration.test.ts.snap
+  * [NO_CHANGE] provision/github/environment/import-existing-repo.sh
+  * [NO_CHANGE] provision/github/environment/main.tf
+  * [NO_CHANGE] provision/github/environment/versions.tf
+  * [NO_CHANGE] provision/github/product/repository.tf
+  * [NO_CHANGE] provision/github/declastruct.resources.ts
+  * [NO_CHANGE] provision/github/declastruct.resources.ts.declapract.test.ts
+  * [FIX_AUTOMATIC] provision/github.repo/resources.ts
+    ✕ practice:provision-github.best-practice (fix:appliable)
+      - Expected file to exist
+      + Received file does not exist 
+  * [NO_CHANGE] declapract.use.yml
+  * [NO_CHANGE] declapract.use.yml.declapract.test.ts
+  * [FIX_MANUAL] package.json
+    ✕ practice:provision-github.bad-practice.implicit-package-privacy-unknowable 
+  * [NO_CHANGE] package.json.declapract.integration.test.ts
+  * [NO_CHANGE] package.json.declapract.test.ts"
 `;

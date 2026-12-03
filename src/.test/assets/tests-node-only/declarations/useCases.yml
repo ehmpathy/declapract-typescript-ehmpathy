@@ -1,0 +1,6 @@
+# minimal usecase for tests-node pipeline tests
+# .note = no variables — no tests-node template reads a @declapract{variable}
+use-cases:
+  tests-node-only:
+    practices:
+      - tests-node

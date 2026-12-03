@@ -1,0 +1,123 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`useKeyrack own-key gate, against real rhachet keyrack given: [case2] an own key absent, beside the same absent role key when: [t0] the strict boot runs then: the refusal a human reads matches snapshot: own key absent refusal 1`] = `
+"
+🔐 keyrack
+   └─ ehmpathy.test.DECLAPRACT_PROBE_OWN_KEY
+      ├─ status: absent 🫧
+      └─ tip: rhx keyrack set --owner declapract-probe --key DECLAPRACT_PROBE_OWN_KEY --env test --vault <vault>
+
+✋ some keys were not granted, yet are strictly required
+   └─ ask a human to set the keys, then try again
+
+hint: use mode: 'lenient' if partial results are acceptable
+"
+`;
+
+exports[`useKeyrack own-key gate, against real rhachet keyrack given: [case3] the own key with is-optional-if-has, its waiver key absent when: [t0] the strict boot runs then: the refusal a human reads matches snapshot: own key unwaived refusal 1`] = `
+"
+🔐 keyrack
+   └─ ehmpathy.test.DECLAPRACT_PROBE_PROFILE
+      ├─ status: absent 🫧
+      └─ tip: rhx keyrack set --owner declapract-probe --key DECLAPRACT_PROBE_PROFILE --env test --vault <vault>
+
+✋ some keys were not granted, yet are strictly required
+   └─ ask a human to set the keys, then try again
+
+hint: use mode: 'lenient' if partial results are acceptable
+"
+`;
+
+exports[`useKeyrack own-key gate, against real rhachet keyrack given: [case4] with prep access: a role key absent under env.prep, beside an own key absent when: [t0] the strict boot runs with prep access (a cloud acceptance run) then: the refusal a human reads matches snapshot: prep access own key absent refusal 1`] = `
+"
+🔐 keyrack
+   └─ ehmpathy.prep.DECLAPRACT_PROBE_OWN_KEY
+      ├─ status: absent 🫧
+      └─ tip: rhx keyrack set --owner declapract-probe --key DECLAPRACT_PROBE_OWN_KEY --env prep --vault <vault>
+
+✋ some keys were not granted, yet are strictly required
+   └─ ask a human to set the keys, then try again
+
+hint: use mode: 'lenient' if partial results are acceptable
+"
+`;
+
+exports[`useKeyrack own-key gate, against real rhachet keyrack given: [case7] two own keys absent when: [t0] the strict boot runs then: the refusal a human reads matches snapshot: two own keys absent refusal 1`] = `
+"
+🔐 keyrack
+   └─ ehmpathy.test.DECLAPRACT_PROBE_OWN_KEY_FIRST
+      ├─ status: absent 🫧
+      └─ tip: rhx keyrack set --owner declapract-probe --key DECLAPRACT_PROBE_OWN_KEY_FIRST --env test --vault <vault>
+
+✋ some keys were not granted, yet are strictly required
+   └─ ask a human to set the keys, then try again
+
+hint: use mode: 'lenient' if partial results are acceptable
+"
+`;
+
+exports[`useKeyrack own-key gate, against real rhachet keyrack given: [case8] a manifest with invalid yaml when: [t0] the strict boot runs then: the output a human reads matches snapshot, with the temp repo path masked: invalid yaml refusal 1`] = `
+"
+🔐 keyrack get
+   └─ ✋ ConstraintError: keyrack manifest has invalid yaml
+      ├─ path: <repo>/.agent/keyrack.yml
+      ├─ cause: YAMLParseError: <yaml parse detail>
+      └─ ran: keyrack get --for repo --env test --owner declapract-probe
+"
+`;
+
+exports[`useKeyrack own-key gate, against real rhachet keyrack given: [case9] with prod access: a role key absent under env.prod, beside an own key absent when: [t0] the strict boot runs with prod access (a smoke run) then: the refusal a human reads matches snapshot: prod access own key absent refusal 1`] = `
+"
+🔐 keyrack
+   └─ ehmpathy.prod.DECLAPRACT_PROBE_OWN_KEY
+      ├─ status: absent 🫧
+      └─ tip: rhx keyrack set --owner declapract-probe --key DECLAPRACT_PROBE_OWN_KEY --env prod --vault <vault>
+
+✋ some keys were not granted, yet are strictly required
+   └─ ask a human to set the keys, then try again
+
+hint: use mode: 'lenient' if partial results are acceptable
+"
+`;
+
+exports[`useKeyrack own-key gate, against real rhachet keyrack given: [case10] an own key absent in a repo=.this extend, beside an absent role key when: [t0] the strict boot runs then: the refusal a human reads matches snapshot: repo=.this extend own key absent refusal 1`] = `
+"
+🔐 keyrack
+   └─ ehmpathy.test.DECLAPRACT_PROBE_OWN_KEY
+      ├─ status: absent 🫧
+      └─ tip: rhx keyrack set --owner declapract-probe --key DECLAPRACT_PROBE_OWN_KEY --env test --vault <vault>
+
+✋ some keys were not granted, yet are strictly required
+   └─ ask a human to set the keys, then try again
+
+hint: use mode: 'lenient' if partial results are acceptable
+"
+`;
+
+exports[`useKeyrack own-key gate, against real rhachet keyrack given: [case11] an own key declared only at a reach, absent there when: [t0] the strict boot runs, and the prior bulk strict source runs over a twin repo then: the refusal a human reads matches snapshot: reach-only own key absent refusal 1`] = `
+"
+🔐 keyrack
+   └─ ehmpathy.test.DECLAPRACT_PROBE_REACH_KEY
+      ├─ status: absent 🫧
+      └─ tip: rhx keyrack set --owner declapract-probe --key DECLAPRACT_PROBE_REACH_KEY --env test --vault <vault>
+
+✋ some keys were not granted, yet are strictly required
+   └─ ask a human to set the keys, then try again
+
+hint: use mode: 'lenient' if partial results are acceptable
+"
+`;
+
+exports[`useKeyrack own-key gate, against real rhachet keyrack given: [case15] an own key set in the vault but locked, beside a locked role key when: [t0] the strict boot runs then: the refusal a human reads matches snapshot: own key locked refusal 1`] = `
+"
+🔐 keyrack
+   └─ ehmpathy.test.DECLAPRACT_PROBE_OWN_KEY
+      ├─ status: locked 🔒
+      └─ tip: rhx keyrack unlock --owner declapract-probe --env test --key DECLAPRACT_PROBE_OWN_KEY
+
+✋ some keys were not granted, yet are strictly required
+   └─ ask a human to set the keys, then try again
+
+hint: use mode: 'lenient' if partial results are acceptable
+"
+`;

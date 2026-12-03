@@ -1,0 +1,16 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`cicd-package .publish-npm.yml given: [case1] the shipped template when: [t1] the visibility step runs against a package.json then: [#823] a private package is flagged, with a note that names private: true: the step output, a private package 1`] = `
+"is-private=true
+"
+`;
+
+exports[`cicd-package .publish-npm.yml given: [case1] the shipped template when: [t1] the visibility step runs against a package.json then: [#823] a private package is flagged, with a note that names private: true: the step summary, a private package 1`] = `
+"publish skipped: package.json declares \`private: true\`, so this package is not published to npm
+"
+`;
+
+exports[`cicd-package .publish-npm.yml given: [case1] the shipped template when: [t1] the visibility step runs against a package.json then: [#823] a public package is not flagged: the step output, a public package 1`] = `
+"is-private=false
+"
+`;

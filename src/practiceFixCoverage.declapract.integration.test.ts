@@ -194,6 +194,10 @@ const ADOPTER_ACCOUNT_IDS =
 const ADOPTER_EXCLUSIONS =
   'CONTAINS over a file the adopter extends with its own entries; a rewrite would drop them';
 const UNFIXABLE_BY_DESIGN: Record<string, string> = {
+  'cache bad-practices/on-disk-cache-without-serde: src/**/*.ts':
+    'the serde depends on the shape of the cached value, which a fix cannot know; the flag names the call for the adopter to declare serialize and deserialize (#830)',
+  'provision-github bad-practices/implicit-package-privacy-unknowable: package.json':
+    'a practice may write only the closed value, and only for a service with no public sign; any other repo is the owner\'s to choose "private": false or true (#814, #817)',
   'config bad-practices/configs-contain-wrong-account-id: config/prep.json':
     ADOPTER_ACCOUNT_IDS,
   'config bad-practices/configs-contain-wrong-account-id: config/prod.json':

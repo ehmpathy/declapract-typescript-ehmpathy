@@ -72,6 +72,29 @@ describe('rhachet prod-deps bad practice package.json', () => {
       );
     });
 
+    it('[#851][#853] should not match the repo whose package name is rhachet', () => {
+      const contents = JSON.stringify({
+        name: 'rhachet',
+        dependencies: {
+          'rhachet-artifact-git': '1.0.0',
+          'rhachet-brains-bhrain': '1.0.0',
+        },
+      });
+
+      expect(() => check(contents, {} as any)).toThrow(
+        'the repo is rhachet itself',
+      );
+    });
+
+    it('[#851][#853] should still match a repo of another name that has rhachet-<family>-* prod deps', () => {
+      const contents = JSON.stringify({
+        name: 'rhachet-roles-other',
+        dependencies: { 'rhachet-brains-bhrain': '1.0.0' },
+      });
+
+      expect(() => check(contents, {} as any)).not.toThrow();
+    });
+
     it('should not match single-segment rhachet-* packages (no family) in prod dependencies', () => {
       const contents = JSON.stringify({
         dependencies: {
@@ -298,6 +321,17 @@ describe('rhachet prod-deps bad practice package.json', () => {
       expect(parsed.dependencies['rhachet-brains-bhrain']).toBeUndefined();
       expect(parsed.devDependencies['rhachet-brains-bhrain']).toBe('1.0.0');
       expect(parsed.dependencies.lodash).toBe('4.17.21');
+    });
+
+    it('[#851][#853] should leave the rhachet repo prod deps in place', async () => {
+      const contents = JSON.stringify({
+        name: 'rhachet',
+        dependencies: { 'rhachet-artifact-git': '1.0.0' },
+      });
+
+      const { contents: fixed } = await fix(contents, {} as any);
+
+      expect(fixed).toEqual(contents);
     });
 
     it('should be idempotent (a second fix pass is a no-op)', async () => {

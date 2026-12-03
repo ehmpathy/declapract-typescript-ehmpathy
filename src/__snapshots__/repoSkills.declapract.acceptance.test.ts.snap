@@ -1169,3 +1169,186 @@ exports[`repo skills given: [case10] declapract.walk, in a scene whose declaprac
 🐢 bummer dude...
 "
 `;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t0] --help is asked then: it prints usage, options, and guarantee to stdout, exit 0: usekeyrack.boot --help 1`] = `
+".what = run the shipped \`useKeyrack\` boot by hand, against real
+        rhachet keyrack, in a scratch repo you wrote: print what a
+        human sees at the start of a jest run, and its exit code
+
+.why  = a change to the tests-node \`useKeyrack\` template owes a
+        by-hand walk of the boot a mechanic meets (role key absent,
+        own key absent, ...), not only the jest suite that clamps it.
+        \`node -r esbuild-register -e ...\` from a scratch dir is not a
+        paved call, so each verification would improvise it
+
+usage:
+  rhx usekeyrack.boot --dir .temp/boot-walk/role-absent
+  rhx usekeyrack.boot --dir .temp/boot-walk/role-absent --grant DECLAPRACT_PROBE_OWN_KEY=probe
+  rhx usekeyrack.boot --dir .temp/boot-walk/prep --access prep --mode strict
+
+options:
+  --dir     a scratch dir that has \`.agent/keyrack.yml\` (required)
+  --access  test | prep | prod (default: test)
+  --mode    strict | lenient (default: strict, as the acceptance prepare calls it)
+  --owner   keyrack owner (default: declapract-probe, which has no host
+            manifest, so every key reads absent unless granted via --grant)
+  --grant   NAME=VALUE, set in the boot's env (os.envvar grant); repeatable
+
+guarantee:
+  - the boot runs in a child with only PATH, HOME, and each --grant in its
+    env (no CI, so the boot never skips), cwd = --dir
+  - --dir is made its own git repo first (\`git init\`, once), so keyrack
+    reads the scratch manifest, never this repo's
+  - stdout and stderr of the boot print verbatim, then its exit code;
+    a stderr equal to stdout (a refusal) prints as \`(same as stdout)\`
+  - exit = the boot's exit code (0 = boot ran clean, 2 = keyrack refused);
+    2 also for bad input to this skill
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: --access with no value: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — --access with no value 1`] = `
+"✋ ConstraintError: --access needs a value
+   └─ fix: --access prep
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: --grant with no value: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — --grant with no value 1`] = `
+"✋ ConstraintError: --grant needs a value
+   └─ fix: --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: --mode with no value: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — --mode with no value 1`] = `
+"✋ ConstraintError: --mode needs a value
+   └─ fix: --mode lenient
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: --owner with no value: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — --owner with no value 1`] = `
+"✋ ConstraintError: --owner needs a value
+   └─ fix: --owner declapract-probe, or omit --owner for that default
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: a dir with no manifest: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — a dir with no manifest 1`] = `
+"✋ ConstraintError: no .agent/keyrack.yml under --dir [tempdir]
+   ├─ write the manifest the boot should read at [tempdir]/.agent/keyrack.yml
+   └─ fix: mkdir -p [tempdir]/.agent && printf 'org: ehmpathy\\nenv.test:\\n  - DECLAPRACT_PROBE_OWN_KEY\\n' > [tempdir]/.agent/keyrack.yml
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: a grant with no equals: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — a grant with no equals 1`] = `
+"✋ ConstraintError: --grant must be NAME=VALUE; got NOEQUALS
+   └─ fix: --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: a mode outside strict, lenient: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — a mode outside strict, lenient 1`] = `
+"✋ ConstraintError: --mode must be strict or lenient; got loose
+   └─ fix: --mode lenient
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: an access outside test, prep, prod: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — an access outside test, prep, prod 1`] = `
+"✋ ConstraintError: --access must be test, prep, or prod; got qa
+   └─ fix: --access prep
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: an unknown option: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — an unknown option 1`] = `
+"✋ ConstraintError: unknown option: --acess
+   └─ fix: rhx usekeyrack.boot --help
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: no args: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — no args 1`] = `
+"✋ ConstraintError: --dir is required
+   └─ fix: rhx usekeyrack.boot --dir .temp/boot-walk/role-absent
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t2] the boot runs with no key granted then: the boot refuses on the own key alone, and the skill exits with its code: usekeyrack.boot — own key absent 1`] = `
+"🐢 lets ride...
+
+🐚 usekeyrack.boot --dir [tempdir] --access test --mode strict
+   ├─ owner: declapract-probe
+   ├─ grants
+   │  └─ (naught)
+   ├─ stdout
+   │  ├─
+   │  │
+   │  │  🔐 keyrack
+   │  │     └─ ehmpathy.test.DECLAPRACT_PROBE_OWN_KEY
+   │  │        ├─ status: absent 🫧
+   │  │        └─ tip: rhx keyrack set --owner declapract-probe --key DECLAPRACT_PROBE_OWN_KEY --env test --vault <vault>
+   │  │
+   │  │  ✋ some keys were not granted, yet are strictly required
+   │  │     └─ ask a human to set the keys, then try again
+   │  │
+   │  │  hint: use mode: 'lenient' if partial results are acceptable
+   │  │
+   │  └─
+   ├─ stderr
+   │  └─ (same as stdout)
+   └─ boot exit: 2
+
+🐢 bummer dude...
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t3] the boot runs with the own key granted, the role key still absent then: the boot runs clean: naught on either stream, exit 0: usekeyrack.boot — own key granted 1`] = `
+"🐢 lets ride...
+
+🐚 usekeyrack.boot --dir [tempdir] --access test --mode strict
+   ├─ owner: declapract-probe
+   ├─ grants
+   │  └─ DECLAPRACT_PROBE_OWN_KEY
+   ├─ stdout
+   │  └─ (naught)
+   ├─ stderr
+   │  └─ (naught)
+   └─ boot exit: 0
+
+🐢 righteous!
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t4] --access or --mode moves the boot off the strict test gate that [t2] refuses then: --access prep, no key granted: the boot runs clean, exit 0: usekeyrack.boot — --access prep 1`] = `
+"🐢 lets ride...
+
+🐚 usekeyrack.boot --dir [tempdir] --access prep --mode strict
+   ├─ owner: declapract-probe
+   ├─ grants
+   │  └─ (naught)
+   ├─ stdout
+   │  └─ (naught)
+   ├─ stderr
+   │  └─ (naught)
+   └─ boot exit: 0
+
+🐢 righteous!
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t4] --access or --mode moves the boot off the strict test gate that [t2] refuses then: --mode lenient, no key granted: the boot runs clean, exit 0: usekeyrack.boot — --mode lenient 1`] = `
+"🐢 lets ride...
+
+🐚 usekeyrack.boot --dir [tempdir] --access test --mode lenient
+   ├─ owner: declapract-probe
+   ├─ grants
+   │  └─ (naught)
+   ├─ stdout
+   │  └─ (naught)
+   ├─ stderr
+   │  └─ (naught)
+   └─ boot exit: 0
+
+🐢 righteous!
+"
+`;
+
+exports[`repo skills given: [case12] usekeyrack.boot, outside any git repo when: [t0] a valid call is made then: a ConstraintError names the fix, not a raw git fatal, exit 2: usekeyrack.boot — outside a repo 1`] = `
+"✋ ConstraintError: not inside a git repo
+   └─ fix: run from within the declapract-typescript-ehmpathy repo, whose template the boot loads
+"
+`;

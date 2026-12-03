@@ -1,0 +1,51 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`.tsx twins of the source fixers given: [case1][#848.1] a repo whose .tsx views import old paths and retired packages when: [t0] the fixes are applied, then applied again then: each file matches its before and after snapshot: after 1`] = `
+{
+  "src/view/IdView.tsx": "import { getUuid as uuid } from 'uuid-fns';
+
+export const IdView = () => <div id={uuid()} />;
+",
+  "src/view/LeveledLogView.tsx": "// @declapract:review: simple-leveled-log-methods is retired — import the logs practice's \`log\` (src/utils/logger.ts, built by sdk-logs \`genLogMethods\`) in its place, then delete this marker
+import { generateLogMethods } from 'simple-leveled-log-methods';
+
+export const log = generateLogMethods();
+export const LeveledLogView = () => <div />;
+",
+  "src/view/LogView.tsx": "import { getEnvironment } from 'sdk-environment';
+import { genLogMethods } from 'sdk-logs';
+
+export const log = genLogMethods({
+  env: { commit: getEnvironment.static().commit },
+});
+export const LogView = () => <div />;
+",
+  "src/view/WidgetView.tsx": "import { getWidget } from '../domain.operations/getWidget';
+
+export const WidgetView = () => <div>{getWidget().name}</div>;
+",
+}
+`;
+
+exports[`.tsx twins of the source fixers given: [case1][#848.1] a repo whose .tsx views import old paths and retired packages when: [t0] the fixes are applied, then applied again then: each file matches its before and after snapshot: before 1`] = `
+{
+  "src/view/IdView.tsx": "import { uuid } from 'uuidv4';
+
+export const IdView = () => <div id={uuid()} />;
+",
+  "src/view/LeveledLogView.tsx": "import { generateLogMethods } from 'simple-leveled-log-methods';
+
+export const log = generateLogMethods();
+export const LeveledLogView = () => <div />;
+",
+  "src/view/LogView.tsx": "import { generateLogMethods } from 'simple-log-methods';
+
+export const log = generateLogMethods();
+export const LogView = () => <div />;
+",
+  "src/view/WidgetView.tsx": "import { getWidget } from '../logic/getWidget';
+
+export const WidgetView = () => <div>{getWidget().name}</div>;
+",
+}
+`;

@@ -1,0 +1,7 @@
+# minimal use case for the .tsx twin integration test
+use-cases:
+  tsx-app:
+    practices:
+      - directory-structure-src
+      - logs
+      - uuid

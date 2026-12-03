@@ -1,6 +1,10 @@
 /**
  * @jest-config-loader esbuild-register
  */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { ConstraintError } from 'helpful-errors';
 import type { Config } from 'jest';
 
 // ensure tests run in utc, like they will on cicd and on server; https://stackoverflow.com/a/56277249/15593329
@@ -12,6 +16,25 @@ process.env.FORCE_COLOR = 'true';
 // this checkout's root as a regex, escaped: jest pastes `<rootDir>` into a pattern raw, so a `(` or
 // `+` in the path would break an anchor and let `.agent/` and `.temp/` suites run again
 const rootDirPattern = __dirname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// the repo-local excludes seam: an optional `jest.integration.excludes.ts` beside this config, which
+// default-exports an array of testPathIgnorePatterns (e.g. a live-api `*.real` suite that ci has no
+// credential for). this template is rewritten on upgrade, so a repo keeps its excludes in that file,
+// which the practice never writes. no-op when the file is absent.
+const excludesPath = join(__dirname, 'jest.integration.excludes.ts');
+const excludesLoaded = existsSync(excludesPath) ? require(excludesPath) : [];
+const excludesFound: unknown = excludesLoaded.default ?? excludesLoaded;
+
+// a non-array export would spread into one pattern per char and ignore every suite: refuse it
+const isExcludesShape = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((pattern) => typeof pattern === 'string');
+if (!isExcludesShape(excludesFound))
+  throw new ConstraintError('jest.integration.excludes.ts must default-export an array of testPathIgnorePatterns strings', {
+    excludesPath,
+    found: excludesFound,
+    hint: "e.g. export default ['/src/contract/.*real'];",
+  });
+const excludes: string[] = excludesFound;
 
 // https://jestjs.io/docs/configuration
 const config: Config = {
@@ -45,7 +68,7 @@ const config: Config = {
   // live there; a test there would run as ours, and a snapshot there would read as obsolete (the haste
   // map scans it). `.agent/repo=.this/` holds this repo's own skills and suites, so those run.
   // skip `.temp/` too: scratch clones live there
-  testPathIgnorePatterns: ['/node_modules/', `${rootDirPattern}/\\.agent/(?!repo=\\.this(/|$))`, `${rootDirPattern}/\\.temp/`],
+  testPathIgnorePatterns: ['/node_modules/', `${rootDirPattern}/\\.agent/(?!repo=\\.this(/|$))`, `${rootDirPattern}/\\.temp/`, ...excludes],
   modulePathIgnorePatterns: [`${rootDirPattern}/\\.agent/(?!repo=\\.this(/|$))`, `${rootDirPattern}/\\.temp/`],
   setupFilesAfterEnv: ['./jest.integration.env.ts'],
 
