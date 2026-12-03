@@ -29,7 +29,7 @@
 #   - --dir is made its own git repo first (`git init`, once), so keyrack
 #     reads the scratch manifest, never this repo's
 #   - stdout and stderr of the boot print verbatim, then its exit code;
-#     rhachet writes a refusal block to both, so a refusal shows twice
+#     a stderr equal to stdout (a refusal) prints as `(same as stdout)`
 #   - exit = the boot's exit code (0 = boot ran clean, 2 = keyrack refused);
 #     2 also for bad input to this skill
 ######################################################################
@@ -50,14 +50,14 @@ while [[ $# -gt 0 ]]; do
     --grant) GRANTS+=("${2:-}"); shift "$(( $# > 1 ? 2 : 1 ))" ;;
     --skill|--repo|--role) shift "$(( $# > 1 ? 2 : 1 ))" ;; # rhx forwards its own selectors; not ours to read
     --help|-h) sed -n '3,34p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "✋ ConstraintError: unknown option: $1" >&2; echo "   └─ see: rhx usekeyrack.boot --help" >&2; exit 2 ;;
+    *) echo "✋ ConstraintError: unknown option: $1" >&2; echo "   └─ fix: rhx usekeyrack.boot --help" >&2; exit 2 ;;
   esac
 done
 
 # find this repo; outside one, the template path has no root, so refuse with the fix
 if ! ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"; then
   echo "✋ ConstraintError: not inside a git repo" >&2
-  echo "   └─ run from within the declapract-typescript-ehmpathy repo, whose template the boot loads" >&2
+  echo "   └─ fix: run from within the declapract-typescript-ehmpathy repo, whose template the boot loads" >&2
   exit 2
 fi
 cd "$ROOT"
@@ -65,44 +65,49 @@ cd "$ROOT"
 # validate input
 if [[ -z "$DIR" ]]; then
   echo "✋ ConstraintError: --dir is required" >&2
-  echo "   └─ e.g. rhx usekeyrack.boot --dir .temp/boot-walk/role-absent" >&2
+  echo "   └─ fix: rhx usekeyrack.boot --dir .temp/boot-walk/role-absent" >&2
   exit 2
 fi
 if [[ ! -f "$DIR/.agent/keyrack.yml" ]]; then
   echo "✋ ConstraintError: no .agent/keyrack.yml under --dir $DIR" >&2
   echo "   ├─ write the manifest the boot should read at $DIR/.agent/keyrack.yml" >&2
-  echo "   └─ e.g. org: ehmpathy, then env.test: [DECLAPRACT_PROBE_OWN_KEY]" >&2
+  echo "   └─ fix: mkdir -p $DIR/.agent && printf 'org: ehmpathy\\nenv.test:\\n  - DECLAPRACT_PROBE_OWN_KEY\\n' > $DIR/.agent/keyrack.yml" >&2
   exit 2
 fi
 if [[ -z "$ACCESS" ]]; then
   echo "✋ ConstraintError: --access needs a value" >&2
-  echo "   └─ e.g. --access prep" >&2
+  echo "   └─ fix: --access prep" >&2
   exit 2
 fi
 case "$ACCESS" in test|prep|prod) ;; *)
   echo "✋ ConstraintError: --access must be test, prep, or prod; got $ACCESS" >&2
-  echo "   └─ e.g. --access prep" >&2
+  echo "   └─ fix: --access prep" >&2
   exit 2 ;;
 esac
 if [[ -z "$MODE" ]]; then
   echo "✋ ConstraintError: --mode needs a value" >&2
-  echo "   └─ e.g. --mode lenient" >&2
+  echo "   └─ fix: --mode lenient" >&2
   exit 2
 fi
 case "$MODE" in strict|lenient) ;; *)
   echo "✋ ConstraintError: --mode must be strict or lenient; got $MODE" >&2
-  echo "   └─ e.g. --mode lenient" >&2
+  echo "   └─ fix: --mode lenient" >&2
   exit 2 ;;
 esac
+if [[ -z "$OWNER" ]]; then
+  echo "✋ ConstraintError: --owner needs a value" >&2
+  echo "   └─ fix: --owner declapract-probe, or omit --owner for that default" >&2
+  exit 2
+fi
 for GRANT in "${GRANTS[@]+"${GRANTS[@]}"}"; do
   if [[ -z "$GRANT" ]]; then
     echo "✋ ConstraintError: --grant needs a value" >&2
-    echo "   └─ e.g. --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value" >&2
+    echo "   └─ fix: --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value" >&2
     exit 2
   fi
   if [[ "$GRANT" != *=* ]]; then
     echo "✋ ConstraintError: --grant must be NAME=VALUE; got $GRANT" >&2
-    echo "   └─ e.g. --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value" >&2
+    echo "   └─ fix: --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value" >&2
     exit 2
   fi
 done
@@ -135,11 +140,25 @@ set +e
 STATUS=$?
 set -e
 
+# a captured stream prints verbatim inside an open-close frame, so its own glyphs never read as this tree's
+print_stream() {
+  echo "   │  ├─"
+  echo "   │  │"
+  sed -e '/./,$!d' -e 's/^/   │  │  /' -e 's/ *$//' "$1" # drop the blank lines atop the stream; the frame opens with one
+  echo "   │  │"
+  echo "   │  └─"
+}
 echo "   ├─ stdout"
-if [[ -s "$OUT_DIR/stdout" ]]; then sed 's/^/   │  │  /; s/ *$//' "$OUT_DIR/stdout"; else echo "   │  └─ (naught)"; fi
+if [[ -s "$OUT_DIR/stdout" ]]; then print_stream "$OUT_DIR/stdout"; else echo "   │  └─ (naught)"; fi
 echo "   ├─ stderr"
-if [[ -s "$OUT_DIR/stderr" ]]; then sed 's/^/   │  │  /; s/ *$//' "$OUT_DIR/stderr"; else echo "   │  └─ (naught)"; fi
+if [[ ! -s "$OUT_DIR/stderr" ]]; then echo "   │  └─ (naught)";
+elif cmp -s "$OUT_DIR/stdout" "$OUT_DIR/stderr"; then echo "   │  └─ (same as stdout)";
+else print_stream "$OUT_DIR/stderr"; fi
 echo "   └─ boot exit: $STATUS"
 rm -r "$OUT_DIR"
+
+# close on the vibe that matches the exit, so a refusal reads apart from a clean boot
+echo ""
+if [[ "$STATUS" -eq 0 ]]; then echo "🐢 righteous!"; else echo "🐢 bummer dude..."; fi
 
 exit "$STATUS"

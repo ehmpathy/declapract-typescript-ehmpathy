@@ -1,0 +1,15 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`jest.integration.config.ts declaration, through the real pipeline given: [case] tests-expo when: [t1] the config carries a repo ignore entry then: [#829][#849] the refusal a human reads under the flag matches snapshot: the refusal a human reads 1`] = `
+"  * [FIX_MANUAL] jest.integration.config.ts
+    ✕ practice:tests-expo.best-practice 
+      ✋ ConstraintError: jest.integration.config.ts carries repo additions the template would drop:
+        - testPathIgnorePatterns entries would drop, so the suites they skip would run again: '/live/'. move them into jest.integration.excludes.ts (default-export the array), which the template spreads and an upgrade never writes"
+`;
+
+exports[`jest.integration.config.ts declaration, through the real pipeline given: [case] tests-node when: [t1] the config carries a repo ignore entry then: [#829][#849] the refusal a human reads under the flag matches snapshot: the refusal a human reads 1`] = `
+"  * [FIX_MANUAL] jest.integration.config.ts
+    ✕ practice:tests-node.best-practice 
+      ✋ ConstraintError: jest.integration.config.ts carries repo additions the template would drop:
+        - testPathIgnorePatterns entries would drop, so the suites they skip would run again: '/live/'. move them into jest.integration.excludes.ts (default-export the array), which the template spreads and an upgrade never writes"
+`;

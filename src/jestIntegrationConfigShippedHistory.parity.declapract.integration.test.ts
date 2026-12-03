@@ -3,11 +3,11 @@ import { join } from 'node:path';
 
 import { given, then } from 'test-fns';
 
-import { getAllForeignConfigKeys } from '../utils/getAllForeignConfigKeys';
-import { getAllForeignIgnorePatterns } from '../utils/getAllForeignIgnorePatterns';
-import { getAllJestConfigEntries } from '../utils/getAllJestConfigEntries';
-import { getOneForeignGlobalSetup } from '../utils/getOneForeignGlobalSetup';
-import { getOneForeignGlobalTeardown } from '../utils/getOneForeignGlobalTeardown';
+import { getAllForeignConfigKeys } from './utils/getAllForeignConfigKeys';
+import { getAllForeignIgnorePatterns } from './utils/getAllForeignIgnorePatterns';
+import { getAllJestConfigEntries } from './utils/getAllJestConfigEntries';
+import { getOneForeignGlobalSetup } from './utils/getOneForeignGlobalSetup';
+import { getOneForeignGlobalTeardown } from './utils/getOneForeignGlobalTeardown';
 
 /**
  * .what = each integration template as shipped reads clean from the shipped-history lists alone,
@@ -16,13 +16,15 @@ import { getOneForeignGlobalTeardown } from '../utils/getOneForeignGlobalTeardow
  *         moves on. a key, entry, or hook file a template ships but the lists lack would read as a
  *         repo addition the day a later template drops it, and every such repo would halt on its
  *         next upgrade. this reddens the template edit that adds one without its list entry
- * .note = it reads tests-node and tests-expo alike, so it sits at their common ancestor
+ * .note = it reads tests-node and tests-expo alike, so it sits in `src/`, beside the other
+ *         cross-practice tests; never at the root of `src/practices/`, where declapract reads each
+ *         entry as a practice
  */
 const TEMPLATES = ['tests-node', 'tests-expo'].flatMap((practice) => [
   {
     practice,
     contents: readFileSync(
-      join(__dirname, practice, 'best-practice', 'jest.integration.config.ts'),
+      join(__dirname, 'practices', practice, 'best-practice', 'jest.integration.config.ts'),
       'utf-8',
     ),
   },
