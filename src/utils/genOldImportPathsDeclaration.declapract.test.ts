@@ -44,6 +44,7 @@ describe('genOldImportPathsDeclaration', () => {
       "import '../services/setup';",
       "const lazy = await import('../__nonpublished_modules__/user');",
       "const legacy = require('../data/clients/sdkStripe');",
+      "jest.mock('../data/dao/userDao');",
       '',
     ].join('\n');
 
@@ -62,6 +63,7 @@ describe('genOldImportPathsDeclaration', () => {
             "import '../domain.operations/setup';",
             "const lazy = await import('../_topublish/user');",
             "const legacy = require('../access/sdks/sdkStripe');",
+            "jest.mock('../access/daos/userDao');",
             '',
           ].join('\n'),
         );

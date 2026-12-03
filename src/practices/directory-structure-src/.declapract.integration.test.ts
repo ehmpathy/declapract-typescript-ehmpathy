@@ -200,4 +200,79 @@ describe('directory-structure-src domain barrels and bare barrel imports', () =>
       });
     }),
   );
+
+  /**
+   * .what = three barrels deep: the outer, the inner, and a nested `domain/objects/sub/index.ts`
+   *         that reaches two dirs up (#848.4)
+   * .why  = the fix reads which side of the move the inner barrel is on from the disk, so it is
+   *         correct in either apply order (assumption [a001] in the declaration). the nested barrel
+   *         moves up one dir with the rest, so its `'../../constants'` must read `'../constants'`
+   */
+  given('[case3] a repo with three barrels, one nested under domain/objects/sub/', () => {
+    const tempDir = genTempDir({
+      slug: 'declapract-dirs-nested-barrels',
+      clone: './src/.test/assets/directory-structure-src/demo-repo-with-forward-barrels',
+      symlink: [
+        {
+          at: 'declarations',
+          to: './src/.test/assets/directory-structure-src/declarations',
+        },
+        { at: 'node_modules', to: 'node_modules' },
+      ],
+    });
+    const read = (relativePath: string) =>
+      fs.readFile(path.join(tempDir, relativePath), 'utf-8');
+
+    when('[t1] one full apply runs over the three barrels', () => {
+      const after = useThen('add the nested barrel, then apply', async () => {
+        await fs.mkdir(path.join(tempDir, 'src/domain/objects/sub'), { recursive: true });
+        await fs.writeFile(
+          path.join(tempDir, 'src/domain/objects/sub/index.ts'),
+          "export * from './Leaf';\nexport { CURRENCY } from '../../constants';\n",
+        );
+        await fs.writeFile(
+          path.join(tempDir, 'src/domain/objects/sub/Leaf.ts'),
+          "import type { Quote } from '../Quote';\n\nexport type Leaf = Quote;\n",
+        );
+        await fs.appendFile(
+          path.join(tempDir, 'src/domain/objects/index.ts'),
+          "export * from './sub';\n",
+        );
+        await executeApply({
+          config: path.join(tempDir, 'declapract.use.yml'),
+          practice: 'directory-structure-src',
+        });
+        const plan = await getPlanOutputFromDeclapract({
+          config: path.join(tempDir, 'declapract.use.yml'),
+          practice: 'directory-structure-src',
+        });
+        return {
+          barrel: await read('src/domain.objects/index.ts'),
+          nested: await read('src/domain.objects/sub/index.ts'),
+          leaf: await read('src/domain.objects/sub/Leaf.ts'),
+          plan: plan.lines.join('\n'),
+        };
+      });
+
+      then('[#848.4] the nested barrel names the moved constants one dir up', () => {
+        expect(after.nested).toContain("export { CURRENCY } from '../constants';");
+        expect(after.nested).toContain("export * from './Leaf';");
+      });
+
+      then('[#848.4] the nested leaf still names its peer dir as written', () => {
+        expect(after.leaf).toContain("from '../Quote'");
+      });
+
+      then('[#848.3] the merged barrel forwards ./Quote, ./sub, and ./constants', () => {
+        expect(after.barrel).toContain("export * from './Quote';");
+        expect(after.barrel).toContain("export * from './sub';");
+        expect(after.barrel).toContain("export * from './constants';");
+      });
+
+      then('the plan after that one pass flags naught for this practice', () => {
+        expect(after.plan).not.toContain('domain-dir');
+        expect(after.plan).not.toContain('FIX_AUTOMATIC');
+      });
+    });
+  });
 });

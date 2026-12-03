@@ -12,16 +12,21 @@ import { getPlanOutputFromDeclapract } from '../../.test/getPlanOutputFromDeclap
  * .why = provision-github fails closed on repo visibility. a public package that gets `true` cannot
  *        publish, and its repo flips private; a package that gets `false` opens on an inference
  *        (rule.forbid.fail-open-publicity). so only the owner chooses
- * .note = the apply is scoped to `provision-github`, so `projectPractices` shrinks to it and the
- *         `cicd-service` signal goes dark here; it is proven by the unit tests of the declaration.
- *         this proves the public-sign and no-signal cases, where the fix must leave the file as is
- *         and the unknowable practice flags it
- * .teeth = let the fix write any value for a public publishConfig and [case2] reddens
+ * .note = [case1] and [case2] scope the apply to `provision-github`, which shrinks `projectPractices`
+ *         to it, so they prove the cases where the fix must leave the file as is. [case3] scopes by
+ *         `file` alone, so the use case's `cicd-service` stays in `projectPractices` and the one write
+ *         branch runs through the real pipeline
+ * .teeth = let the fix write any value for a public publishConfig and [case2] reddens; drop the
+ *          cicd-service branch and [case3] reddens
  */
 jest.setTimeout(5 * 60 * 1000);
 
 describe('provision-github implicit-package-privacy', () => {
-  const genRepo = (input: { fixture: string; slug: string }) => {
+  const genRepo = (input: {
+    fixture: string;
+    slug: string;
+    practice: 'provision-github' | null;
+  }) => {
     const tempDir = genTempDir({
       slug: input.slug,
       clone: `./src/practices/provision-github/.test/assets/${input.fixture}`,
@@ -31,7 +36,7 @@ describe('provision-github implicit-package-privacy', () => {
     const apply = () =>
       executeApply({
         config: path.join(tempDir, 'declapract.use.yml'),
-        practice: 'provision-github',
+        ...(input.practice ? { practice: input.practice } : {}),
         file: 'package.json',
       });
     return { read, apply, tempDir };
@@ -41,6 +46,7 @@ describe('provision-github implicit-package-privacy', () => {
     const { read, apply } = genRepo({
       fixture: 'demo-repo-implicit-privacy',
       slug: 'declapract-provision-github-implicit-privacy',
+      practice: 'provision-github',
     });
 
     when('[t0] the input, before any fix', () => {
@@ -69,6 +75,7 @@ describe('provision-github implicit-package-privacy', () => {
     const repo = genRepo({
       fixture: 'demo-repo-public-publish-config',
       slug: 'declapract-provision-github-public-publish-config',
+      practice: 'provision-github',
     });
     const { read, apply } = repo;
 
@@ -120,6 +127,41 @@ describe('provision-github implicit-package-privacy', () => {
           .replaceAll(repo.tempDir, '<repo>')
           .replace(/^\s*> took [\d.]+ seconds\n/gm, ''); // declapract prints an eval time; it varies per run
         expect(planText).toMatchSnapshot('plan — after apply');
+      });
+    });
+  });
+
+  given('[case3] a service repo (its use case carries cicd-service) whose package.json omits private', () => {
+    const { read, apply } = genRepo({
+      fixture: 'demo-repo-implicit-privacy-service',
+      slug: 'declapract-provision-github-implicit-privacy-service',
+      practice: null,
+    });
+
+    when('[t1] apply runs, scoped by file alone', () => {
+      const scene = useThen('apply the declarations', async () => {
+        const before = await read();
+        await apply();
+        return { before, after: await read() };
+      });
+
+      then('[#814][#817] a service never publishes, so private: true is backfilled', () => {
+        expect(JSON.parse(scene.before)).not.toHaveProperty('private');
+        expect(JSON.parse(scene.after)).toHaveProperty('private', true);
+      });
+    });
+
+    // the whole-file bytes are not compared: a file-scoped apply runs every practice that declares
+    // package.json, and the first pass writes each absent dep's raw `@declapract{check.minVersion(…)}`,
+    // which the second pins (#816, ehmpathy/declapract#118). this asserts what the privacy fix owns
+    when('[t2] apply runs a second time', () => {
+      const scene = useThen('a second apply over its own output', async () => {
+        await apply();
+        return { after: await read() };
+      });
+
+      then('[#814][#817] private stays true: the backfill converges', () => {
+        expect(JSON.parse(scene.after)).toHaveProperty('private', true);
       });
     });
   });
