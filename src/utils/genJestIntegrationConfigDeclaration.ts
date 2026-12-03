@@ -15,6 +15,9 @@ import { getOneForeignGlobalTeardown } from './getOneForeignGlobalTeardown';
  * .why  = a template the reader cannot parse is the practice's defect, never the repo's: read as
  *         empty, it would report every repo key as an addition and blame the repo. it fails loud as
  *         a malfunction instead; the shipped-history parity test keeps each shipped template readable
+ * .note = inside a check, declapract reads any throw as "violated" and prints its message as the
+ *         plan's reason. so the class and the message carry the blame: `MalfunctionError` and "the
+ *         practice ships a defect" name the practice, never the repo, as the party to fix
  */
 const getAllDeclaredEntries = (input: {
   declared: string | null;

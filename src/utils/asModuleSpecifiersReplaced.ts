@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import ts from '@typescript/typescript6';
 
 /**
@@ -90,15 +92,16 @@ const getAllModuleSpecifierNodes = (input: {
 /**
  * .what = the span and text of each module specifier in a source, inside its quotes
  */
-type SpecifierSpan = { start: number; end: number; text: string };
+type SpecifierSpan = Readonly<{ start: number; end: number; text: string }>;
 
 /**
- * .what = the specifier spans of each recent source, keyed by path and contents
+ * .what = the specifier spans of each recent source, keyed by path and a hash of its contents
  * .why  = several declarations read every source file, each in check and fix; the parse is the
  *         cost, so one parse per distinct file serves them all
- * .note = deliberate mutation, local to this module: a bounded cache, oldest entry dropped first
+ * .note = deliberate mutation, local to this module: a bounded cache, oldest entry dropped first.
+ *         each entry is frozen and typed readonly, so no caller can alter what the next one reads
  */
-const SPANS_RECENT = new Map<string, SpecifierSpan[]>();
+const SPANS_RECENT = new Map<string, readonly SpecifierSpan[]>();
 const SPANS_RECENT_LIMIT = 64;
 
 /**
@@ -108,8 +111,9 @@ const getAllSpecifierSpans = (input: {
   contents: string;
   relativeFilePath: string;
   kind: ts.ScriptKind;
-}): SpecifierSpan[] => {
-  const key = `${input.relativeFilePath}\u0000${input.contents}`;
+}): readonly SpecifierSpan[] => {
+  const hash = createHash('sha256').update(input.contents).digest('hex');
+  const key = `${input.relativeFilePath}\u0000${hash}`;
   const found = SPANS_RECENT.get(key);
   if (found) return found;
   const source = ts.createSourceFile(
@@ -119,9 +123,15 @@ const getAllSpecifierSpans = (input: {
     true,
     input.kind,
   );
-  const spans = getAllModuleSpecifierNodes({ source }).flatMap((node) => [
-    { start: node.getStart(source) + 1, end: node.getEnd() - 1, text: node.text },
-  ]);
+  const spans = Object.freeze(
+    getAllModuleSpecifierNodes({ source }).flatMap((node) => [
+      Object.freeze({
+        start: node.getStart(source) + 1,
+        end: node.getEnd() - 1,
+        text: node.text,
+      }),
+    ]),
+  );
   if (SPANS_RECENT.size >= SPANS_RECENT_LIMIT) {
     const oldest = SPANS_RECENT.keys().next().value;
     if (oldest !== undefined) SPANS_RECENT.delete(oldest);

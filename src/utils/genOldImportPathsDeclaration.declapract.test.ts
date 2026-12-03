@@ -84,6 +84,44 @@ describe('genOldImportPathsDeclaration', () => {
     });
   });
 
+  given('[case5] bare barrels in module forms, beside the same text in a comment and a string', () => {
+    // .teeth = read the bare barrels by a regex over the file and the comment and the fixture string are rewritten
+    const contents = [
+      "import { User } from '../domain';",
+      "import { Quote } from '@/src/domain';",
+      "import { getUser } from '@src/logic/getUser';",
+      "// import { User } from '@/src/domain';",
+      "const fixture = \"import { User } from '@/src/domain';\";",
+      '',
+    ].join('\n');
+
+    when('[t0] the fix runs', () => {
+      then('each module form is repointed, and the comment and the string are left as written', async () => {
+        const fixed = await fix(contents, asContext<FileFixContext>());
+        expect(fixed.contents).toEqual(
+          [
+            "import { User } from '../domain.objects';",
+            "import { Quote } from '@/src/domain.objects';",
+            "import { getUser } from '@src/domain.operations/getUser';",
+            "// import { User } from '@/src/domain';",
+            "const fixture = \"import { User } from '@/src/domain';\";",
+            '',
+          ].join('\n'),
+        );
+      });
+    });
+
+    when('[t1] the check runs over the comment and the string alone', () => {
+      then('it does not flag the file', async () => {
+        const textOnly = contents.split('\n').slice(3).join('\n');
+        const error = await getError(async () =>
+          check(textOnly, asContext<FileCheckContext>()),
+        );
+        expect(error.message).toEqual('does not match bad practice');
+      });
+    });
+  });
+
   given('[case4] a package subpath that names an old dir, beside the repo alias forms', () => {
     // .teeth = repoint every specifier, package or not, and [t1] reddens on the package line
     const contents = [
