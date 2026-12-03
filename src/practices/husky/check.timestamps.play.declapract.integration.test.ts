@@ -125,7 +125,7 @@ describe('check.timestamps guard', () => {
       then('it halts with exit 2', () => {
         expect(result.code).toEqual(2);
       });
-      then('it prints the verbatim constraint header on stderr (#681)', () => {
+      then('it prints the verbatim constraint header on stderr (#681; its words set by #836)', () => {
         expect(result.stderr).toContain(
           '✋ ConstraintError: timestamps are forbidden in staged files\n',
         );

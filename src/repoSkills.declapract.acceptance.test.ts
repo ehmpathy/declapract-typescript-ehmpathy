@@ -1909,6 +1909,7 @@ describe('repo skills', () => {
         { slug: 'a grant with no equals', args: ['--dir', tempDir, '--grant', 'NOEQUALS'] },
         { slug: '--mode with no value', args: ['--dir', tempDir, '--mode'] },
         { slug: '--grant with no value', args: ['--dir', tempDir, '--grant'] },
+        { slug: '--owner with no value', args: ['--dir', tempDir, '--owner'] },
         { slug: 'an unknown option', args: ['--dir', tempDir, '--acess', 'prep'] },
       ];
       cases.forEach((thisCase) =>
@@ -1931,6 +1932,8 @@ describe('repo skills', () => {
         expect(result.stdout).toContain('ehmpathy.test.DECLAPRACT_PROBE_OWN_KEY');
         expect(result.stdout).not.toContain('DECLAPRACT_PROBE_ROLE_KEY');
         expect(result.stdout).toContain('└─ boot exit: 2');
+        expect(result.stdout).toContain('│  └─ (same as stdout)'); // the refusal prints once
+        expect(result.stdout.trimEnd().endsWith('🐢 bummer dude...')).toEqual(true);
         expect(asReadable({ text: result.stdout })).toMatchSnapshot(
           'usekeyrack.boot — own key absent',
         );
@@ -1947,6 +1950,7 @@ describe('repo skills', () => {
         expect(result.stdout).not.toContain('DECLAPRACT_PROBE_ROLE_KEY');
         expect(result.stdout).not.toContain('probe-own-value');
         expect(result.stdout).toContain('└─ boot exit: 0');
+        expect(result.stdout.trimEnd().endsWith('🐢 righteous!')).toEqual(true);
         expect(asReadable({ text: result.stdout })).toMatchSnapshot(
           'usekeyrack.boot — own key granted',
         );
@@ -1967,6 +1971,7 @@ describe('repo skills', () => {
           expect(result.stdout).toContain(`usekeyrack.boot --dir ${tempDir}`);
           expect(result.stdout).toContain(thisCase.slug); // the header echoes the flag it read
           expect(result.stdout).toContain('└─ boot exit: 0');
+          expect(result.stdout.trimEnd().endsWith('🐢 righteous!')).toEqual(true);
           expect(result.stdout).not.toContain('DECLAPRACT_PROBE_OWN_KEY');
           expect(asReadable({ text: result.stdout })).toMatchSnapshot(
             `usekeyrack.boot — ${thisCase.slug}`,
