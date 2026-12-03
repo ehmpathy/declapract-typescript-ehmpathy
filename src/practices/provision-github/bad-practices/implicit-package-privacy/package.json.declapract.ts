@@ -1,11 +1,7 @@
-import type {
-  FileCheckContext,
-  FileCheckFunction,
-  FileFixFunction,
-} from 'declapract';
+import type { FileCheckFunction, FileFixFunction } from 'declapract';
 
 import { asPackageJSON } from '../../../../utils/asPackageJSON';
-import { getPackagePrivacySignal } from '../../../../utils/getPackagePrivacySignal';
+import { getOnePackagePrivacySignal } from '../../../../utils/getOnePackagePrivacySignal';
 
 const PRACTICE = 'provision-github';
 
@@ -71,7 +67,7 @@ export const check: FileCheckFunction = (contents, context) => {
   const pkg = asPackageJSON({ contents }, { practice: PRACTICE });
   if (isPrivacyExplicit({ pkg }))
     throw new Error('package.json declares private explicitly');
-  if (!getPackagePrivacySignal({ pkg }, context as FileCheckContext))
+  if (!getOnePackagePrivacySignal({ pkg }, context))
     throw new Error(
       'no signal reads the privacy; left to the unknowable practice',
     );
@@ -85,7 +81,7 @@ export const check: FileCheckFunction = (contents, context) => {
 export const fix: FileFixFunction = (contents, context) => {
   if (!contents) return { contents };
   const pkg = asPackageJSON({ contents }, { practice: PRACTICE });
-  const signal = getPackagePrivacySignal({ pkg }, context as FileCheckContext);
+  const signal = getOnePackagePrivacySignal({ pkg }, context);
   if (!signal) return { contents };
   return {
     contents: `${JSON.stringify(asPackageJsonWithPrivacyExplicit({ pkg, private: signal.private }), null, 2)}\n`,

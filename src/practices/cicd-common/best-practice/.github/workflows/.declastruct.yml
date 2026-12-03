@@ -222,9 +222,10 @@ jobs:
           npx declastruct plan --wish ${{ inputs.wish-path }} --into ${{ inputs.wish-path }}.plan.fresh.json | tee ./plan.fresh.log
 
       # .why = print the fresh plan beside the gate plan, so a drift is visible. apply only a
-      #   fresh plan whose every changed resource (class + slug; KEEP and OMIT are no-ops) the
-      #   gate already showed. the wish is the same, so a gate CREATE that a partial apply
-      #   left as a fresh UPDATE moves toward the reviewed target, and converges
+      #   fresh plan whose every change (class + slug + action; KEEP and OMIT are no-ops) the
+      #   gate already showed, so a reviewed UPDATE that returns as a DESTROY or REPLACE halts.
+      #   one widen: the wish is the same, so a gate CREATE that a partial apply left as a
+      #   fresh UPDATE moves toward the reviewed target, and converges
       - name: compare fresh plan to gate plan
         run: |
           GATE=${{ inputs.wish-path }}.plan.json
@@ -236,10 +237,11 @@ jobs:
           echo "fresh plan changes:"
           jq -r ".changes[] | select(.action != \"KEEP\" and .action != \"OMIT\") | $SHOW" "$FRESH"
           UNSHOWN=$(jq -r --slurpfile gate "$GATE" "
-            [\$gate[0].changes[] | select(.action != \"KEEP\" and .action != \"OMIT\") | $KEY] as \$shown
+            [\$gate[0].changes[] | select(.action != \"KEEP\" and .action != \"OMIT\")
+              | $SHOW, (select(.action == \"CREATE\") | $KEY + \" UPDATE\")] as \$shown
             | .changes[]
             | select(.action != \"KEEP\" and .action != \"OMIT\")
-            | select($KEY as \$k | \$shown | index(\$k) | not)
+            | select($SHOW as \$k | \$shown | index(\$k) | not)
             | $SHOW
           " "$FRESH")
           if [ -n "$UNSHOWN" ]; then

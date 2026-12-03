@@ -15,3 +15,8 @@ exports[`reusable test + install workflows given: [case1] the jobs of .test.yml 
   "test-unit": 7,
 }
 `;
+
+exports[`reusable test + install workflows given: [case3] the test-shards-setup step when: [t1] one explicit pattern matches no test then: [#833] it prints a github ::error:: that names the pattern and the config: the stale shard refusal 1`] = `
+"::error::✋ ConstraintError: shard pattern matches no test (pattern: src/stale, config: jest.integration.config.ts, shards: jest.integration.shards.jsonc)
+"
+`;

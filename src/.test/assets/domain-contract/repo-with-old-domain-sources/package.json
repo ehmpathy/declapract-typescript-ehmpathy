@@ -1,0 +1,12 @@
+{
+  "name": "test-project",
+  "version": "1.0.0",
+  "dependencies": {
+    "simple-type-guards": "0.3.1",
+    "domain-objects": "0.31.0"
+  },
+  "devDependencies": {
+    "jest": "29.7.0",
+    "type-fns": "1.21.4"
+  }
+}

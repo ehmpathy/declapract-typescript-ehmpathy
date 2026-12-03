@@ -6,7 +6,7 @@ inputs:
     description: path to the shards config file (e.g., jest.integration.shards.jsonc)
     required: true
   test-type:
-    description: label for notices (e.g., integration, acceptance)
+    description: the suite name (e.g., integration, acceptance); reads jest.<test-type>.config.ts, and labels notices
     required: true
 
 outputs:
@@ -57,16 +57,23 @@ runs:
         # an explicit pattern that matches no test file is a stale entry; its shard would find
         # `No tests found`, exit 0, and read green while it proved naught, so fail loud here
         jest_config="jest.${test_type}.config.ts"
-        stale=0
-        while IFS= read -r pattern; do
-          [[ -z "$pattern" ]] && continue
-          listed=$(npx jest -c "$jest_config" --listTests "$pattern")
-          if [[ -z "$listed" ]]; then
+        if [[ ! -f "$jest_config" ]]; then
+          echo "::error::✋ ConstraintError: no jest config for this test-type (test-type: $test_type, expected: $jest_config). set test-type to the suite name of a jest.<suite>.config.ts"
+          exit 1
+        fi
+
+        # list the suite once, then match every pattern against that list: one jest start, not one
+        # per pattern. jest matches a path pattern as a case-insensitive regex, so jq does too
+        if ! listed=$(npx jest -c "$jest_config" --listTests --json); then
+          echo "::error::💥 MalfunctionError: jest --listTests failed, so no shard pattern was checked (config: $jest_config)"
+          exit 1
+        fi
+        stale=$(echo "$listed" | jq -r --argjson explicit "$explicit" \
+          '. as $listed | $explicit[].patterns[] | select(. as $p | [$listed[] | test($p; "i")] | any | not)')
+        if [[ -n "$stale" ]]; then
+          while IFS= read -r pattern; do
             echo "::error::✋ ConstraintError: shard pattern matches no test (pattern: $pattern, config: $jest_config, shards: $config_file)"
-            stale=1
-          fi
-        done < <(echo "$explicit" | jq -r '.[].patterns[]')
-        if [[ "$stale" == "1" ]]; then
+          done <<< "$stale"
           exit 1
         fi
 

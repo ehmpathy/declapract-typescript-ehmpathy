@@ -1296,3 +1296,39 @@ exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with a
    └─ boot exit: 0
 "
 `;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t4] --access or --mode moves the boot off the strict test gate that [t2] refuses then: --access prep, no key granted: the boot runs clean, exit 0: usekeyrack.boot — --access prep 1`] = `
+"🐢 lets ride...
+
+🐚 usekeyrack.boot --dir [tempdir] --access prep --mode strict
+   ├─ owner: declapract-probe
+   ├─ grants
+   │  └─ (naught)
+   ├─ stdout
+   │  └─ (naught)
+   ├─ stderr
+   │  └─ (naught)
+   └─ boot exit: 0
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t4] --access or --mode moves the boot off the strict test gate that [t2] refuses then: --mode lenient, no key granted: the boot runs clean, exit 0: usekeyrack.boot — --mode lenient 1`] = `
+"🐢 lets ride...
+
+🐚 usekeyrack.boot --dir [tempdir] --access test --mode lenient
+   ├─ owner: declapract-probe
+   ├─ grants
+   │  └─ (naught)
+   ├─ stdout
+   │  └─ (naught)
+   ├─ stderr
+   │  └─ (naught)
+   └─ boot exit: 0
+"
+`;
+
+exports[`repo skills given: [case12] usekeyrack.boot, outside any git repo when: [t0] a valid call is made then: a ConstraintError names the fix, not a raw git fatal, exit 2: usekeyrack.boot — outside a repo 1`] = `
+"✋ ConstraintError: not inside a git repo
+   └─ run from within the declapract-typescript-ehmpathy repo, whose template the boot loads
+"
+`;

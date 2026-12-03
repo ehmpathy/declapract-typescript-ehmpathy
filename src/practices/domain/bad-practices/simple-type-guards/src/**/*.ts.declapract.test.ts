@@ -39,23 +39,30 @@ export { isPresent } from "simple-type-guards";
   given('[#848.2] a file that imports a symbol with no type-fns twin', () => {
     const before = `import { isPresent, isANumber } from 'simple-type-guards';\n`;
 
-    when('[t0] the fix runs', () => {
-      then('it refuses, names the symbol and the file, and returns no contents to write', async () => {
-        const attempt = (async () => fix(before, context))();
-        await expect(attempt).rejects.toThrow(
-          '✋ ConstraintError: no type-fns twin for isANumber',
-        );
-        await expect(attempt).rejects.toThrow('src/domain.objects/Price.ts');
+    when('[t0] the check and the fix run', () => {
+      then('the check flags it, and the fix returns the file as found, so the plan reads manual', async () => {
+        expect(() => check(before, context)).not.toThrow();
+        expect((await fix(before, context)).contents).toEqual(before);
       });
     });
   });
 
   given('[#848.2] a file with a namespace import of simple-type-guards', () => {
+    const before = `import * as guards from 'simple-type-guards';\n`;
+
     when('[t0] the fix runs', () => {
-      then('it refuses, since no named symbol pairs', async () => {
-        const attempt = (async () =>
-          fix(`import * as guards from 'simple-type-guards';\n`, context))();
-        await expect(attempt).rejects.toThrow('✋ ConstraintError: no type-fns twin for');
+      then('it returns the file as found, since no named symbol pairs', async () => {
+        expect((await fix(before, context)).contents).toEqual(before);
+      });
+    });
+  });
+
+  given('[#848.2] a file with one twinned clause and one namespace import', () => {
+    const before = `import { isPresent } from 'simple-type-guards';\nimport * as guards from 'simple-type-guards';\n`;
+
+    when('[t0] the fix runs', () => {
+      then('it leaves the whole file as found, never half moved', async () => {
+        expect((await fix(before, context)).contents).toEqual(before);
       });
     });
   });

@@ -164,6 +164,7 @@ describe('workflow templates', () => {
         );
         expect(res.out).toContain('Widget c DESTROY');
         expect(res.out).toContain('rerun all jobs');
+        expect(res.out).toMatchSnapshot('the replan halt, an unshown destroy');
       });
 
       then('[#842] a gate create left half-made by a partial apply converges as an update', () => {
@@ -185,6 +186,35 @@ describe('workflow templates', () => {
           '✋ ConstraintError: plan has a change the gate never showed',
         );
         expect(res.out).toContain('unshown change: Widget a UPDATE');
+        expect(res.out).toMatchSnapshot('the replan halt, a kept resource now changed');
+      });
+
+      then('[#842] a gate update that returns as a destroy halts', () => {
+        const res = run({
+          gate: [change('a', 'UPDATE')],
+          fresh: [change('a', 'DESTROY')],
+        });
+        expect(res.code).not.toEqual(0);
+        expect(res.out).toContain('unshown change: Widget a DESTROY');
+        expect(res.out).toMatchSnapshot('the replan halt, an update now a destroy');
+      });
+
+      then('[#842] a gate update that returns as a replace halts', () => {
+        const res = run({
+          gate: [change('a', 'UPDATE')],
+          fresh: [change('a', 'REPLACE')],
+        });
+        expect(res.code).not.toEqual(0);
+        expect(res.out).toContain('unshown change: Widget a REPLACE');
+      });
+
+      then('[#842] a gate create that returns as a replace halts', () => {
+        const res = run({
+          gate: [change('a', 'CREATE')],
+          fresh: [change('a', 'REPLACE')],
+        });
+        expect(res.code).not.toEqual(0);
+        expect(res.out).toContain('unshown change: Widget a REPLACE');
       });
     });
   });
