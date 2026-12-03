@@ -126,6 +126,15 @@ describe('reusable test + install workflows', () => {
       const repoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'shards-setup-'));
       const binDir = path.join(repoDir, 'bin');
       fs.mkdirSync(binDir);
+
+      /**
+       * .mock = `npx jest --listTests --json`, as a bash stand-in on PATH
+       * .why = the subject is the setup step's shell logic over jest's list (a stale shard, an
+       *        empty match, a jest fault, a stray line before the json); a real jest cannot be
+       *        made to fault or to print on cue, and each case would need a repo of test files
+       * .real = the step runs the real `npx jest --listTests` in the `enshard` job of every
+       *         adopter's ci, on each push once a release ships it
+       */
       const fakeNpx = [
         '#!/usr/bin/env bash',
         'echo "$@" >> "$FAKE_NPX_LOG"',

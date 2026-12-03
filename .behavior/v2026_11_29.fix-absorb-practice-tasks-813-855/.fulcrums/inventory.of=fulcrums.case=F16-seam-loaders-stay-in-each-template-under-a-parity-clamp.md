@@ -15,7 +15,7 @@ clean: the leaf is one new template per practice plus one import line in each of
 75%: a reader could weigh one shared file above the copy, since a fix to a loader still lands twice; the clamp makes the second edit loud, never silent
 
 ## .where
-`src/practices/jest.integration.seams.parity.declapract.test.ts`; the four templates under `src/practices/tests-{node,expo}/best-practice/jest.integration.{config,prepare}.ts`; dream `.dream/v2026_12_03.followup.jest-integration-seams-leaf.md`
+`src/practices/jest.integration.seams.parity.declapract.integration.test.ts`; the four templates under `src/practices/tests-{node,expo}/best-practice/jest.integration.{config,prepare}.ts`; dream `.dream/v2026_12_03.followup.jest-integration-seams-leaf.md`
 
 ## .verdict
 open
