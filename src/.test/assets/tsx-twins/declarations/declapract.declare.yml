@@ -1,0 +1,4 @@
+# minimal declarations for the .tsx twin integration test
+declare:
+  practices: practices
+  use-cases: useCases.yml

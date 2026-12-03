@@ -1212,6 +1212,18 @@ exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with a
 "
 `;
 
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: --grant with no value: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — --grant with no value 1`] = `
+"✋ ConstraintError: --grant needs a value
+   └─ e.g. --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: --mode with no value: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — --mode with no value 1`] = `
+"✋ ConstraintError: --mode needs a value
+   └─ e.g. --mode lenient
+"
+`;
+
 exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: a dir with no manifest: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — a dir with no manifest 1`] = `
 "✋ ConstraintError: no .agent/keyrack.yml under --dir [tempdir]
    ├─ write the manifest the boot should read at [tempdir]/.agent/keyrack.yml

@@ -4,17 +4,19 @@ import path from 'node:path';
 import { executeApply } from 'declapract';
 import { genTempDir, given, then, useThen, when } from 'test-fns';
 
+import { getPlanOutputFromDeclapract } from '../../.test/getPlanOutputFromDeclapract';
+
 /**
  * .what = proves through the real apply pipeline that a package.json with an implicit `private`
- *         gains the value its signal reads, and never a blind `true` ([#814][#817])
- * .why = provision-github fails closed on repo visibility; the key must always be explicit, so the
- *        visibility a repo provisions with is the visibility its package.json declares. a public
- *        package that gets `true` cannot publish, and its repo flips private
+ *         gains neither a blind `true` nor an inferred `false` ([#814][#817])
+ * .why = provision-github fails closed on repo visibility. a public package that gets `true` cannot
+ *        publish, and its repo flips private; a package that gets `false` opens on an inference
+ *        (rule.forbid.fail-open-publicity). so only the owner chooses
  * .note = the apply is scoped to `provision-github`, so `projectPractices` shrinks to it and the
- *         `cicd-package` / `cicd-service` signals go dark here; those signals are proven by the unit
- *         tests of the declaration. this proves the `publishConfig.access` signal, and the no-signal
- *         case, where the fix must leave the file as is and the unknowable practice flags it
- * .teeth = let the fix write `true` for a public publishConfig and [case2] reddens
+ *         `cicd-service` signal goes dark here; it is proven by the unit tests of the declaration.
+ *         this proves the public-sign and no-signal cases, where the fix must leave the file as is
+ *         and the unknowable practice flags it
+ * .teeth = let the fix write any value for a public publishConfig and [case2] reddens
  */
 jest.setTimeout(5 * 60 * 1000);
 
@@ -32,7 +34,7 @@ describe('provision-github implicit-package-privacy', () => {
         practice: 'provision-github',
         file: 'package.json',
       });
-    return { read, apply };
+    return { read, apply, tempDir };
   };
 
   given('[case1] a repo whose package.json omits private, with no signal', () => {
@@ -64,10 +66,11 @@ describe('provision-github implicit-package-privacy', () => {
   });
 
   given('[case2] a repo whose package.json omits private, and publishes with access public', () => {
-    const { read, apply } = genRepo({
+    const repo = genRepo({
       fixture: 'demo-repo-public-publish-config',
       slug: 'declapract-provision-github-public-publish-config',
     });
+    const { read, apply } = repo;
 
     when('[t0] the input, before any fix', () => {
       then('package.json has no private key', async () => {
@@ -78,30 +81,45 @@ describe('provision-github implicit-package-privacy', () => {
     });
 
     when('[t1] apply runs', () => {
-      useThen('apply the declarations', async () => apply());
+      const scene = useThen('apply the declarations', async () => {
+        const before = await read();
+        await apply();
+        return { before, after: await read() };
+      });
 
-      then('[#814][#817] package.json declares private: false, before version', async () => {
-        const after = await read();
-        const pkg = JSON.parse(after);
-        expect(pkg.private).toEqual(false);
-        const keys = Object.keys(pkg);
-        expect(keys.indexOf('private')).toEqual(keys.indexOf('version') - 1);
-        expect(pkg.scripts).toEqual({ build: 'tsc' });
-        expect(after.endsWith('}\n')).toEqual(true);
-        expect(after).toMatchSnapshot('package.json — after');
+      // a public sign is never an opt-in (rule.forbid.fail-open-publicity): only the owner writes `false`
+      then('[#814][#817] the file is as it was: neither private: true nor private: false', () => {
+        expect(JSON.parse(scene.after)).not.toHaveProperty('private');
+        expect(scene.after).toEqual(scene.before);
       });
     });
 
-    when('[t2] apply runs a second time', () => {
-      const scene = useThen('apply again', async () => {
-        const before = await read();
-        await apply();
-        const after = await read();
-        return { before, after };
+    when('[t2] the plan runs after the apply', () => {
+      // .teeth = let the unknowable check pass a public sign and no flag prints; the left-as-found
+      //          file alone would read the same as a silent miss
+      const plan = useThen('plan', async () =>
+        getPlanOutputFromDeclapract({
+          config: path.join(repo.tempDir, 'declapract.use.yml'),
+          practice: 'provision-github',
+        }),
+      );
+
+      then('[#814][#817] the owner is asked to choose: package.json is flagged for a manual fix', () => {
+        expect(plan.lines.join('\n')).toContain('implicit-package-privacy-unknowable');
+        const flags = Array.from(
+          plan.lines.filter((line) => /^\s*\* \[FIX_(AUTOMATIC|MANUAL)\] package\.json/.test(line)),
+          (line) => line.trim(),
+        );
+        expect(flags).toEqual(['* [FIX_MANUAL] package.json']);
       });
 
-      then('package.json is a fixed point', () => {
-        expect(scene.after).toEqual(scene.before);
+      then('[#814][#817] the plan an adopter reads for that file matches snapshot', () => {
+        const planText = plan.lines
+          .filter((line) => !/^\s*$/.test(line))
+          .join('\n')
+          .replaceAll(repo.tempDir, '<repo>')
+          .replace(/^\s*> took [\d.]+ seconds\n/gm, ''); // declapract prints an eval time; it varies per run
+        expect(planText).toMatchSnapshot('plan — after apply');
       });
     });
   });

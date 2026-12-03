@@ -189,7 +189,9 @@ while IFS= read -r file; do
     if [ "${file%.snap}" != "$file" ]; then
       TIMESTAMPS_SUITE='--what unit'
       if [ "${file%.integration.test.*.snap}" != "$file" ]; then TIMESTAMPS_SUITE='--what integration'; fi
+      if [ "${file%._.intg.test.*.snap}" != "$file" ]; then TIMESTAMPS_SUITE='--what integration'; fi
       if [ "${file%.acceptance.test.*.snap}" != "$file" ]; then TIMESTAMPS_SUITE='--what acceptance --against local --env test'; fi
+      if [ "${file%._.acpt.test.*.snap}" != "$file" ]; then TIMESTAMPS_SUITE='--what acceptance --against local --env test'; fi
       TIMESTAMPS_HINT="mask the clock in the test, then run \`rhx git.repo.test $TIMESTAMPS_SUITE --mode apply --resnap\`"
     fi
     printf '✋ ConstraintError: timestamps are forbidden in staged files\n   ├─ why: a timestamp is a privacy leak, and churns every diff\n   ├─ file: %s:%s\n   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions\n   └─ 🥥 did you know? %s\n' "$file" "$line" "$TIMESTAMPS_HINT" >&2

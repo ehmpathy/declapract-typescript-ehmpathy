@@ -32,6 +32,24 @@ exports[`check.timestamps guard given: [case1] a non-code file with an iso times
 "
 `;
 
+exports[`check.timestamps guard given: [case1b] the refusal text (#836, #844) when: [t0.1] an integration or acceptance .snap file has a clock then: [#836][#844] the acceptance .snap refusal matches snapshot: check.timestamps halt output — an acceptance .snap file 1`] = `
+"✋ ConstraintError: timestamps are forbidden in staged files
+   ├─ why: a timestamp is a privacy leak, and churns every diff
+   ├─ file: a.acceptance.test.ts.snap:1
+   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   └─ 🥥 did you know? mask the clock in the test, then run \`rhx git.repo.test --what acceptance --against local --env test --mode apply --resnap\`
+"
+`;
+
+exports[`check.timestamps guard given: [case1b] the refusal text (#836, #844) when: [t0] a .snap file has a clock then: [#836][#844] the .snap refusal a human reads matches snapshot: check.timestamps halt output — a .snap file 1`] = `
+"✋ ConstraintError: timestamps are forbidden in staged files
+   ├─ why: a timestamp is a privacy leak, and churns every diff
+   ├─ file: a.test.ts.snap:1
+   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   └─ 🥥 did you know? mask the clock in the test, then run \`rhx git.repo.test --what unit --mode apply --resnap\`
+"
+`;
+
 exports[`check.timestamps guard given: [case16] a staged file whose blob git cannot read (#681) when: [t0] the guard runs then: it exits 1, with a MalfunctionError header on stderr: check.timestamps malfunction — staged blob 1`] = `
 "💥 MalfunctionError: check.timestamps could not read the staged blob
    ├─ file: notes.md

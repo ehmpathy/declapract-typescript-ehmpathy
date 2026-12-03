@@ -6,26 +6,22 @@ import {
 } from './asBareDeprecatedDirSpecifierReplacement';
 import { isDeferredToDeprecatedDirMove } from './isDeferredToDeprecatedDirMove';
 
-// patterns to detect old import paths
-const OLD_PATH_PATTERNS = [
-  /from\s+['"][^'"]*\/data\/dao/,
-  /from\s+['"][^'"]*\/data\/clients/,
-  /from\s+['"][^'"]*\/data\//,
-  /from\s+['"][^'"]*\/domain\/objects/,
-  /from\s+['"][^'"]*\/domain\//,
-  /from\s+['"][^'"]*\/logic\//,
-  /from\s+['"][^'"]*\/model\/domainObjects/,
-  /from\s+['"][^'"]*\/model\//,
-  /from\s+['"][^'"]*\/services\//,
-  /from\s+['"][^'"]*\/__nonpublished_modules__\//,
-];
+/**
+ * .what = a module specifier as an import, export, dynamic import, or require writes it: the lead
+ *         keyword, the quote, and the specifier text
+ * .why  = check and fix read the same specifiers, so the fix rewrites no string outside an import
+ *         (a `fetch('/api/data/users')` beside an old import stays as written), and the check flags
+ *         exactly what the fix would change
+ */
+const MODULE_SPECIFIER =
+  /(\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)(['"])([^'"\n]*)\2/g;
 
 /**
- * .what = each slash-suffixed old dir specifier, repointed at its new dir
+ * .what = each slash-suffixed old dir in one quoted specifier, repointed at its new dir
  * .note = ordered most specific first, so `/data/dao` is read before `/data/`
  */
-const withOldDirSpecifiersRepointed = (input: { contents: string }): string =>
-  input.contents
+const asOldDirSpecifierRepointed = (input: { quoted: string }): string =>
+  input.quoted
     // data layer fixes
     .replace(/(['"])([^'"]*?)\/data\/dao\b/g, '$1$2/access/daos')
     .replace(/(['"])([^'"]*?)\/data\/clients\b/g, '$1$2/access/sdks')
@@ -46,6 +42,22 @@ const withOldDirSpecifiersRepointed = (input: { contents: string }): string =>
       '$1$2/_topublish/',
     );
 
+/**
+ * .what = the contents with each module specifier's old dirs repointed, and no other string touched
+ */
+const asOldDirSpecifiersRepointed = (input: { contents: string }): string =>
+  input.contents.replace(
+    MODULE_SPECIFIER,
+    (_match, lead: string, quote: string, specifier: string) =>
+      `${lead}${asOldDirSpecifierRepointed({ quoted: `${quote}${specifier}${quote}` })}`,
+  );
+
+/**
+ * .what = whether any module specifier names an old dir the fix would repoint
+ */
+const hasOldDirSpecifier = (input: { contents: string }): boolean =>
+  asOldDirSpecifiersRepointed(input) !== input.contents;
+
 const check: FileCheckFunction = (contents, context) => {
   if (!contents) throw new Error('no contents');
 
@@ -59,11 +71,8 @@ const check: FileCheckFunction = (contents, context) => {
   )
     throw new Error('deferred to peer dir-move this pass');
 
-  // check if any old import path pattern matches
-  const hasOldImport = OLD_PATH_PATTERNS.some((pattern) =>
-    pattern.test(contents),
-  );
-  if (hasOldImport) return; // matches bad practice
+  // an import whose specifier names an old dir — the same read the fix repoints
+  if (hasOldDirSpecifier({ contents })) return; // matches bad practice
 
   // a bare barrel import ('@/src/domain', '../../domain') — the same specifier set the fix repoints (#671)
   if (
@@ -88,7 +97,7 @@ const fix: FileFixFunction = (contents, context) => {
 
   // repoint each slash-suffixed old dir specifier
   return {
-    contents: withOldDirSpecifiersRepointed({ contents: barrelsRepointed }),
+    contents: asOldDirSpecifiersRepointed({ contents: barrelsRepointed }),
   };
 };
 

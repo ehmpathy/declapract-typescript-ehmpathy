@@ -31,14 +31,6 @@ exports[`domain-dir bad practice fix edge cases should handle undefined content 
 }
 `;
 
-exports[`domain-dir bad practice relative import fix for domain/objects/ files should NOT modify relative imports for nested files in domain/objects/nested/ 1`] = `
-{
-  "contents": "import { User } from '../User';
-import { constants } from '../../constants';",
-  "relativeFilePath": "src/domain.objects/nested/Deep.ts",
-}
-`;
-
 exports[`domain-dir bad practice relative import fix for domain/objects/ files should fix ../ to ./ for files in domain/objects/ 1`] = `
 {
   "contents": "import { constants } from './constants';",
@@ -82,6 +74,14 @@ exports[`domain-dir bad practice relative import fix for domain/objects/ files s
 {
   "contents": "import { constants } from '../constants';",
   "relativeFilePath": "src/domain.objects/utils.ts",
+}
+`;
+
+exports[`domain-dir bad practice relative import fix for domain/objects/ files should repoint relative imports for nested files in domain/objects/nested/, at every depth 1`] = `
+{
+  "contents": "import { User } from '../User';
+import { constants } from '../constants';",
+  "relativeFilePath": "src/domain.objects/nested/Deep.ts",
 }
 `;
 
@@ -145,16 +145,16 @@ exports[`domain-dir bad practice should move src/domain/objects/* to src/domain.
 }
 `;
 
-exports[`domain-dir bad practice should not modify non-index files in domain/ 1`] = `
-{
-  "contents": "import { User } from './objects/User';",
-  "relativeFilePath": "src/domain.objects/utils.ts",
-}
-`;
-
 exports[`domain-dir bad practice should remove barrel export from ./objects in domain/index.ts 1`] = `
 {
   "contents": "export * from './constants';",
   "relativeFilePath": "src/domain.objects/index.ts",
+}
+`;
+
+exports[`domain-dir bad practice should repoint a non-index file in domain/ so each import names the same module 1`] = `
+{
+  "contents": "import { User } from './User';",
+  "relativeFilePath": "src/domain.objects/utils.ts",
 }
 `;

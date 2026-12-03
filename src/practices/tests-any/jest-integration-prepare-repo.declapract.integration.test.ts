@@ -96,6 +96,10 @@ describe('jest.integration.prepare.repo.ts seam', () => {
           );
           expect(error).toBeInstanceOf(ConstraintError);
           expect(error.message).toContain('jest.integration.prepare.repo.ts must default-export an async setup function');
+          // the full block a human reads, with the temp repo path masked
+          expect(
+            error.message.replace(/\/[^"\s]*\/(jest\.integration\.[a-z.]+\.ts)/g, '<repo>/$1'),
+          ).toMatchSnapshot('the refusal a human reads');
         });
       });
     });
