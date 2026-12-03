@@ -8,6 +8,8 @@ the i009 arch-defects review (item 2): the domain-dir guard leaves a twin pair (
 ## .taken
 (b). the shared reader is the F17 move table plus the barrel merge dream (`domain-dir-barrel-merge-as-a-pure-transformer`): one module that answers "does this path move, and to where" for every reader. to lift it now moves most of the domain-dir declaration into `src/utils/` and gives old-import-paths a disk read per specifier, a refactor of two declarations at once. the failure it leaves is loud and points at the same pair the plan already names: the adopter merges the twins (the act the plan asks for), and the importers find their module again. before this absorb the same pair lost a file in silence.
 
+the file side of the same fork (i011 review, item 3): `isDeferredToDeprecatedDirMove` defers on where a file sits, not on whether its move applies, so a refused file stays under its old dir and `old-import-paths`, `relative-imports`, and `src-alias-kept` defer on it every pass. its own imports are never rewritten; only its move is flagged. the shared reader exposes one fact, `isMoveApplicable`, that the defer predicate, the importer gate, and the mover guard all read.
+
 ## .rework
 clean: old-import-paths gains one gate (`isMoveRefused` over the repointed target) once the shared reader exists; no importer contract changes.
 
