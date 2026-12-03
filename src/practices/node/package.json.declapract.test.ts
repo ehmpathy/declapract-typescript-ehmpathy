@@ -1,6 +1,36 @@
-import { given, then, when } from 'test-fns';
+import { getError, given, then, when } from 'test-fns';
 
-import { getOneDeclaredPackageJson } from './best-practice/package.json.declapract';
+import {
+  asExtantPackageName,
+  getOneDeclaredPackageJson,
+} from './best-practice/package.json.declapract';
+
+describe('node package.json extant name read', () => {
+  given('[case1] a package.json that is not json', () => {
+    // .teeth = read a parse failure as no name and the declared name applies whole: the package is renamed
+    then('the read fails loud with a ConstraintError that names the fix', async () => {
+      const error = await getError(async () =>
+        asExtantPackageName({ text: '{ "name": "@ehmpathy/as-command", }' }),
+      );
+      expect(error.constructor.name).toEqual('ConstraintError');
+      expect(error.message).toContain('package.json could not be parsed as json');
+    });
+  });
+
+  given('[case2] a package.json with a name', () => {
+    then('the name is read', () => {
+      expect(asExtantPackageName({ text: '{ "name": "@ehmpathy/as-command" }' })).toEqual(
+        '@ehmpathy/as-command',
+      );
+    });
+  });
+
+  given('[case3] a package.json with no name', () => {
+    then('the read is null', () => {
+      expect(asExtantPackageName({ text: '{ "version": "1.0.0" }' })).toBeNull();
+    });
+  });
+});
 
 const declared = {
   name: '@declapract{variable.projectName}',

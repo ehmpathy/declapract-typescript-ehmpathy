@@ -1,4 +1,5 @@
 import { FileCheckType, type FileContentsFunction } from 'declapract';
+import { ConstraintError } from 'helpful-errors';
 
 import { existsSync } from 'node:fs';
 import { readFile } from '../../../utils/readFile';
@@ -29,21 +30,39 @@ export const getOneDeclaredPackageJson = (input: {
 };
 
 /**
- * .what = read the `name` of the consumer's package.json, or null where it is absent or unreadable
- * .note = an unparseable package.json reads as no name; the practice's own check flags the file
+ * .what = the `name` of a consumer's package.json text, or null where it has no string name
+ * .why  = an unparseable package.json read as "no name" would let the declared name apply whole,
+ *         and rename the package: the #815 loss, on a file already broken. it fails loud instead,
+ *         and names the file and the fix
+ */
+export const asExtantPackageName = (input: { text: string }): string | null => {
+  const parsed = (() => {
+    try {
+      return JSON.parse(input.text);
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      throw new ConstraintError(
+        'package.json could not be parsed as json, so its name could not be kept',
+        {
+          hint: 'fix the json syntax of package.json (the cause names the position), then rerun the plan',
+          cause: error,
+        },
+      );
+    }
+  })();
+  const name = parsed?.name;
+  return typeof name === 'string' ? name : null;
+};
+
+/**
+ * .what = read the `name` of the consumer's package.json, or null where the file is absent
  */
 const getOneExtantName = async (input: {
   projectRoot: string;
 }): Promise<string | null> => {
   const filePath = `${input.projectRoot}/package.json`;
   if (!existsSync(filePath)) return null;
-  try {
-    const name = JSON.parse(await readFile({ filePath }))?.name;
-    return typeof name === 'string' ? name : null;
-  } catch (error) {
-    if (!(error instanceof SyntaxError)) throw error;
-    return null;
-  }
+  return asExtantPackageName({ text: await readFile({ filePath }) });
 };
 
 /**
