@@ -102,7 +102,7 @@ describe('tool swap removals', () => {
     });
   });
 
-  given('[case2] a repo mid-swap:its tsconfig still extends the old base, its jest config has no loader pragma', () => {
+  given('[case2] a repo mid-swap: its tsconfig still extends the old base, its jest config has no loader pragma', () => {
     const tempDir = genRepo({ fixture: 'repo-mid-swaps', slug: 'declapract-tool-swaps-mid' });
 
     when('[t0] the removals are applied', () => {

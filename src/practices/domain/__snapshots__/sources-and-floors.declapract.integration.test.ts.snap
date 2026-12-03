@@ -1,0 +1,85 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`domain practice — floors and source codemods given: [case1][#825][#848] a repo below the floors, with a type-fns devDep twin and old sources when: [t0] the domain fixes are applied, then applied again then: [#825] package.json raises the floors, carries the type-fns twin to dependencies, and drops it from devDependencies: package.json — after 1`] = `
+"{
+  "name": "test-project",
+  "version": "1.0.0",
+  "dependencies": {
+    "domain-objects": "0.34.0",
+    "type-fns": "1.21.4"
+  },
+  "devDependencies": {
+    "jest": "29.7.0"
+  }
+}
+"
+`;
+
+exports[`domain practice — floors and source codemods given: [case1][#825][#848] a repo below the floors, with a type-fns devDep twin and old sources when: [t0] the domain fixes are applied, then applied again then: [#825] package.json raises the floors, carries the type-fns twin to dependencies, and drops it from devDependencies: package.json — before 1`] = `
+"{
+  "name": "test-project",
+  "version": "1.0.0",
+  "dependencies": {
+    "simple-type-guards": "0.3.1",
+    "domain-objects": "0.31.0"
+  },
+  "devDependencies": {
+    "jest": "29.7.0",
+    "type-fns": "1.21.4"
+  }
+}
+"
+`;
+
+exports[`domain practice — floors and source codemods given: [case1][#825][#848] a repo below the floors, with a type-fns devDep twin and old sources when: [t0] the domain fixes are applied, then applied again then: [#848.2] simple-type-guards imports move to type-fns in a .ts and a .tsx: PriceTag.tsx — after 1`] = `
+"import { DomainLiteral } from 'domain-objects';
+import { isPresent } from 'type-fns';
+
+export class PriceTag extends DomainLiteral<PriceTag> {}
+
+export const asPriceTagLabel = (input: { amount: number | null }): string =>
+  isPresent(input.amount) ? \`\${input.amount}\` : '';
+"
+`;
+
+exports[`domain practice — floors and source codemods given: [case1][#825][#848] a repo below the floors, with a type-fns devDep twin and old sources when: [t0] the domain fixes are applied, then applied again then: [#848.2] simple-type-guards imports move to type-fns in a .ts and a .tsx: PriceTag.tsx — before 1`] = `
+"import { DomainValueObject } from 'domain-objects';
+import { isPresent } from 'simple-type-guards';
+
+export class PriceTag extends DomainValueObject<PriceTag> {}
+
+export const asPriceTagLabel = (input: { amount: number | null }): string =>
+  isPresent(input.amount) ? \`\${input.amount}\` : '';
+"
+`;
+
+exports[`domain practice — floors and source codemods given: [case1][#825][#848] a repo below the floors, with a type-fns devDep twin and old sources when: [t0] the domain fixes are applied, then applied again then: [#848.7] DomainValueObject is renamed to DomainLiteral in a .ts and a .tsx: Price.ts — after 1`] = `
+"import { DomainLiteral } from 'domain-objects';
+
+export interface Price {
+  amount: number;
+  currency: string;
+}
+export class Price extends DomainLiteral<Price> implements Price {}
+"
+`;
+
+exports[`domain practice — floors and source codemods given: [case1][#825][#848] a repo below the floors, with a type-fns devDep twin and old sources when: [t1] the plan runs after the apply then: [#848.2] the plan an adopter reads for that file matches snapshot: plan 1`] = `
+"🔎 reading configs and declarations...
+🔬️ evaluating project...
+  ✓ evaluated practice:domain
+📖 displaying results...
+  * [NO_CHANGE] src/**/*.ts.declapract.test.ts
+  * [NO_CHANGE] src/contract/**/__snapshots__/*.ts.declapract.test.ts.snap
+  * [NO_CHANGE] src/contract/**/*.ts
+  * [NO_CHANGE] src/contract/**/*.ts.declapract.test.ts
+  * [FIX_MANUAL] src/domain.objects/index.ts
+    ✕ practice:domain.best-practice 
+      expected src/domain.objects/index.ts; create it as the entry for the domain objects this service declares 
+  * [NO_CHANGE] src/domain.objects/Price.ts
+  * [FIX_MANUAL] src/domain.operations/isPriceNumber.ts
+    ✕ practice:domain.bad-practice.simple-type-guards 
+  * [NO_CHANGE] src/domain.operations/isPriceSet.ts
+  * [NO_CHANGE] src/view/PriceTag.tsx
+  * [NO_CHANGE] package.json"
+`;

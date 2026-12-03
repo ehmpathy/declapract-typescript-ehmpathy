@@ -72,6 +72,8 @@ describe('cicd-package .publish-npm.yml', () => {
         expect(res.code).toEqual(0);
         expect(res.output).toContain('is-private=true');
         expect(res.summary).toContain('private: true');
+        expect(res.summary).toMatchSnapshot('the step summary, a private package');
+        expect(res.output).toMatchSnapshot('the step output, a private package');
       });
 
       then('[#823] a public package is not flagged', () => {
@@ -79,6 +81,7 @@ describe('cicd-package .publish-npm.yml', () => {
         expect(res.code).toEqual(0);
         expect(res.output).toContain('is-private=false');
         expect(res.summary).toEqual('');
+        expect(res.output).toMatchSnapshot('the step output, a public package');
       });
     });
   });

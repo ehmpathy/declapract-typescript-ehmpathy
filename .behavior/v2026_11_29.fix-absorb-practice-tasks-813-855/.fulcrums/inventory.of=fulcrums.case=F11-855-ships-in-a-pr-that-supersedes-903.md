@@ -24,4 +24,4 @@ clean: close either pr. #903 stays open with a comment that points at the new pr
 branch `beav/fix-absorb-practice-tasks-813-855-with-855`; #903 comment
 
 ## .verdict
-open
+ruled by the director: (b) stands. keep #904, close #903 as superseded by #904

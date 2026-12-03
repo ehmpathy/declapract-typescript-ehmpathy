@@ -16,6 +16,7 @@ const CALL_PATTERN = /\bwithSimpleCacheAsync\b\s*(?:<[^>()]*>)?\s*\(/g;
  * .what = the text of a call's argument list, from its open paren to its matched close paren
  * .note = a count of parens; a paren inside a string literal could skew it, which only widens the
  *         span read, so a `deserialize` there reads as explicit (a miss, never a false flag)
+ * .note = deliberate mutation: the depth counter and the cursor live only inside this scan
  */
 const asCallArguments = (input: {
   contents: string;

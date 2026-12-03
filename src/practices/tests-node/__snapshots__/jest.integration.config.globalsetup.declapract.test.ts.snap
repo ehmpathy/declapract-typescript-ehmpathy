@@ -1,0 +1,19 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`jest.integration.config.ts globalSetup (#821) given: [case] tests-expo when: [t1] the config points globalSetup at a repo file then: [#821] the check refuses, names the file, and names the fix: the reason the plan prints 1`] = `
+"✋ ConstraintError: jest.integration.config.ts sets globalSetup to './jest.integration.setup.ts', which the template would replace, and that setup would stop. move it into jest.integration.prepare.repo.ts (default-export the async setup), which jest.integration.prepare.ts runs and an upgrade never writes; then point globalSetup at './jest.integration.prepare.ts'
+
+{
+  "relativeFilePath": "jest.integration.config.ts",
+  "globalSetup": "./jest.integration.setup.ts"
+}"
+`;
+
+exports[`jest.integration.config.ts globalSetup (#821) given: [case] tests-node when: [t1] the config points globalSetup at a repo file then: [#821] the check refuses, names the file, and names the fix: the reason the plan prints 1`] = `
+"✋ ConstraintError: jest.integration.config.ts sets globalSetup to './jest.integration.setup.ts', which the template would replace, and that setup would stop. move it into jest.integration.prepare.repo.ts (default-export the async setup), which jest.integration.prepare.ts runs and an upgrade never writes; then point globalSetup at './jest.integration.prepare.ts'
+
+{
+  "relativeFilePath": "jest.integration.config.ts",
+  "globalSetup": "./jest.integration.setup.ts"
+}"
+`;

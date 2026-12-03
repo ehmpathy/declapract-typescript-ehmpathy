@@ -1,6 +1,6 @@
 import { given, then, when } from 'test-fns';
 
-import { asDeclaredPackageJson } from './best-practice/package.json.declapract';
+import { getOneDeclaredPackageJson } from './best-practice/package.json.declapract';
 
 const declared = {
   name: '@declapract{variable.projectName}',
@@ -36,7 +36,7 @@ describe('node package.json name (#815)', () => {
   CASES.forEach((thisCase) =>
     given(`[#815] ${thisCase.description}`, () => {
       when('the declared package.json is built', () => {
-        const output = asDeclaredPackageJson({
+        const output = getOneDeclaredPackageJson({
           declared,
           extantName: thisCase.extantName,
           projectName: 'as-command',
@@ -51,7 +51,7 @@ describe('node package.json name (#815)', () => {
         });
 
         then('the build is a fixed point on its own name', () => {
-          const again = asDeclaredPackageJson({
+          const again = getOneDeclaredPackageJson({
             declared,
             extantName: output.name,
             projectName: 'as-command',

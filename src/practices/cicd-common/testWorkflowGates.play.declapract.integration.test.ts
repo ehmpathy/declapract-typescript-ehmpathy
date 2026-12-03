@@ -107,21 +107,27 @@ describe('reusable test + install workflows', () => {
 
   given('[case3] the test-shards-setup step', () => {
     /**
-     * .what = run the setup step in a temp repo whose fake `npx jest --listTests <pattern>` lists a
-     *         file only for patterns in `matched`
+     * .what = run the setup step in a temp repo whose fake `npx jest --listTests --json` lists one
+     *         file per path in `matched`, or exits 1 when `jestFails`
      */
-    const runSetup = (input: { explicit: string[][]; matched: string[] }) => {
+    const runSetup = (input: {
+      explicit: string[][];
+      matched: string[];
+      jestFails?: boolean;
+      jestConfig?: boolean;
+    }) => {
       const repoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'shards-setup-'));
       const binDir = path.join(repoDir, 'bin');
       fs.mkdirSync(binDir);
       const fakeNpx = [
         '#!/usr/bin/env bash',
         'echo "$@" >> "$FAKE_NPX_LOG"',
-        'case "|$FAKE_MATCHED|" in',
-        '  *"|$5|"*) echo "/repo/$5.test.ts" ;;',
-        'esac',
+        '[[ "$FAKE_JEST_FAILS" == "true" ]] && { echo "jest: bad config" >&2; exit 1; }',
+        'jq -cn --arg matched "$FAKE_MATCHED" \'[$matched | split("|") | .[] | select(. != "") | "/repo/" + . + ".test.ts"]\'',
       ].join('\n');
       fs.writeFileSync(path.join(binDir, 'npx'), fakeNpx, { mode: 0o755 });
+      if (input.jestConfig !== false)
+        fs.writeFileSync(path.join(repoDir, 'jest.integration.config.ts'), 'export default {};\n');
       const explicit = input.explicit.map((patterns) => ({ patterns }));
       fs.writeFileSync(
         path.join(repoDir, 'jest.integration.shards.jsonc'),
@@ -142,6 +148,7 @@ describe('reusable test + install workflows', () => {
           GITHUB_OUTPUT: outputPath,
           FAKE_NPX_LOG: logPath,
           FAKE_MATCHED: input.matched.join('|'),
+          FAKE_JEST_FAILS: input.jestFails ? 'true' : 'false',
         },
       });
       return {
@@ -161,12 +168,33 @@ describe('reusable test + install workflows', () => {
         expect(res.output).toContain('"type":"explicit"');
       });
 
-      then('[#833] each pattern is listed via the suite config', () => {
+      then('[#833] the suite is listed once via its config, not once per pattern', () => {
         expect(res.npxLog.trim().split('\n')).toEqual([
-          'jest -c jest.integration.config.ts --listTests src/a',
-          'jest -c jest.integration.config.ts --listTests src/b',
-          'jest -c jest.integration.config.ts --listTests src/c',
+          'jest -c jest.integration.config.ts --listTests --json',
         ]);
+      });
+    });
+
+    when('[t2] jest --listTests itself fails', () => {
+      const res = runSetup({ explicit: [['src/a']], matched: ['src/a'], jestFails: true });
+
+      then('[#833] the job fails on the jest fault, never blames the pattern', () => {
+        expect(res.code).not.toEqual(0);
+        expect(res.stdout).toContain('MalfunctionError: jest --listTests failed');
+        expect(res.stdout).not.toContain('shard pattern matches no test');
+        expect(res.output).toEqual('');
+      });
+    });
+
+    when('[t3] the test-type names no jest config', () => {
+      const res = runSetup({ explicit: [['src/a']], matched: ['src/a'], jestConfig: false });
+
+      then('[#833] the job fails and names the test-type and the expected config', () => {
+        expect(res.code).not.toEqual(0);
+        expect(res.stdout).toContain('ConstraintError: no jest config for this test-type');
+        expect(res.stdout).toContain('test-type: integration');
+        expect(res.stdout).toContain('jest.integration.config.ts');
+        expect(res.npxLog).toEqual('');
       });
     });
 
@@ -183,6 +211,7 @@ describe('reusable test + install workflows', () => {
         expect(res.stdout).toContain('src/stale');
         expect(res.stdout).toContain('jest.integration.config.ts');
         expect(res.stdout).not.toContain('pattern: src/a,');
+        expect(res.stdout).toMatchSnapshot('the stale shard refusal');
       });
 
       then('[#833] the matrix is never emitted', () => {

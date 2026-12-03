@@ -1,0 +1,35 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`workflow templates given: [case2] the .declastruct.yml apply job when: [t1] the compare step runs against fixture plans then: [#842] a fresh plan with a change the gate never showed halts: the replan halt, an unshown destroy 1`] = `
+"gate plan changes:
+Widget a CREATE
+fresh plan changes:
+Widget a CREATE
+Widget c DESTROY
+::error::✋ ConstraintError: plan has a change the gate never showed
+  unshown change: Widget c DESTROY
+rerun all jobs, so the plan job gates the new change. no change was applied
+"
+`;
+
+exports[`workflow templates given: [case2] the .declastruct.yml apply job when: [t1] the compare step runs against fixture plans then: [#842] a gate update that returns as a destroy halts: the replan halt, an update now a destroy 1`] = `
+"gate plan changes:
+Widget a UPDATE
+fresh plan changes:
+Widget a DESTROY
+::error::✋ ConstraintError: plan has a change the gate never showed
+  unshown change: Widget a DESTROY
+rerun all jobs, so the plan job gates the new change. no change was applied
+"
+`;
+
+exports[`workflow templates given: [case2] the .declastruct.yml apply job when: [t1] the compare step runs against fixture plans then: [#842] a resource the gate showed as unchanged, now changed, halts: the replan halt, a kept resource now changed 1`] = `
+"gate plan changes:
+Widget b CREATE
+fresh plan changes:
+Widget a UPDATE
+::error::✋ ConstraintError: plan has a change the gate never showed
+  unshown change: Widget a UPDATE
+rerun all jobs, so the plan job gates the new change. no change was applied
+"
+`;
