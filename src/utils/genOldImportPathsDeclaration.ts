@@ -8,10 +8,28 @@ import { asModuleSpecifiersReplaced } from './asModuleSpecifiersReplaced';
 import { isDeferredToDeprecatedDirMove } from './isDeferredToDeprecatedDirMove';
 
 /**
+ * .what = whether a specifier names a module of the repo itself: a relative path, the `@/` alias
+ *         the tsconfig declares, or a `src/` base path
+ * .why  = a package subpath (`some-lib/services/x`) names a dir the package owns; a repoint there
+ *         breaks the adopter's build
+ */
+const isOwnSpecifier = (input: { specifier: string }): boolean =>
+  /^(?:\.\.?\/|@\/|src\/)/.test(input.specifier);
+
+/**
  * .what = the first slash-suffixed old dir of each kind in one specifier, repointed at its new dir
- * .note = ordered most specific first, so `/data/dao` is read before `/data/`
+ * .note = ordered most specific first, so `/data/dao` is read before `/data/`. a package specifier
+ *         is returned as written
  */
 const asOldDirSpecifierRepointed = (input: { specifier: string }): string =>
+  !isOwnSpecifier(input)
+    ? input.specifier
+    : asOwnOldDirSpecifierRepointed(input);
+
+/**
+ * .what = the old dirs of one own specifier, repointed at their new dirs
+ */
+const asOwnOldDirSpecifierRepointed = (input: { specifier: string }): string =>
   input.specifier
     // data layer fixes
     .replace(/^(.*?)\/data\/dao\b/, '$1/access/daos')

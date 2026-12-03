@@ -72,6 +72,26 @@ const TEST_CASES = [
 ];
 
 describe('asModuleSpecifiersReplaced', () => {
+  given('[case7] one source read twice, with two transforms', () => {
+    // .teeth = cache the replaced contents rather than the spans and the second transform reads the first's result
+    const contents = `import a from '../x';\n`;
+
+    then('each call applies its own transform to the same source', () => {
+      const first = asModuleSpecifiersReplaced({
+        contents,
+        relativeFilePath: 'src/a.ts',
+        replace,
+      });
+      const second = asModuleSpecifiersReplaced({
+        contents,
+        relativeFilePath: 'src/a.ts',
+        replace: ({ specifier }) => specifier.replace('../x', '../z'),
+      });
+      expect(first).toEqual(`import a from '../y';\n`);
+      expect(second).toEqual(`import a from '../z';\n`);
+    });
+  });
+
   TEST_CASES.forEach((thisCase) =>
     given(thisCase.description, () => {
       then('it rewrites exactly the module specifiers', () => {

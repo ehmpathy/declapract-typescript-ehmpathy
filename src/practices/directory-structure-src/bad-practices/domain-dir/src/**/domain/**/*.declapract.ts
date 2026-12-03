@@ -254,10 +254,35 @@ const getOneOuterBarrelBesideInner = (input: {
 };
 
 /**
+ * .what = whether the inner barrel's move carries every line of the barrel already at its new path
+ * .why  = the inner barrel merges onto a landed barrel by its forwards alone. a landed line that is
+ *         no forward (an outer barrel's own `export const`, moved as a plain file) would drop when the
+ *         inner barrel lands, unless the inner barrel has that line too (it landed there before)
+ */
+const isLandedBarrelCarriedByInner = (input: {
+  landed: string;
+  inner: string;
+  innerRelativeFilePath: string;
+}): boolean => {
+  const innerLines = new Set(
+    asCodeLines(
+      asContentsWithRelativeSpecifiersMoved({
+        contents: input.inner,
+        relativeFilePath: input.innerRelativeFilePath,
+      }),
+    ),
+  );
+  return asCodeLines(input.landed)
+    .filter((line) => !FORWARD_LINE.test(line))
+    .every((line) => innerLines.has(line));
+};
+
+/**
  * .what = whether this file's move would land on a different file already at its new path
  * .why  = `domain/Foo.ts` and `domain/objects/Foo.ts` both move to `domain.objects/Foo.ts`, so the
  *         second move would overwrite the first and the repo would lose a file with no error. the
- *         inner barrel is exempt: it merges with what landed there, never overwrites it
+ *         inner barrel merges with a landed barrel only when it carries each of its lines; an outer
+ *         barrel with its own export, landed first, is a collision like any other
  */
 const isMoveOntoOtherFile = (input: {
   contents: string | null | undefined;
@@ -270,15 +295,20 @@ const isMoveOntoOtherFile = (input: {
     input.contents === undefined
   )
     return false;
-  if (/(?:^|\/)domain\/objects\/index\.ts$/.test(input.relativeFilePath))
-    return false;
   const target = getOneFileContents({
     absolutePath: path.join(
       input.projectRoot,
       asPathMoved({ relativeFilePath: input.relativeFilePath }),
     ),
   });
-  return target !== null && target !== input.contents;
+  if (target === null || target === input.contents) return false;
+  if (/(?:^|\/)domain\/objects\/index\.ts$/.test(input.relativeFilePath))
+    return !isLandedBarrelCarriedByInner({
+      landed: target,
+      inner: input.contents,
+      innerRelativeFilePath: input.relativeFilePath,
+    });
+  return true;
 };
 
 /**

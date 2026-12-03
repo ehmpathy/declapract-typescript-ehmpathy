@@ -88,6 +88,49 @@ const getAllModuleSpecifierNodes = (input: {
 };
 
 /**
+ * .what = the span and text of each module specifier in a source, inside its quotes
+ */
+type SpecifierSpan = { start: number; end: number; text: string };
+
+/**
+ * .what = the specifier spans of each recent source, keyed by path and contents
+ * .why  = several declarations read every source file, each in check and fix; the parse is the
+ *         cost, so one parse per distinct file serves them all
+ * .note = deliberate mutation, local to this module: a bounded cache, oldest entry dropped first
+ */
+const SPANS_RECENT = new Map<string, SpecifierSpan[]>();
+const SPANS_RECENT_LIMIT = 64;
+
+/**
+ * .what = every module specifier span in a source, parsed once per distinct path and contents
+ */
+const getAllSpecifierSpans = (input: {
+  contents: string;
+  relativeFilePath: string;
+  kind: ts.ScriptKind;
+}): SpecifierSpan[] => {
+  const key = `${input.relativeFilePath}\u0000${input.contents}`;
+  const found = SPANS_RECENT.get(key);
+  if (found) return found;
+  const source = ts.createSourceFile(
+    input.relativeFilePath,
+    input.contents,
+    ts.ScriptTarget.Latest,
+    true,
+    input.kind,
+  );
+  const spans = getAllModuleSpecifierNodes({ source }).flatMap((node) => [
+    { start: node.getStart(source) + 1, end: node.getEnd() - 1, text: node.text },
+  ]);
+  if (SPANS_RECENT.size >= SPANS_RECENT_LIMIT) {
+    const oldest = SPANS_RECENT.keys().next().value;
+    if (oldest !== undefined) SPANS_RECENT.delete(oldest);
+  }
+  SPANS_RECENT.set(key, spans);
+  return spans;
+};
+
+/**
  * .what = the contents with each module specifier replaced via the given transform, and no other
  *         string touched
  * .why  = each source fixer reads the same specifiers, through the typescript parser, so a fix
@@ -103,20 +146,18 @@ export const asModuleSpecifiersReplaced = (input: {
 }): string => {
   const kind = asParseKind({ relativeFilePath: input.relativeFilePath });
   if (kind === null) return input.contents;
-  const source = ts.createSourceFile(
-    input.relativeFilePath,
-    input.contents,
-    ts.ScriptTarget.Latest,
-    true,
+  const spans = getAllSpecifierSpans({
+    contents: input.contents,
+    relativeFilePath: input.relativeFilePath,
     kind,
-  );
+  });
 
   // splice from the end, so each earlier offset stays true
-  const splices = getAllModuleSpecifierNodes({ source })
-    .flatMap((node) => {
-      const replaced = input.replace({ specifier: node.text });
-      if (replaced === node.text) return [];
-      return [{ start: node.getStart(source) + 1, end: node.getEnd() - 1, text: replaced }];
+  const splices = spans
+    .flatMap((span) => {
+      const replaced = input.replace({ specifier: span.text });
+      if (replaced === span.text) return [];
+      return [{ start: span.start, end: span.end, text: replaced }];
     })
     .sort((a, b) => b.start - a.start);
   return splices.reduce(

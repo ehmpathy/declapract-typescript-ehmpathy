@@ -332,4 +332,64 @@ describe('directory-structure-src domain barrels and bare barrel imports', () =>
       });
     });
   });
+
+  /**
+   * .what = an outer barrel with an export of its own beside its forwards, in every apply order
+   * .why  = it is no pure forwarder, so it moves as a plain file onto `domain.objects/index.ts`, the
+   *         path the inner barrel moves to. the inner barrel merges by forwards alone, so a merge
+   *         over the landed outer would drop its own export with no error, in one order only
+   * .teeth = exempt the inner barrel from the collision guard whatever landed, and the outer-first
+   *          order loses `DOMAIN_VERSION`: [t1] reddens
+   */
+  orders.forEach((order) =>
+    given(`[case5] an outer barrel with an export of its own (${order.name})`, () => {
+      const tempDir = genTempDir({
+        slug: 'declapract-dirs-outer-barrel-own-export',
+        clone: './src/.test/assets/directory-structure-src/demo-repo-with-forward-barrels',
+        symlink: [
+          {
+            at: 'declarations',
+            to: './src/.test/assets/directory-structure-src/declarations',
+          },
+          { at: 'node_modules', to: 'node_modules' },
+        ],
+      });
+      const readOrNull = (relativePath: string) =>
+        fs.readFile(path.join(tempDir, relativePath), 'utf-8').catch(() => null);
+
+      when('[t1] the moves are applied, one apply per file', () => {
+        const after = useThen('add the own export, then apply each file', async () => {
+          await fs.appendFile(
+            path.join(tempDir, 'src/domain/index.ts'),
+            'export const DOMAIN_VERSION = 1;\n',
+          );
+          for (const file of order.files)
+            await executeApply({
+              config: path.join(tempDir, 'declapract.use.yml'),
+              practice: 'directory-structure-src',
+              file: file ?? undefined,
+            });
+          const plan = await getPlanOutputFromDeclapract({
+            config: path.join(tempDir, 'declapract.use.yml'),
+            practice: 'directory-structure-src',
+          });
+          const barrels = [
+            await readOrNull('src/domain/index.ts'),
+            await readOrNull('src/domain/objects/index.ts'),
+            await readOrNull('src/domain.objects/index.ts'),
+          ];
+          return { barrels: barrels.join('\n'), plan: plan.lines.join('\n') };
+        });
+
+        then('the own export survives: no barrel line is lost', () => {
+          expect(after.barrels).toContain('export const DOMAIN_VERSION = 1;');
+          expect(after.barrels).toContain("export * from './Quote';");
+        });
+
+        then('the barrel left as found is flagged, so a human merges the two', () => {
+          expect(after.plan).toContain('domain-dir');
+        });
+      });
+    }),
+  );
 });
