@@ -4,53 +4,41 @@ import {
   hasBareDeprecatedDirSpecifier,
   withBareDeprecatedDirSpecifiersRepointed,
 } from './asBareDeprecatedDirSpecifierReplacement';
+import { asModuleSpecifiersReplaced } from './asModuleSpecifiersReplaced';
 import { isDeferredToDeprecatedDirMove } from './isDeferredToDeprecatedDirMove';
 
 /**
- * .what = a module specifier as an import, export, dynamic import, or require writes it: the lead
- *         keyword, the quote, and the specifier text
- * .why  = check and fix read the same specifiers, so the fix rewrites no string outside an import
- *         (a `fetch('/api/data/users')` beside an old import stays as written), and the check flags
- *         exactly what the fix would change
- */
-const MODULE_SPECIFIER =
-  /(\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)(['"])([^'"\n]*)\2/g;
-
-/**
- * .what = each slash-suffixed old dir in one quoted specifier, repointed at its new dir
+ * .what = the first slash-suffixed old dir of each kind in one specifier, repointed at its new dir
  * .note = ordered most specific first, so `/data/dao` is read before `/data/`
  */
-const asOldDirSpecifierRepointed = (input: { quoted: string }): string =>
-  input.quoted
+const asOldDirSpecifierRepointed = (input: { specifier: string }): string =>
+  input.specifier
     // data layer fixes
-    .replace(/(['"])([^'"]*?)\/data\/dao\b/g, '$1$2/access/daos')
-    .replace(/(['"])([^'"]*?)\/data\/clients\b/g, '$1$2/access/sdks')
-    .replace(/(['"])([^'"]*?)\/data\//g, '$1$2/access/')
+    .replace(/^(.*?)\/data\/dao\b/, '$1/access/daos')
+    .replace(/^(.*?)\/data\/clients\b/, '$1/access/sdks')
+    .replace(/^(.*?)\/data\//, '$1/access/')
     // domain layer fixes
-    .replace(/(['"])([^'"]*?)\/domain\/objects\b/g, '$1$2/domain.objects')
-    .replace(/(['"])([^'"]*?)\/domain\//g, '$1$2/domain.objects/')
+    .replace(/^(.*?)\/domain\/objects\b/, '$1/domain.objects')
+    .replace(/^(.*?)\/domain\//, '$1/domain.objects/')
     // logic layer fixes
-    .replace(/(['"])([^'"]*?)\/logic\//g, '$1$2/domain.operations/')
-    // model layer fixes (old structure before domain.objects)
-    .replace(/(['"])([^'"]*?)\/model\/domainObjects\b/g, '$1$2/domain.objects')
-    .replace(/(['"])([^'"]*?)\/model\//g, '$1$2/domain.objects/')
+    .replace(/^(.*?)\/logic\//, '$1/domain.operations/')
+    // the oldest layer, before domain.objects
+    .replace(/^(.*?)\/model\/domainObjects\b/, '$1/domain.objects')
+    .replace(/^(.*?)\/model\//, '$1/domain.objects/')
     // services layer fixes (services = business logic, not service clients)
-    .replace(/(['"])([^'"]*?)\/services\//g, '$1$2/domain.operations/')
+    .replace(/^(.*?)\/services\//, '$1/domain.operations/')
     // nonpublished modules dir fix
-    .replace(
-      /(['"])([^'"]*?)\/__nonpublished_modules__\//g,
-      '$1$2/_topublish/',
-    );
+    .replace(/^(.*?)\/__nonpublished_modules__\//, '$1/_topublish/');
 
 /**
  * .what = the contents with each module specifier's old dirs repointed, and no other string touched
+ * .why  = check and fix read the same specifiers, so the check flags exactly what the fix changes
  */
 const asOldDirSpecifiersRepointed = (input: { contents: string }): string =>
-  input.contents.replace(
-    MODULE_SPECIFIER,
-    (_match, lead: string, quote: string, specifier: string) =>
-      `${lead}${asOldDirSpecifierRepointed({ quoted: `${quote}${specifier}${quote}` })}`,
-  );
+  asModuleSpecifiersReplaced({
+    contents: input.contents,
+    replace: asOldDirSpecifierRepointed,
+  });
 
 /**
  * .what = whether any module specifier names an old dir the fix would repoint

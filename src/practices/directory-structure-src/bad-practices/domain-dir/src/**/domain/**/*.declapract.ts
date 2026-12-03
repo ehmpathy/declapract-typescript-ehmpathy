@@ -3,6 +3,7 @@ import { FileCheckType, type FileFixFunction } from 'declapract';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { asCodeWithoutComments } from '../../../../../../../../utils/asCodeWithoutComments';
+import { asModuleSpecifiersReplaced } from '../../../../../../../../utils/asModuleSpecifiersReplaced';
 
 // if files exist in any /domain/, this is a bad practice
 export const check = FileCheckType.EXISTS;
@@ -77,45 +78,20 @@ const asContentsWithForwardsCarried = (input: {
 };
 
 /**
- * .what = an import specifier's `..` prefix, one level shorter
- * .why  = a direct child of `domain/objects/` moves up one dir, so each relative import loses one
- *         `..`: '../X' → './X', '..' → '.', '../../X' → '../X', '../..' → '..' (#848.4)
+ * .what = the contents of an outer `domain/index.ts` barrel, its `./objects` forward dropped
+ * .why  = `domain/objects` flattens into `domain.objects`, the outer barrel's own new dir, so that
+ *         forward would name the barrel itself
  */
-const asRepointedDotDotPrefix = (input: {
-  dotDots: string;
-  slash: string;
-}): string => {
-  const count = input.dotDots.split('/').length;
-  if (count === 1) return `.${input.slash}`;
-  return `${Array(count - 1)
-    .fill('..')
-    .join('/')}${input.slash}`;
-};
-
-/**
- * .what = the contents with each relative import and export specifier repointed one level up
- */
-const asContentsWithDotDotsRepointed = (input: { contents: string }): string =>
-  input.contents.replace(
-    /((?:import|export)[^'"]*['"])((?:\.\.\/)*\.\.)(?:(\/)|(?=['"]))/g,
-    (_match, importPrefix: string, dotDots: string, slash?: string) =>
-      `${importPrefix}${asRepointedDotDotPrefix({ dotDots, slash: slash ?? '' })}`,
-  );
-
-/**
- * .what = the contents of a `domain/**\/index.ts` barrel, with its paths moved to `domain.objects`
- * .why  = `./objects` flattens into the root, so its forward drops and `./objects/Foo` reads `./Foo`
- */
-const asBarrelContentsMoved = (input: { contents: string }): string =>
-  input.contents
-    // export * from './objects' → remove (objects dir flattened to root)
-    .replace(/export\s+\*\s+from\s+['"]\.\/objects['"];?\n?/g, '')
-    // ./objects/Foo → ./Foo
-    .replace(/(['"])\.\/objects\//g, '$1./')
-    // ../domain/objects/Foo → ../domain.objects/Foo (for cross-references)
-    .replace(/(['"])([^'"]*?)\/domain\/objects\//g, '$1$2/domain.objects/')
-    // ../domain/Foo → ../domain.objects/Foo
-    .replace(/(['"])([^'"]*?)\/domain\//g, '$1$2/domain.objects/');
+const asContentsWithoutObjectsForward = (input: {
+  contents: string;
+  relativeFilePath: string;
+}): string =>
+  /(?:^|\/)domain\/index\.ts$/.test(input.relativeFilePath)
+    ? input.contents.replace(
+        /export\s+\*\s+from\s+['"]\.\/objects\/?['"];?\n?/g,
+        '',
+      )
+    : input.contents;
 
 /**
  * .what = the path a `/domain/` file moves to
@@ -159,17 +135,24 @@ const asRelativeSpecifierMoved = (input: {
 };
 
 /**
- * .what = the contents with each relative import and export specifier repointed for the move
+ * .what = the contents with each relative module specifier repointed for the move, and no other
+ *         string touched
+ * .note = a bare specifier (a package, an alias) is left to the old-import-paths fixers
  */
 const asContentsWithRelativeSpecifiersMoved = (input: {
   contents: string;
   relativeFilePath: string;
 }): string =>
-  input.contents.replace(
-    /((?:import|export)[^'"]*['"])(\.\.?(?:\/[^'"]*)?)(['"])/g,
-    (_match, importPrefix: string, specifier: string, quote: string) =>
-      `${importPrefix}${asRelativeSpecifierMoved({ specifier, relativeFilePath: input.relativeFilePath })}${quote}`,
-  );
+  asModuleSpecifiersReplaced({
+    contents: input.contents,
+    replace: ({ specifier }) =>
+      /^\.\.?(?:\/|$)/.test(specifier)
+        ? asRelativeSpecifierMoved({
+            specifier,
+            relativeFilePath: input.relativeFilePath,
+          })
+        : specifier,
+  });
 
 /**
  * .what = the forwards of the outer barrel that sits beside the inner `domain/objects/index.ts`, if any
@@ -216,6 +199,7 @@ const getAllForwardsLanded = (input: {
  *         and where the inner barrel sits: not yet moved, or moved
  * .why  = apply order across files is not guaranteed, so the outer barrel must read which side of
  *         the move the inner one is on
+ * .note = rests on assumption [a001]: one fix runs at a time, in any order
  */
 const getOneOuterBarrelBesideInner = (input: {
   contents: string | null;
@@ -315,29 +299,15 @@ const fixAt: FileFixFunction = (contents, context) => {
   if (contents === null || contents === undefined)
     return { contents: null, relativeFilePath: newPath };
 
-  // a barrel under domain/ keeps its own flow: its `./objects` forward is dropped, never resolved
-  const isDomainBarrel =
-    context.relativeFilePath.includes('/domain/') &&
-    context.relativeFilePath.endsWith('/index.ts');
-
-  // each relative specifier names the same module from the moved path, at any depth (#848.4).
-  // a direct-child barrel moves up one dir, so its `..` imports lose one level
-  const isDirectChildOfDomainObjects = /\/domain\/objects\/[^/]+$/.test(
-    context.relativeFilePath,
-  );
-  const repointed = ((): string => {
-    if (!isDomainBarrel)
-      return asContentsWithRelativeSpecifiersMoved({
-        contents,
-        relativeFilePath: context.relativeFilePath,
-      });
-    if (isDirectChildOfDomainObjects)
-      return asContentsWithDotDotsRepointed({ contents });
-    return contents;
-  })();
-  const barrelMoved = isDomainBarrel
-    ? asBarrelContentsMoved({ contents: repointed })
-    : repointed;
+  // each relative specifier names the same module from the moved path, at any depth, barrel or
+  // not (#848.4); an outer barrel first drops its `./objects` forward, which would name itself
+  const repointed = asContentsWithRelativeSpecifiersMoved({
+    contents: asContentsWithoutObjectsForward({
+      contents,
+      relativeFilePath: context.relativeFilePath,
+    }),
+    relativeFilePath: context.relativeFilePath,
+  });
 
   // the inner barrel carries the forwards of the outer barrel beside it, and those already landed
   const isInnerBarrel = /(?:^|\/)domain\/objects\/index\.ts$/.test(
@@ -345,7 +315,7 @@ const fixAt: FileFixFunction = (contents, context) => {
   );
   const carried = isInnerBarrel
     ? asContentsWithForwardsCarried({
-        contents: barrelMoved,
+        contents: repointed,
         forwards: [
           ...getAllOuterForwardsBesideInner({
             innerRelativeFilePath: context.relativeFilePath,
@@ -358,7 +328,7 @@ const fixAt: FileFixFunction = (contents, context) => {
           }),
         ],
       })
-    : barrelMoved;
+    : repointed;
 
   return { contents: carried, relativeFilePath: newPath };
 };
