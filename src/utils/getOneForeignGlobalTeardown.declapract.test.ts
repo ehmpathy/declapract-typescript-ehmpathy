@@ -1,6 +1,9 @@
 import { given, then } from 'test-fns';
 
+import { getAllJestConfigEntries } from './getAllJestConfigEntries';
 import { getOneForeignGlobalTeardown } from './getOneForeignGlobalTeardown';
+
+const asEntries = (contents: string) => getAllJestConfigEntries({ contents }) ?? [];
 
 /**
  * .what = the read of a repo's own jest integration globalTeardown
@@ -42,7 +45,7 @@ describe('getOneForeignGlobalTeardown', () => {
     given(thisCase.description, () => {
       then(`it reads ${JSON.stringify(thisCase.output)}`, () => {
         expect(
-          getOneForeignGlobalTeardown({ contents: thisCase.contents }),
+          getOneForeignGlobalTeardown({ entries: asEntries(thisCase.contents) }),
         ).toEqual(thisCase.output);
       });
     }),

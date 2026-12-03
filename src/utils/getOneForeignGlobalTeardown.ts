@@ -1,3 +1,4 @@
+import type { JestConfigEntry } from './getAllJestConfigEntries';
 import { getOneForeignJestHook } from './getOneForeignJestHook';
 
 /**
@@ -13,10 +14,10 @@ const GLOBAL_TEARDOWN_OWNED = ['test-fns/autoprune.teardown.jest'];
  *         outlive the run. a value that cannot be read is returned as written, never dropped
  */
 export const getOneForeignGlobalTeardown = (input: {
-  contents: string | null;
+  entries: JestConfigEntry[];
 }): string | null =>
   getOneForeignJestHook({
-    contents: input.contents,
+    entries: input.entries,
     key: 'globalTeardown',
     owned: GLOBAL_TEARDOWN_OWNED,
   });

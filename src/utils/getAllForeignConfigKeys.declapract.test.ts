@@ -1,15 +1,19 @@
 import { given, then } from 'test-fns';
 
 import { getAllForeignConfigKeys } from './getAllForeignConfigKeys';
+import { getAllJestConfigEntries } from './getAllJestConfigEntries';
 
 /**
  * .what = the read of the top-level keys a repo added to its jest integration config
  * .why  = the template is rewritten whole, so a repo's own key would drop in silence and its suite
  *         would change behavior (the #821 #829 #849 class); a key a past template set, read as
  *         foreign, would halt every older repo on its first upgrade
- * .teeth = drop the shipped-before list and [case2] reddens; read an unreadable config as empty and
- *          [case6] reddens
+ * .teeth = drop the shipped-before list and [case2] reddens
+ * .note = an unreadable config never reaches this reader: the declaration names it, clamped in
+ *         `jest.integration.config.globalsetup` [t1.4]
  */
+const asEntries = (contents: string) => getAllJestConfigEntries({ contents }) ?? [];
+
 const DECLARED = [
   'const config: Config = {',
   '  verbose: true,',
@@ -45,11 +49,6 @@ const TEST_CASES = [
     output: ['...configOfBase'],
   },
   {
-    description: '[case6] a config whose object is no literal',
-    contents: `const config: Config = genConfig({ kind: 'integration' });\n`,
-    output: ['config'],
-  },
-  {
     description: '[case7] a commented-out added key',
     contents: `const config: Config = {\n  verbose: true,\n  // testTimeout: 90000,\n};\n`,
     output: [],
@@ -62,8 +61,8 @@ describe('getAllForeignConfigKeys', () => {
       then(`it reads ${JSON.stringify(thisCase.output)}`, () => {
         expect(
           getAllForeignConfigKeys({
-            contents: thisCase.contents,
-            declared: DECLARED,
+            entries: asEntries(thisCase.contents),
+            entriesDeclared: asEntries(DECLARED),
           }),
         ).toEqual(thisCase.output);
       });

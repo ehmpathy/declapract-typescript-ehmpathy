@@ -1,3 +1,4 @@
+import type { JestConfigEntry } from './getAllJestConfigEntries';
 import { getOneForeignJestHook } from './getOneForeignJestHook';
 
 /**
@@ -18,10 +19,10 @@ const GLOBAL_SETUP_OWNED = [
  *         (#821). a value that cannot be read is returned as written, never dropped
  */
 export const getOneForeignGlobalSetup = (input: {
-  contents: string | null;
+  entries: JestConfigEntry[];
 }): string | null =>
   getOneForeignJestHook({
-    contents: input.contents,
+    entries: input.entries,
     key: 'globalSetup',
     owned: GLOBAL_SETUP_OWNED,
   });
