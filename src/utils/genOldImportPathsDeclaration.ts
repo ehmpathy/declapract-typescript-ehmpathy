@@ -1,32 +1,66 @@
 import type { FileCheckFunction, FileFixFunction } from 'declapract';
 
+import path from 'node:path';
+
 import { asBareDeprecatedDirSpecifierReplacement } from './asBareDeprecatedDirSpecifierReplacement';
 import { asModuleSpecifiersReplaced } from './asModuleSpecifiersReplaced';
 import { isDeferredToDeprecatedDirMove } from './isDeferredToDeprecatedDirMove';
 import { isOwnModuleSpecifier } from './isOwnModuleSpecifier';
 
 /**
- * .what = the old dirs of one own specifier, repointed at their new dirs
- * .note = ordered most specific first, so `/data/dao` is read before `/data/`
+ * .what = a path under `src/` (the part after `src/`), its old top dir repointed at the new one
+ * .why  = an old dir is a direct child of `src/`; a nested dir of the same name (`utils/data/`,
+ *         `payments/logic/`) is the repo's own, and a repoint there names a path that never existed
+ * .note = ordered most specific first, so `data/dao` is read before `data/`
  */
-const asOwnOldDirSpecifierRepointed = (input: { specifier: string }): string =>
-  input.specifier
+const asSrcSubpathRepointed = (input: { subpath: string }): string =>
+  input.subpath
     // data layer fixes
-    .replace(/^(.*?)\/data\/dao\b/, '$1/access/daos')
-    .replace(/^(.*?)\/data\/clients\b/, '$1/access/sdks')
-    .replace(/^(.*?)\/data\//, '$1/access/')
+    .replace(/^data\/dao\b/, 'access/daos')
+    .replace(/^data\/clients\b/, 'access/sdks')
+    .replace(/^data\//, 'access/')
     // domain layer fixes
-    .replace(/^(.*?)\/domain\/objects\b/, '$1/domain.objects')
-    .replace(/^(.*?)\/domain\//, '$1/domain.objects/')
+    .replace(/^domain\/objects\b/, 'domain.objects')
+    .replace(/^domain\//, 'domain.objects/')
     // logic layer fixes
-    .replace(/^(.*?)\/logic\//, '$1/domain.operations/')
+    .replace(/^logic\//, 'domain.operations/')
     // the oldest layer, before domain.objects
-    .replace(/^(.*?)\/model\/domainObjects\b/, '$1/domain.objects')
-    .replace(/^(.*?)\/model\//, '$1/domain.objects/')
+    .replace(/^model\/domainObjects\b/, 'domain.objects')
+    .replace(/^model\//, 'domain.objects/')
     // services layer fixes (services = business logic, not service clients)
-    .replace(/^(.*?)\/services\//, '$1/domain.operations/')
+    .replace(/^services\//, 'domain.operations/')
     // nonpublished modules dir fix
-    .replace(/^(.*?)\/__nonpublished_modules__\//, '$1/_topublish/');
+    .replace(/^__nonpublished_modules__\//, '_topublish/');
+
+/**
+ * .what = one own specifier, its old top dir under `src/` repointed at the new one
+ * .why  = an alias (`@/src/`, `@src/`, `src/`, and `@/` where an older tsconfig maps it onto
+ *         `src/*`) names its `src/` subpath outright; a relative specifier is joined to the
+ *         importer's dir first, so `../../data/dao/x` and `./data/x` are read by where they land,
+ *         never by the text they happen to contain
+ * .note = a relative specifier with no importer path to land it from is returned as written
+ */
+const asOwnOldDirSpecifierRepointed = (input: {
+  specifier: string;
+  relativeFilePath: string | null;
+}): string => {
+  // the alias forms name the src subpath outright; `@/src/` is read before the bare `@/`
+  const alias = input.specifier.match(/^(@\/src\/|@src\/|src\/|@\/)(.*)$/);
+  if (alias)
+    return `${alias[1]}${asSrcSubpathRepointed({ subpath: alias[2] ?? '' })}`;
+
+  // a relative specifier is read by where it lands from the importer's dir
+  if (!input.relativeFilePath) return input.specifier;
+  const importerDir = path.posix.dirname(input.relativeFilePath);
+  const landed = path.posix.join(importerDir, input.specifier);
+  if (!landed.startsWith('src/')) return input.specifier;
+  const subpath = landed.slice('src/'.length);
+  const subpathNew = asSrcSubpathRepointed({ subpath });
+  if (subpathNew === subpath) return input.specifier;
+  const relative = path.posix.relative(importerDir, `src/${subpathNew}`);
+  const specifierNew = relative.startsWith('.') ? relative : `./${relative}`;
+  return input.specifier.endsWith('/') ? `${specifierNew}/` : specifierNew;
+};
 
 /**
  * .what = one specifier, repointed at its new dir: a bare barrel (`'@/src/domain'`, `'../../domain'`)

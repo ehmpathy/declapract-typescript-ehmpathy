@@ -84,6 +84,48 @@ describe('genOldImportPathsDeclaration', () => {
     });
   });
 
+  given('[case6] an importer deep in src, with old dir names that are nested, not top dirs', () => {
+    // .teeth = match an old dir name at any depth and the nested `data/` and `logic/` dirs are repointed: [t0] reddens
+    const asContextAt = <T>(): T =>
+      ({ relativeFilePath: 'src/domain.operations/a/b.ts' }) as unknown as T;
+    const contents = [
+      "import { x } from './data/x';",
+      "import { parse } from '../../utils/data/parse';",
+      "import { charge } from '../payments/logic/charge';",
+      "import { daoUser } from '../../data/dao/daoUser';",
+      "import { getUser } from '@/src/logic/getUser';",
+      "import { y } from '@/src/utils/logic/y';",
+      '',
+    ].join('\n');
+
+    when('[t0] the fix runs', () => {
+      then('only an old dir that is a direct child of src is repointed', async () => {
+        const fixed = await fix(contents, asContextAt<FileFixContext>());
+        expect(fixed.contents).toEqual(
+          [
+            "import { x } from './data/x';",
+            "import { parse } from '../../utils/data/parse';",
+            "import { charge } from '../payments/logic/charge';",
+            "import { daoUser } from '../../access/daos/daoUser';",
+            "import { getUser } from '@/src/domain.operations/getUser';",
+            "import { y } from '@/src/utils/logic/y';",
+            '',
+          ].join('\n'),
+        );
+      });
+    });
+
+    when('[t1] the check runs over the nested names alone', () => {
+      then('it does not flag the file', async () => {
+        const nestedOnly = [0, 1, 2, 5].flatMap((at) => [contents.split('\n')[at]]).join('\n');
+        const error = await getError(async () =>
+          check(nestedOnly, asContextAt<FileCheckContext>()),
+        );
+        expect(error.message).toEqual('does not match bad practice');
+      });
+    });
+  });
+
   given('[case5] bare barrels in module forms, beside the same text in a comment and a string', () => {
     // .teeth = read the bare barrels by a regex over the file and the comment and the fixture string are rewritten
     const contents = [

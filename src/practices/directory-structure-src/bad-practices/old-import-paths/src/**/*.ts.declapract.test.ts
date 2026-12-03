@@ -7,148 +7,152 @@ import { check, fix } from './*.ts.declapract';
 // .declapract.test.ts files, most already on main and untouched by this branch); the removal
 // path is a declapract-exported context test-factory, a repo-scoped sweep out of this wish's
 // bound.
+// .note = the context names an importer one dir under src/, as declapract always passes one: a
+// relative specifier is read by where it lands from the importer's dir (`../data/x` from
+// `src/contract/` lands on `src/data/x`), so a context with no path lands no relative specifier.
+const CONTEXT = { relativeFilePath: 'src/contract/getUser.ts' } as any;
 
 describe('old-import-paths bad practice', () => {
   describe('check', () => {
     it('should match files with data/dao imports', () => {
       const contents = `import { userDao } from '../data/dao/userDao';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should match files with data/clients imports', () => {
       const contents = `import { stripe } from '../data/clients/stripe';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should match files with domain/objects imports', () => {
       const contents = `import { User } from '../domain/objects/User';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should match files with domain/ imports', () => {
       const contents = `import { constants } from '../domain/constants';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should match files with logic/ imports', () => {
       const contents = `import { calculate } from '../logic/calculate';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should match files with model/ imports', () => {
       const contents = `import { User } from '../model/User';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should match files with model/domainObjects imports', () => {
       const contents = `import { User } from '../model/domainObjects/User';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should match files with services/ imports', () => {
       const contents = `import { userService } from '../services/userService';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should not match files with new import paths', () => {
       const contents = `import { userDao } from '../access/daos/userDao';`;
-      expect(() => check(contents, {} as any)).toThrowErrorMatchingSnapshot();
+      expect(() => check(contents, CONTEXT)).toThrowErrorMatchingSnapshot();
     });
 
     it('should not match files with domain.objects imports', () => {
       const contents = `import { User } from '../domain.objects/User';`;
-      expect(() => check(contents, {} as any)).toThrowErrorMatchingSnapshot();
+      expect(() => check(contents, CONTEXT)).toThrowErrorMatchingSnapshot();
     });
 
     it('should match files with @/src/data/dao imports', () => {
       const contents = `import { userDao } from '@/src/data/dao/userDao';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should match files with @/src/domain/ imports', () => {
       const contents = `import { User } from '@/src/domain/objects/User';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should match files with @/src/logic/ imports', () => {
       const contents = `import { calculate } from '@/src/logic/calculate';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should match files with @/src/model/ imports', () => {
       const contents = `import { User } from '@/src/model/User';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should match files with @/src/services/ imports', () => {
       const contents = `import { userService } from '@/src/services/userService';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should not match files with @/src/access/ imports', () => {
       const contents = `import { userDao } from '@/src/access/daos/userDao';`;
-      expect(() => check(contents, {} as any)).toThrowErrorMatchingSnapshot();
+      expect(() => check(contents, CONTEXT)).toThrowErrorMatchingSnapshot();
     });
 
     it('should not match files with @/src/domain.objects imports', () => {
       const contents = `import { User } from '@/src/domain.objects/User';`;
-      expect(() => check(contents, {} as any)).toThrowErrorMatchingSnapshot();
+      expect(() => check(contents, CONTEXT)).toThrowErrorMatchingSnapshot();
     });
 
     it('should match files with __nonpublished_modules__ imports', () => {
       const contents = `import { helper } from '../__nonpublished_modules__/helper';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should match files with @/src/__nonpublished_modules__/ imports', () => {
       const contents = `import { helper } from '@/src/__nonpublished_modules__/helper';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should not match files with _topublish imports', () => {
       const contents = `import { helper } from '../_topublish/helper';`;
-      expect(() => check(contents, {} as any)).toThrowErrorMatchingSnapshot();
+      expect(() => check(contents, CONTEXT)).toThrowErrorMatchingSnapshot();
     });
 
     it('should match files with @/domain/ imports', () => {
       const contents = `import { User } from '@/domain/objects/User';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should match files with @/logic/ imports', () => {
       const contents = `import { calculate } from '@/logic/calculate';`;
-      expect(() => check(contents, {} as any)).not.toThrow();
-      expect(check(contents, {} as any)).toMatchSnapshot();
+      expect(() => check(contents, CONTEXT)).not.toThrow();
+      expect(check(contents, CONTEXT)).toMatchSnapshot();
     });
 
     it('should not match files with @/domain.objects imports', () => {
       const contents = `import { User } from '@/domain.objects/User';`;
-      expect(() => check(contents, {} as any)).toThrowErrorMatchingSnapshot();
+      expect(() => check(contents, CONTEXT)).toThrowErrorMatchingSnapshot();
     });
 
     it('should throw on null contents', () => {
-      expect(() => check(null as any, {} as any)).toThrowErrorMatchingSnapshot();
+      expect(() => check(null as any, CONTEXT)).toThrowErrorMatchingSnapshot();
     });
 
     it('should throw on empty string contents', () => {
       const contents = ``;
-      expect(() => check(contents, {} as any)).toThrowErrorMatchingSnapshot();
+      expect(() => check(contents, CONTEXT)).toThrowErrorMatchingSnapshot();
     });
   });
 
@@ -199,33 +203,33 @@ describe('old-import-paths bad practice', () => {
       const contents = `import { userDao } from '../access/daos/userDao';
 import { User } from '../domain.objects/User';
 import { calculate } from '../domain.operations/calculate';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(contents);
       expect(result).toMatchSnapshot();
     });
 
     it('should not transform content without imports', async () => {
       const contents = `export const calculate = (a: number, b: number) => a + b;`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(contents);
       expect(result).toMatchSnapshot();
     });
 
     it('should handle empty content', async () => {
       const contents = ``;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(contents);
       expect(result).toMatchSnapshot();
     });
 
     it('should handle null content gracefully', async () => {
-      const result = await fix(null as any, {} as any);
+      const result = await fix(null as any, CONTEXT);
       expect(result.contents).toBeNull();
       expect(result).toMatchSnapshot();
     });
 
     it('should handle undefined content gracefully', async () => {
-      const result = await fix(undefined as any, {} as any);
+      const result = await fix(undefined as any, CONTEXT);
       expect(result.contents).toBeUndefined();
       expect(result).toMatchSnapshot();
     });
@@ -234,28 +238,28 @@ import { calculate } from '../domain.operations/calculate';`;
   describe('fix', () => {
     it('should fix data/dao imports to access/daos', async () => {
       const contents = `import { userDao } from '../data/dao/userDao';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(`import { userDao } from '../access/daos/userDao';`);
       expect(result).toMatchSnapshot();
     });
 
     it('should fix data/clients imports to access/sdks', async () => {
       const contents = `import { stripe } from '../data/clients/stripe';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(`import { stripe } from '../access/sdks/stripe';`);
       expect(result).toMatchSnapshot();
     });
 
     it('should fix domain/objects imports to domain.objects', async () => {
       const contents = `import { User } from '../domain/objects/User';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(`import { User } from '../domain.objects/User';`);
       expect(result).toMatchSnapshot();
     });
 
     it('should fix domain/ imports to domain.objects/', async () => {
       const contents = `import { constants } from '../domain/constants';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(
         `import { constants } from '../domain.objects/constants';`,
       );
@@ -264,7 +268,7 @@ import { calculate } from '../domain.operations/calculate';`;
 
     it('should fix logic/ imports to domain.operations/', async () => {
       const contents = `import { calculate } from '../logic/calculate';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(
         `import { calculate } from '../domain.operations/calculate';`,
       );
@@ -273,21 +277,21 @@ import { calculate } from '../domain.operations/calculate';`;
 
     it('should fix model/ imports to domain.objects/', async () => {
       const contents = `import { User } from '../model/User';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(`import { User } from '../domain.objects/User';`);
       expect(result).toMatchSnapshot();
     });
 
     it('should fix model/domainObjects imports to domain.objects', async () => {
       const contents = `import { User } from '../model/domainObjects/User';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(`import { User } from '../domain.objects/User';`);
       expect(result).toMatchSnapshot();
     });
 
     it('should fix services/ imports to domain.operations/', async () => {
       const contents = `import { userService } from '../services/userService';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(
         `import { userService } from '../domain.operations/userService';`,
       );
@@ -300,7 +304,7 @@ import { User } from '../domain/objects/User';
 import { userDao } from '../data/dao/userDao';
 import { calculate } from '../logic/billing/calculate';
 `;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(`
 import { User } from '../domain.objects/User';
 import { userDao } from '../access/daos/userDao';
@@ -311,14 +315,14 @@ import { calculate } from '../domain.operations/billing/calculate';
 
     it('should handle double-quoted imports', async () => {
       const contents = `import { User } from "../domain/objects/User";`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(`import { User } from "../domain.objects/User";`);
       expect(result).toMatchSnapshot();
     });
 
     it('should fix @/src/data/dao imports to @/src/access/daos', async () => {
       const contents = `import { userDao } from '@/src/data/dao/userDao';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(
         `import { userDao } from '@/src/access/daos/userDao';`,
       );
@@ -327,7 +331,7 @@ import { calculate } from '../domain.operations/billing/calculate';
 
     it('should fix @/src/data/clients imports to @/src/access/sdks', async () => {
       const contents = `import { stripe } from '@/src/data/clients/stripe';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(
         `import { stripe } from '@/src/access/sdks/stripe';`,
       );
@@ -336,14 +340,14 @@ import { calculate } from '../domain.operations/billing/calculate';
 
     it('should fix @/src/domain/objects imports to @/src/domain.objects', async () => {
       const contents = `import { User } from '@/src/domain/objects/User';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(`import { User } from '@/src/domain.objects/User';`);
       expect(result).toMatchSnapshot();
     });
 
     it('should fix @/src/domain/ imports to @/src/domain.objects/', async () => {
       const contents = `import { constants } from '@/src/domain/constants';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(
         `import { constants } from '@/src/domain.objects/constants';`,
       );
@@ -352,7 +356,7 @@ import { calculate } from '../domain.operations/billing/calculate';
 
     it('should fix @/src/logic/ imports to @/src/domain.operations/', async () => {
       const contents = `import { calculate } from '@/src/logic/calculate';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(
         `import { calculate } from '@/src/domain.operations/calculate';`,
       );
@@ -361,14 +365,14 @@ import { calculate } from '../domain.operations/billing/calculate';
 
     it('should fix @/src/model/ imports to @/src/domain.objects/', async () => {
       const contents = `import { User } from '@/src/model/User';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(`import { User } from '@/src/domain.objects/User';`);
       expect(result).toMatchSnapshot();
     });
 
     it('should fix @/src/services/ imports to @/src/domain.operations/', async () => {
       const contents = `import { userService } from '@/src/services/userService';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(
         `import { userService } from '@/src/domain.operations/userService';`,
       );
@@ -381,7 +385,7 @@ import { User } from '@/src/domain/objects/User';
 import { userDao } from '../data/dao/userDao';
 import { calculate } from '@/src/logic/billing/calculate';
 `;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(`
 import { User } from '@/src/domain.objects/User';
 import { userDao } from '../access/daos/userDao';
@@ -392,28 +396,28 @@ import { calculate } from '@/src/domain.operations/billing/calculate';
 
     it('should fix __nonpublished_modules__ imports to _topublish', async () => {
       const contents = `import { helper } from '../__nonpublished_modules__/helper';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(`import { helper } from '../_topublish/helper';`);
       expect(result).toMatchSnapshot();
     });
 
     it('should fix @/src/__nonpublished_modules__/ imports to @/src/_topublish/', async () => {
       const contents = `import { helper } from '@/src/__nonpublished_modules__/helper';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(`import { helper } from '@/src/_topublish/helper';`);
       expect(result).toMatchSnapshot();
     });
 
     it('should fix @/domain/objects imports to @/domain.objects', async () => {
       const contents = `import { User } from '@/domain/objects/User';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(`import { User } from '@/domain.objects/User';`);
       expect(result).toMatchSnapshot();
     });
 
     it('should fix @/domain/ imports to @/domain.objects/', async () => {
       const contents = `import { constants } from '@/domain/constants';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(
         `import { constants } from '@/domain.objects/constants';`,
       );
@@ -422,7 +426,7 @@ import { calculate } from '@/src/domain.operations/billing/calculate';
 
     it('should fix @/logic/ imports to @/domain.operations/', async () => {
       const contents = `import { calculate } from '@/logic/calculate';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(
         `import { calculate } from '@/domain.operations/calculate';`,
       );
@@ -438,7 +442,7 @@ import { calculate } from '@/src/domain.operations/billing/calculate';
   describe('import-shape robustness (r10 blocker 3)', () => {
     it('rewrites a type-only import', async () => {
       const contents = `import type { User } from '@/src/domain/objects/User';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(
         `import type { User } from '@/src/domain.objects/User';`,
       );
@@ -446,7 +450,7 @@ import { calculate } from '@/src/domain.operations/billing/calculate';
 
     it('rewrites a barrel re-export (export { X } from …)', async () => {
       const contents = `export { userDao } from '@/src/data/dao/userDao';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(
         `export { userDao } from '@/src/access/daos/userDao';`,
       );
@@ -454,15 +458,20 @@ import { calculate } from '@/src/domain.operations/billing/calculate';
 
     it('rewrites a star re-export (export * from …)', async () => {
       const contents = `export * from '@/src/logic/orders/calculate';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(
         `export * from '@/src/domain.operations/orders/calculate';`,
       );
     });
 
+    // an importer three dirs under src/, so `../../../` lands on src/ itself
+    const CONTEXT_DEEP = {
+      relativeFilePath: 'src/contract/orders/cli/getUser.ts',
+    } as any;
+
     it('rewrites a deep-relative path (../../../)', async () => {
       const contents = `import { userDao } from '../../../data/dao/userDao';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT_DEEP);
       expect(result.contents).toEqual(
         `import { userDao } from '../../../access/daos/userDao';`,
       );
@@ -470,7 +479,7 @@ import { calculate } from '@/src/domain.operations/billing/calculate';
 
     it('rewrites a multi-named import on one line', async () => {
       const contents = `import { userDao, orderDao, invoiceDao } from '@/src/data/dao/index';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(
         `import { userDao, orderDao, invoiceDao } from '@/src/access/daos/index';`,
       );
@@ -478,7 +487,7 @@ import { calculate } from '@/src/domain.operations/billing/calculate';
 
     it('rewrites a default + named mixed import', async () => {
       const contents = `import daoDefault, { userDao } from '@/src/data/dao/userDao';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT);
       expect(result.contents).toEqual(
         `import daoDefault, { userDao } from '@/src/access/daos/userDao';`,
       );
@@ -490,7 +499,7 @@ import { userDao, orderDao } from '../../../data/dao/index';
 export { calculate } from '@/src/logic/orders/calculate';
 export * from '@/src/services/userService';
 import { stripe } from '@/src/data/clients/stripe';`;
-      const result = await fix(contents, {} as any);
+      const result = await fix(contents, CONTEXT_DEEP);
       expect(result.contents)
         .toEqual(`import type { User } from '@/src/domain.objects/User';
 import { userDao, orderDao } from '../../../access/daos/index';
@@ -504,15 +513,15 @@ import { stripe } from '@/src/access/sdks/stripe';`);
     it('fix(fix(x)) === fix(x) — the output is a fixed point', async () => {
       const contents = `import { userDao } from '../data/dao/userDao';
 import { calculate } from '../logic/calculate';`;
-      const once = (await fix(contents, {} as any)).contents;
-      const twice = (await fix(once, {} as any)).contents;
+      const once = (await fix(contents, CONTEXT)).contents;
+      const twice = (await fix(once, CONTEXT)).contents;
       expect(twice).toEqual(once);
     });
 
     it('check throws on the fixed output — the migrated paths no longer match, so declapract fix cannot loop', async () => {
       const contents = `import { userDao } from '../data/dao/userDao';`;
-      const fixed = (await fix(contents, {} as any)).contents as string;
-      expect(() => check(fixed, {} as any)).toThrow();
+      const fixed = (await fix(contents, CONTEXT)).contents as string;
+      expect(() => check(fixed, CONTEXT)).toThrow();
     });
   });
 
