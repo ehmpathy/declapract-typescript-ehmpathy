@@ -43,7 +43,7 @@ exports[`provision-github implicit-package-privacy given: [case2] a repo whose p
   ✓ evaluated practice:provision-github
 📖 displaying results...
   * [NO_CHANGE] __snapshots__/declapract.use.yml.declapract.test.ts.snap
-  * [NO_CHANGE] __snapshots__/package.json.declapract.test.ts.snap
+  * [NO_CHANGE] __snapshots__/package.json.declapract.integration.test.ts.snap
   * [NO_CHANGE] provision/github/environment/import-existing-repo.sh
   * [NO_CHANGE] provision/github/environment/main.tf
   * [NO_CHANGE] provision/github/environment/versions.tf
@@ -58,5 +58,6 @@ exports[`provision-github implicit-package-privacy given: [case2] a repo whose p
   * [NO_CHANGE] declapract.use.yml.declapract.test.ts
   * [FIX_MANUAL] package.json
     ✕ practice:provision-github.bad-practice.implicit-package-privacy-unknowable 
+  * [NO_CHANGE] package.json.declapract.integration.test.ts
   * [NO_CHANGE] package.json.declapract.test.ts"
 `;
