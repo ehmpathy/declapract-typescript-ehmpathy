@@ -149,6 +149,14 @@ describe('provision-github implicit-package-privacy', () => {
         expect(JSON.parse(scene.before)).not.toHaveProperty('private');
         expect(JSON.parse(scene.after)).toHaveProperty('private', true);
       });
+
+      // .note = this pins the extant upstream defect so the path stays visible: it reddens once
+      //         declapract's CONTAINS fix writes the floor version (ehmpathy/declapract#118). on red,
+      //         retire this then and lean on vision case=2 [t2], the cured path (fulcrum F1)
+      then('[#816] an absent templated dep is written as its raw @declapract{…} value, until declapract#118 ships', () => {
+        expect(scene.before).not.toContain('@declapract{');
+        expect(scene.after).toContain('@declapract{check.minVersion(');
+      });
     });
 
     // the whole-file bytes are not compared: a file-scoped apply runs every practice that declares
