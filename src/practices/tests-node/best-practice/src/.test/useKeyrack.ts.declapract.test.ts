@@ -568,6 +568,41 @@ describe('useKeyrack', () => {
     });
   });
 
+  given('[case2.2] a repo with no aws account, whose repo=.this extend alone declares AWS_PROFILE', () => {
+    // .teeth = read AWS_PROFILE from the root manifest alone and the bar drops; this reddens
+    when('[t0] useKeyrack runs lenient by default', () => {
+      const env: NodeJS.ProcessEnv = { AWS_PROFILE: 'my-sso-profile' };
+      const stub = genKeyrackStub();
+      useKeyrack(
+        { env: 'test' },
+        {
+          env,
+          cwd: '/repo',
+          keyrack: stub.keyrack,
+          readText: asReadText({
+            [KEYRACK_YML]: 'org: ehmpathy\nextends:\n  - .agent/repo=.this/role=test/keyrack.yml\nenv.test: null',
+            '/repo/.agent/repo=.this/role=test/keyrack.yml': 'env.test:\n  - AWS_PROFILE',
+            [USE_YML]: 'useCase: npm-package',
+          }),
+          exportCreds: () => ({ AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE' }),
+        },
+      );
+
+      then('the ec2 metadata service is barred', () => {
+        expect(env.AWS_EC2_METADATA_DISABLED).toEqual('true');
+      });
+
+      then('the own aws key is sourced strict by name', () => {
+        expect(stub.calls).toContainEqual({
+          env: 'test',
+          owner: 'ehmpath',
+          key: 'AWS_PROFILE',
+          mode: 'strict',
+        });
+      });
+    });
+  });
+
   given('[case3] a repo that declares an aws account, with static creds already in env', () => {
     when('[t0] useKeyrack runs', () => {
       const env: NodeJS.ProcessEnv = {
@@ -899,24 +934,29 @@ describe('useKeyrack', () => {
   });
 
   given('[case11] a repo that extends a repo=.this manifest absent from disk', () => {
-    when('[t1] useKeyrack runs lenient, with no aws auth', () => {
-      // .teeth = walk own extends on every boot and this lenient boot refuses on an extend it never gates
-      const stub = genKeyrackStub();
-      useKeyrack(
-        { env: 'test' },
-        {
-          env: {},
-          cwd: '/repo',
-          keyrack: stub.keyrack,
-          readText: asReadText({
-            [KEYRACK_YML]: 'org: ehmpathy\nextends:\n  - .agent/repo=.this/role=test/keyrack.yml\nenv.test: null',
-            [USE_YML]: 'useCase: npm-package',
-          }),
-        },
+    when('[t1] useKeyrack runs lenient, with no aws account in declapract.use.yml', () => {
+      // .teeth = read the root manifest alone for AWS_PROFILE and this boot proceeds blind to the
+      //          absent extend, which may be the one that declares it; the bar would fail open
+      const error = getError(() =>
+        useKeyrack(
+          { env: 'test' },
+          {
+            env: {},
+            cwd: '/repo',
+            keyrack: genKeyrackStub().keyrack,
+            readText: asReadText({
+              [KEYRACK_YML]: 'org: ehmpathy\nextends:\n  - .agent/repo=.this/role=test/keyrack.yml\nenv.test: null',
+              [USE_YML]: 'useCase: npm-package',
+            }),
+          },
+        ),
       );
 
-      then('the boot proceeds: the extends are walked only under strict', () => {
-        expect(stub.calls).toEqual([{ env: 'test', owner: 'ehmpath', mode: 'lenient' }]);
+      then('it refuses by name too: an unread own manifest may declare the aws profile', () => {
+        expect(error).toBeInstanceOf(ConstraintError);
+        expect(error.message).toContain(
+          'extended keyrack manifest not found: .agent/repo=.this/role=test/keyrack.yml',
+        );
       });
     });
 

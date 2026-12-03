@@ -336,6 +336,37 @@ import { constants } from '../../constants';`;
 import { constants } from '../constants';`);
       expect(result).toMatchSnapshot();
     });
+
+    it('should repoint a nested barrel in domain/objects/sub/, as any nested file', async () => {
+      // .teeth = a barrel-only branch that repoints direct children alone leaves '../../constants',
+      //          which names src/constants after the move; the adopter's build breaks
+      const contents = `export * from './Leaf';
+export { constants } from '../../constants';`;
+      const result = await fix(contents, {
+        relativeFilePath: 'src/domain/objects/sub/index.ts',
+      } as any);
+
+      expect(result.relativeFilePath).toEqual('src/domain.objects/sub/index.ts');
+      expect(result.contents).toEqual(`export * from './Leaf';
+export { constants } from '../constants';`);
+    });
+
+    it('should repoint require and jest.mock specifiers, and leave every other string as written', async () => {
+      // .teeth = an `import|export … '…'` scan rewrote `export const OUT = '../out'` and skipped
+      //          `require` and `jest.mock`, so a test's mock named a module that moved away
+      const contents = `export const OUT = '../out';
+const { constants } = require('../constants');
+jest.mock('../constants');
+const lazy = () => import('../constants');`;
+      const result = await fix(contents, {
+        relativeFilePath: 'src/domain/objects/Invoice.ts',
+      } as any);
+
+      expect(result.contents).toEqual(`export const OUT = '../out';
+const { constants } = require('./constants');
+jest.mock('./constants');
+const lazy = () => import('./constants');`);
+    });
   });
 
   /**
@@ -364,6 +395,12 @@ export * from './constants';`,
         description: 'a nested file under domain/objects/nested/',
         relativeFilePath: 'src/domain/objects/nested/Deep.ts',
         contents: `import { User } from '../User';`,
+      },
+      {
+        description: 'a nested barrel under domain/objects/sub/',
+        relativeFilePath: 'src/domain/objects/sub/index.ts',
+        contents: `export * from './Leaf';
+export { constants } from '../../constants';`,
       },
       {
         description: 'a _topublish package domain dir',

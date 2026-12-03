@@ -268,18 +268,21 @@ export const useKeyrack = (
   // it runs first, so a manifest keyrack cannot read is reported by keyrack itself
   keyrackSdk.source({ env, owner, mode: 'lenient' });
 
+  // read the keys the repo itself declares, across its root manifest and every repo=.this extend.
+  // the walk runs on every boot: an own manifest it cannot read refuses by name, since it may
+  // declare the AWS_PROFILE that gates the metadata bar below
+  const keysOwn = getAllOwnKeyrackKeyNames(
+    { manifest: { path: KEYRACK_MANIFEST_PATH, text: manifestText }, cwd, env },
+    { readText },
+  );
+
   // only aws consumers need the metadata bar, strict mode, and the static-cred export. either source
-  // marks one: an aws account in declapract.use.yml, or an AWS_PROFILE the root manifest declares,
-  // so a repo with no declapract.use.yml keeps the bar. the root alone is read here: its extends are
-  // walked only under strict, so a lenient boot never refuses on an extend it does not gate
-  const manifestRoot = { path: KEYRACK_MANIFEST_PATH, text: manifestText };
+  // marks one: an aws account in declapract.use.yml, or an AWS_PROFILE any own manifest declares,
+  // so a repo with no declapract.use.yml keeps the bar
   const requiresAwsAuth =
     isAwsAuthDeclared({
       useYmlText: readText({ path: join(cwd, 'declapract.use.yml') }),
-    }) ||
-    getAllKeyrackKeyNamesForEnv({ manifests: [manifestRoot], env }).includes(
-      'AWS_PROFILE',
-    );
+    }) || keysOwn.includes('AWS_PROFILE');
 
   // strict under aws auth, else the caller's mode (lenient by default)
   const mode = requiresAwsAuth ? 'strict' : (input?.mode ?? 'lenient');
@@ -287,11 +290,7 @@ export const useKeyrack = (
   // under strict, gate each key the repo itself declares, by name; an absent own key refuses.
   // a refusal here names a key the repo's own tests read: set it in keyrack, never relax the mode
   if (mode === 'strict')
-    for (const key of getAllOwnKeyrackKeyNames(
-      { manifest: manifestRoot, cwd, env },
-      { readText },
-    ))
-      keyrackSdk.source({ env, owner, key, mode: 'strict' });
+    for (const key of keysOwn) keyrackSdk.source({ env, owner, key, mode: 'strict' });
 
   // set ACCESS for sdk-environment when the access is not the default `test`
   if (env !== 'test') processEnv.ACCESS = env;
@@ -385,7 +384,6 @@ const isString = (value: unknown): value is string => typeof value === 'string';
  * .note = each path is cast to its canonical posix form before the prefix test, so
  *         `./.agent/repo=.this/x` is own and `.agent/repo=.this/../repo=<pkg>/x` (another
  *         package's manifest) is not.
- * .note = exported only so it can be exercised in isolation; treat it as internal, with no stable surface to import it by.
  */
 export const getAllOwnKeyrackManifestPaths = (input: {
   manifest: { path: string; text: string };
@@ -511,7 +509,6 @@ const getAllKeyrackEntriesForEnv = (input: {
  *         manifests.
  * .why  = the own-key gate sources each name once, strict. a key listed in both sections, or in two
  *         manifests, is still one key.
- * .note = exported only so it can be exercised in isolation; treat it as internal, with no stable surface to import it by.
  */
 export const getAllKeyrackKeyNamesForEnv = (input: {
   manifests: Array<{ path: string; text: string }>;
@@ -528,11 +525,8 @@ export const getAllKeyrackKeyNamesForEnv = (input: {
 /**
  * .what = collect the deduped key names the repo itself declares for an env: across its root
  *         manifest and each `repo=.this` manifest it extends, as deep as they nest.
- * .why  = the one list the strict gate walks; the walk's chain of paths stays inside, so
- *         the caller names only what it reads.
- * .note = removal: once rhachet's source offers strict over own keys alone, the strict loop in
- *         `useKeyrack`, this leaf, every leaf below it, and the `yaml` import go; the boot becomes
- *         one `keyrackSdk.source` call again.
+ * .why  = the one list the aws-auth read and the strict gate share; the walk's chain of paths
+ *         stays inside, so the caller names only what it reads.
  */
 const getAllOwnKeyrackKeyNames = (
   input: { manifest: { path: string; text: string }; cwd: string; env: string },
