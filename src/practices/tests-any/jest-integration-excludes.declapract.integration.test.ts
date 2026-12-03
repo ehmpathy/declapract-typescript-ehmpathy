@@ -2,8 +2,9 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
+import { ConstraintError } from 'helpful-errors';
 import type { Config } from 'jest';
-import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
+import { genTempDir, getError, given, then, useBeforeAll, when } from 'test-fns';
 
 import { getModuleExportsFromTsSource } from '../../utils/getModuleExportsFromTsSource';
 
@@ -29,16 +30,17 @@ const EXCLUDES_SOURCE = "export default ['\\\\.real\\\\.integration\\\\.test\\\\
  * .note = the config's `__dirname` and `process` are stood in; its two builtin requires are real, and
  *         the excludes file is read through the same source evaluator, so the seam runs as written
  */
-const listSuites = (input: { practice: string; withExcludes: boolean }) => {
+const listSuites = (input: { practice: string; slug: string; excludesSource: string | null }) => {
   const rootDir = join(
-    realpathSync(genTempDir({ slug: `jest-excludes-${input.practice}-${input.withExcludes}` })),
+    realpathSync(genTempDir({ slug: `jest-excludes-${input.practice}-${input.slug}` })),
     'clone',
   );
   for (const file of ['src/a.integration.test.ts', 'src/b.real.integration.test.ts']) {
     mkdirSync(dirname(join(rootDir, file)), { recursive: true });
     writeFileSync(join(rootDir, file), "test('x', () => undefined);\n");
   }
-  if (input.withExcludes) writeFileSync(join(rootDir, 'jest.integration.excludes.ts'), EXCLUDES_SOURCE);
+  if (input.excludesSource !== null)
+    writeFileSync(join(rootDir, 'jest.integration.excludes.ts'), input.excludesSource);
 
   const source = readFileSync(
     join(__dirname, '..', input.practice, 'best-practice', 'jest.integration.config.ts'),
@@ -49,6 +51,7 @@ const listSuites = (input: { practice: string; withExcludes: boolean }) => {
     requireStub: (id) => {
       if (id === 'node:fs') return { existsSync };
       if (id === 'node:path') return { join };
+      if (id === 'helpful-errors') return { ConstraintError };
       if (id.endsWith('jest.integration.excludes.ts'))
         return getModuleExportsFromTsSource({
           source: readFileSync(id, 'utf-8'),
@@ -83,7 +86,9 @@ describe('jest.integration.excludes.ts seam', () => {
   for (const twin of TWINS) {
     given(`[case] the ${twin.name} integration config`, () => {
       when('[t0] the repo has a jest.integration.excludes.ts', () => {
-        const scene = useBeforeAll(async () => listSuites({ practice: twin.practice, withExcludes: true }));
+        const scene = useBeforeAll(async () =>
+          listSuites({ practice: twin.practice, slug: 'present', excludesSource: EXCLUDES_SOURCE }),
+        );
 
         then('[#829] the repo excludes are merged: the excluded suite is not listed', () => {
           expect(scene.stderr).toEqual('');
@@ -92,11 +97,23 @@ describe('jest.integration.excludes.ts seam', () => {
       });
 
       when('[t1] the repo has no jest.integration.excludes.ts', () => {
-        const scene = useBeforeAll(async () => listSuites({ practice: twin.practice, withExcludes: false }));
+        const scene = useBeforeAll(async () =>
+          listSuites({ practice: twin.practice, slug: 'absent', excludesSource: null }),
+        );
 
         then('[#829] the seam is a no-op: every integration suite is listed', () => {
           expect(scene.stderr).toEqual('');
           expect(scene.listed).toEqual(['src/a.integration.test.ts', 'src/b.real.integration.test.ts']);
+        });
+      });
+
+      when('[t2] the repo jest.integration.excludes.ts exports a string, not an array', () => {
+        then('[#829] the config refuses it, named, rather than spread one pattern per char and list naught', async () => {
+          const error = await getError(async () =>
+            listSuites({ practice: twin.practice, slug: 'string', excludesSource: "export default 'real';\n" }),
+          );
+          expect(error).toBeInstanceOf(ConstraintError);
+          expect(error.message).toContain('jest.integration.excludes.ts must default-export an array');
         });
       });
     });

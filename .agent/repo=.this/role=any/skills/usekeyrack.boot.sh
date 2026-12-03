@@ -35,10 +35,7 @@
 ######################################################################
 set -euo pipefail
 
-ROOT="$(git rev-parse --show-toplevel)"
-cd "$ROOT"
-
-# parse args
+# parse args first, so --help prints anywhere, even outside a repo
 DIR=""
 ACCESS="test"
 MODE="strict"
@@ -56,6 +53,14 @@ while [[ $# -gt 0 ]]; do
     *) echo "✋ ConstraintError: unknown option: $1" >&2; echo "   └─ see: rhx usekeyrack.boot --help" >&2; exit 2 ;;
   esac
 done
+
+# find this repo; outside one, the template path has no root, so refuse with the fix
+if ! ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"; then
+  echo "✋ ConstraintError: not inside a git repo" >&2
+  echo "   └─ run from within the declapract-typescript-ehmpathy repo, whose template the boot loads" >&2
+  exit 2
+fi
+cd "$ROOT"
 
 # validate input
 if [[ -z "$DIR" ]]; then
@@ -101,7 +106,8 @@ done
 # this repo, so the scratch dir may sit anywhere
 TEMPLATE="$ROOT/src/practices/tests-node/best-practice/src/.test/useKeyrack.ts"
 ESBUILD_REGISTER="$(node -p "require.resolve('esbuild-register')")"
-COMMAND="require('$TEMPLATE').useKeyrack({ env: '$ACCESS', owner: '$OWNER', mode: '$MODE' })"
+# the values ride argv, never the js source, so a quote in a path or flag cannot break the parse
+COMMAND="const [template, env, owner, mode] = process.argv.slice(1); require(template).useKeyrack({ env, owner, mode })"
 
 echo "🐢 lets ride..."
 echo ""
@@ -120,7 +126,7 @@ if [[ ! -d "$DIR/.git" ]]; then git init -q "$DIR"; fi
 OUT_DIR="$(mktemp -d)"
 set +e
 (cd "$DIR" && env -i PATH="$PATH" HOME="$HOME" "${GRANTS[@]+"${GRANTS[@]}"}" \
-  node -r "$ESBUILD_REGISTER" -e "$COMMAND" >"$OUT_DIR/stdout" 2>"$OUT_DIR/stderr")
+  node -r "$ESBUILD_REGISTER" -e "$COMMAND" "$TEMPLATE" "$ACCESS" "$OWNER" "$MODE" >"$OUT_DIR/stdout" 2>"$OUT_DIR/stderr")
 STATUS=$?
 set -e
 

@@ -1,11 +1,14 @@
 import type { FileCheckFunction, FileFixFunction } from 'declapract';
 
 /**
- * .what = the symbols `simple-type-guards` exported, that `type-fns@1.21.2` exports under the same name
+ * .what = the symbols `simple-type-guards` exported, that `type-fns` exports under the same name
+ *         since 1.21.2, so at the domain practice's floor (1.21.4) too
  * .why  = #848.2: the package.json half of this practice drops the dep, so each import of it must
  *         move to `type-fns`, or the file fails tsc with TS2307
+ * .note = `genSimpleTypeGuardsImportDeclaration.test.ts` reads each twin off the installed `type-fns`,
+ *         so a twin it drops goes red here, never in a consumer's tsc
  */
-const TYPE_FNS_TWINS = ['isPresent', 'createIsOfEnum', 'HasMetadata'];
+export const TYPE_FNS_TWINS = ['isPresent', 'createIsOfEnum', 'HasMetadata'];
 
 const SPECIFIER_PATTERN = /(['"])simple-type-guards\1/;
 
@@ -22,41 +25,46 @@ const check: FileCheckFunction = (contents) => {
 };
 
 /**
- * .what = moves each named import of `simple-type-guards` onto `type-fns`
- * .why  = a symbol with no `type-fns` twin cannot be moved by rote, so the fix refuses, and the file
- *         is left as it was: a throw writes naught
+ * .what = the exported names a named import clause reads, with `type` and `as` aliases stripped
+ * .note = `{ type HasMetadata as Meta, isPresent }` → `['HasMetadata', 'isPresent']`
  */
-const fix: FileFixFunction = (contents, context) => {
-  if (!contents) return { contents };
-  const file = context?.relativeFilePath ?? 'unknown file';
+const getAllClauseSymbols = (input: { clauseBody: string }): string[] =>
+  input.clauseBody.split(',').flatMap((part) => {
+    const name = part
+      .trim()
+      .replace(/^type\s+/, '')
+      .split(/\s+as\s+/)[0]!
+      .trim();
+    return name ? [name] : [];
+  });
 
-  // refuse on the first symbol that has no twin, before any byte is rewritten
-  for (const clause of contents.matchAll(NAMED_CLAUSE_PATTERN)) {
-    const symbols = (clause[1] ?? '').split(',').flatMap((part) => {
-      const name = part
-        .trim()
-        .replace(/^type\s+/, '')
-        .split(/\s+as\s+/)[0]!
-        .trim();
-      return name ? [name] : [];
-    });
-    const orphan = symbols.find((symbol) => !TYPE_FNS_TWINS.includes(symbol));
-    if (orphan)
-      throw new Error(
-        `✋ ConstraintError: no type-fns twin for ${orphan} (in ${file})`,
-      );
-  }
+/**
+ * .what = whether every named import of `simple-type-guards` in a file has a `type-fns` twin
+ */
+const isEveryImportTwinned = (input: { contents: string }): boolean =>
+  [...input.contents.matchAll(NAMED_CLAUSE_PATTERN)].every((clause) =>
+    getAllClauseSymbols({ clauseBody: clause[1] ?? '' }).every((symbol) =>
+      TYPE_FNS_TWINS.includes(symbol),
+    ),
+  );
+
+/**
+ * .what = moves each named import of `simple-type-guards` onto `type-fns`
+ * .why  = a symbol with no `type-fns` twin, or a default, namespace, require, or dynamic form, cannot
+ *         be moved by rote. the fix then returns the file as found, so declapract plans it as
+ *         FIX_MANUAL and a human moves it. a throw here would be worse: declapract calls the fix in
+ *         the same try as the check, so a throw grades the file PASS and drops it from the plan
+ */
+const fix: FileFixFunction = (contents) => {
+  if (!contents) return { contents };
+  if (!isEveryImportTwinned({ contents })) return { contents };
 
   const moved = contents.replace(NAMED_CLAUSE_PATTERN, (statement) =>
     statement.replace(SPECIFIER_PATTERN, "'type-fns'"),
   );
 
-  // a default, namespace, require, or dynamic form has no named symbol to pair: refuse it too
-  if (SPECIFIER_PATTERN.test(moved))
-    throw new Error(
-      `✋ ConstraintError: no type-fns twin for a non-named import of simple-type-guards (in ${file})`,
-    );
-
+  // a form with no named symbol to pair is left for a human, the whole file as found
+  if (SPECIFIER_PATTERN.test(moved)) return { contents };
   return { contents: moved };
 };
 

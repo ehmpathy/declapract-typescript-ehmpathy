@@ -66,6 +66,26 @@ describe('domain best-practice package.json', () => {
     });
   });
 
+  given('[#825] a repo at the floors, with unsorted dependencies and a type-fns twin', () => {
+    const before = asContents({
+      dependencies: {
+        'type-fns': '1.21.4',
+        zod: '3.22.0',
+        'domain-objects': '0.34.0',
+      },
+      devDependencies: { 'type-fns': '1.21.3', jest: '29.7.0' },
+    });
+
+    when('the fix runs', () => {
+      then('only the twin drops: dependencies keep their order, since no floor rose', async () => {
+        const { contents: once } = await fix(before, {} as any);
+        const pkg = JSON.parse(once!);
+        expect(Object.keys(pkg.dependencies)).toEqual(['type-fns', 'zod', 'domain-objects']);
+        expect(pkg.devDependencies).toEqual({ jest: '29.7.0' });
+      });
+    });
+  });
+
   given('[#825] a repo with a higher type-fns devDependency and no runtime entry', () => {
     then('the higher version carries over to dependencies', async () => {
       const before = asContents({

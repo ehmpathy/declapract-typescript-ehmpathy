@@ -162,19 +162,19 @@ describe('check.timestamps guard', () => {
     });
   });
 
-  // #836: the refusal names staged files, and ends on a hint that fits the file
-  given('[case1b] the refusal text (#836)', () => {
+  // #836, #844 item 1: the refusal names staged files, and ends on a hint that fits the file
+  given('[case1b] the refusal text (#836, #844)', () => {
     when('[t0] a .snap file has a clock', () => {
       const dir = genStagedRepo({ 'a.test.ts.snap': 'at １４:３０:００ today\n' });
       const result = runGuard({ dir });
 
-      then('[#836] it opens on the staged-files header and names file:line', () => {
+      then('[#836][#844] it opens on the staged-files header and names file:line', () => {
         expect(result.code).toEqual(2);
         expect(result.stderr.startsWith('✋ ConstraintError: timestamps are forbidden in staged files\n')).toEqual(true);
         expect(result.stderr).not.toContain('tracked files');
         expect(result.stderr).toContain('   ├─ file: a.test.ts.snap:1\n');
       });
-      then('[#836] it ends on the resnap hint, written to stderr once', () => {
+      then('[#836][#844] it ends on the resnap hint, written to stderr once', () => {
         expect(result.stderr).toContain(
           '   └─ 🥥 did you know? mask the clock in the test, then run `rhx git.repo.test --what unit --mode apply --resnap`\n',
         );
@@ -183,11 +183,27 @@ describe('check.timestamps guard', () => {
       });
     });
 
+    when('[t0.1] an integration or acceptance .snap file has a clock', () => {
+      const integration = runGuard({
+        dir: genStagedRepo({ 'a.integration.test.ts.snap': 'at １４:３０:００ today\n' }),
+      });
+      const acceptance = runGuard({
+        dir: genStagedRepo({ 'a.acceptance.test.ts.snap': 'at １４:３０:００ today\n' }),
+      });
+
+      then('[#836][#844] the resnap hint names the suite the snapshot belongs to', () => {
+        expect(integration.stderr).toContain('`rhx git.repo.test --what integration --mode apply --resnap`');
+        expect(acceptance.stderr).toContain(
+          '`rhx git.repo.test --what acceptance --against local --env test --mode apply --resnap`',
+        );
+      });
+    });
+
     when('[t1] a doc has a clock', () => {
       const dir = genStagedRepo({ 'doc.md': 'see run.２０２６-０６-２５_１４-３０-００.log\n' });
       const result = runGuard({ dir });
 
-      then('[#836] it ends on the mask hint, with no resnap line', () => {
+      then('[#836][#844] it ends on the mask hint, with no resnap line', () => {
         expect(result.code).toEqual(2);
         expect(result.stderr).toContain(
           '   └─ 🥥 did you know? mask the clock (for a stamped log path in a doc, cite the log by its role)\n',

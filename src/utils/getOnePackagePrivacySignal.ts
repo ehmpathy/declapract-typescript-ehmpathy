@@ -7,11 +7,11 @@
  *         a service signal: the `cicd-service` practice in play (a service fails closed, to private).
  *         a public signal outranks a service signal; with neither, the answer is unknowable
  */
-export const getPackagePrivacySignal = (
+export const getOnePackagePrivacySignal = (
   input: { pkg: Record<string, any> },
-  context: { projectPractices?: string[] },
+  context?: { projectPractices?: string[] },
 ): { private: boolean } | null => {
-  const practices = context.projectPractices ?? [];
+  const practices = context?.projectPractices ?? [];
   if (input.pkg.publishConfig?.access === 'public') return { private: false };
   if (practices.includes('cicd-package')) return { private: false };
   if (practices.includes('cicd-service')) return { private: true };

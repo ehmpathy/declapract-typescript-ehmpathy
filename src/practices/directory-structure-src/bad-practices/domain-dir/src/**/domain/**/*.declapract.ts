@@ -2,63 +2,74 @@ import { FileCheckType, type FileFixFunction } from 'declapract';
 
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { asCodeWithoutComments } from '../../../../../../../../utils/asCodeWithoutComments';
 
 // if files exist in any /domain/, this is a bad practice
 export const check = FileCheckType.EXISTS;
 
 /**
- * .what = whether a file is an outer `domain/index.ts` barrel that only forwards `./objects`,
- *         beside an inner `domain/objects/index.ts` barrel.
- * .why  = both barrels move onto one path, `domain.objects/index.ts`. the outer one, once its
- *         `./objects` forward is stripped, holds no export — and if it wins the path, every domain
- *         export vanishes from the barrel with no error (#655). the inner barrel holds the real
- *         list, so the outer one must yield the path to it.
+ * .what = one `export * from './…'` forward line; group 1 is its specifier
  */
 const FORWARD_LINE = /^export\s+\*\s+from\s+['"](\.\/[^'"]+)['"];?$/;
+
+/**
+ * .what = the contents of a file on disk, or null when the file is absent
+ * .why  = the one disk read this fix performs; every caller composes it by name
+ */
+const getOneFileContents = (input: { absolutePath: string }): string | null =>
+  existsSync(input.absolutePath)
+    ? readFileSync(input.absolutePath, 'utf-8')
+    : null;
 
 /**
  * .what = the code lines of a barrel, comments dropped
  */
 const asCodeLines = (contents: string): string[] =>
-  contents
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '')
+  asCodeWithoutComments({ source: contents })
     .split('\n')
     .flatMap((line) => (line.trim().length ? [line.trim()] : []));
+
+/**
+ * .what = the `./…` specifier of each forward line in a barrel
+ * .why  = the merge reads which forwards a barrel already has, so a rerun appends naught
+ */
+const getAllBarrelForwards = (input: { contents: string }): string[] =>
+  asCodeLines(input.contents).flatMap((line) => {
+    const forward = line.match(FORWARD_LINE)?.[1];
+    return forward ? [forward] : [];
+  });
 
 /**
  * .what = the `./…` forwards an outer `domain/index.ts` barrel has beside its `./objects` forward,
  *         or null when the file is not such a barrel (a line that is no `export * from './…'` forward,
  *         or no `./objects` forward at all)
- * .why  = #848.3: an outer barrel of `./objects` plus `./constants` is still a pure forwarder, and
- *         must yield the path to the inner barrel too, with its other forwards carried along.
+ * .why  = both barrels move onto one path, `domain.objects/index.ts`. the outer one, once its
+ *         `./objects` forward is stripped, has no export of its own, so it must yield the path to
+ *         the inner barrel, or every domain export vanishes from the barrel with no error (#655).
+ *         an outer barrel of `./objects` plus `./constants` is still a pure forwarder, and yields
+ *         too, with its other forwards carried along (#848.3)
  */
 const asOuterBarrelForwards = (input: {
   contents: string;
 }): string[] | null => {
-  const specifiers = asCodeLines(input.contents).flatMap((line) => [
-    line.match(FORWARD_LINE)?.[1] ?? null,
-  ]);
-  if (specifiers.some((specifier) => specifier === null)) return null;
-  if (!specifiers.includes('./objects')) return null;
-  return specifiers
-    .filter((specifier): specifier is string => specifier !== './objects')
-    .flatMap((specifier) => [specifier.replace(/^\.\/objects\//, './')]);
+  const lines = asCodeLines(input.contents);
+  const forwards = getAllBarrelForwards({ contents: input.contents });
+  if (forwards.length !== lines.length) return null;
+  if (!forwards.includes('./objects')) return null;
+  return forwards
+    .filter((forward) => forward !== './objects')
+    .flatMap((forward) => [forward.replace(/^\.\/objects\//, './')]);
 };
 
 /**
  * .what = the barrel contents, with each forward it lacks appended
  * .note = a union, so a rerun appends naught
  */
-const withForwardsCarried = (input: {
+const asContentsWithForwardsCarried = (input: {
   contents: string;
   forwards: string[];
 }): string => {
-  const present = new Set(
-    asCodeLines(input.contents).flatMap((line) => [
-      line.match(FORWARD_LINE)?.[1],
-    ]),
-  );
+  const present = new Set(getAllBarrelForwards({ contents: input.contents }));
   const absent = input.forwards.filter((forward) => !present.has(forward));
   if (!absent.length) return input.contents;
   const lines = absent.flatMap((forward) => [`export * from '${forward}';`]);
@@ -66,199 +77,237 @@ const withForwardsCarried = (input: {
 };
 
 /**
+ * .what = an import specifier's `..` prefix, one level shorter
+ * .why  = a direct child of `domain/objects/` moves up one dir, so each relative import loses one
+ *         `..`: '../X' → './X', '..' → '.', '../../X' → '../X', '../..' → '..' (#848.4)
+ */
+const asRepointedDotDotPrefix = (input: {
+  dotDots: string;
+  slash: string;
+}): string => {
+  const count = input.dotDots.split('/').length;
+  if (count === 1) return `.${input.slash}`;
+  return `${Array(count - 1)
+    .fill('..')
+    .join('/')}${input.slash}`;
+};
+
+/**
+ * .what = the contents with each relative import and export specifier repointed one level up
+ */
+const asContentsWithDotDotsRepointed = (input: { contents: string }): string =>
+  input.contents.replace(
+    /((?:import|export)[^'"]*['"])((?:\.\.\/)*\.\.)(?:(\/)|(?=['"]))/g,
+    (_match, importPrefix: string, dotDots: string, slash?: string) =>
+      `${importPrefix}${asRepointedDotDotPrefix({ dotDots, slash: slash ?? '' })}`,
+  );
+
+/**
+ * .what = the contents of a `domain/**\/index.ts` barrel, with its paths moved to `domain.objects`
+ * .why  = `./objects` flattens into the root, so its forward drops and `./objects/Foo` reads `./Foo`
+ */
+const asBarrelContentsMoved = (input: { contents: string }): string =>
+  input.contents
+    // export * from './objects' → remove (objects dir flattened to root)
+    .replace(/export\s+\*\s+from\s+['"]\.\/objects['"];?\n?/g, '')
+    // ./objects/Foo → ./Foo
+    .replace(/(['"])\.\/objects\//g, '$1./')
+    // ../domain/objects/Foo → ../domain.objects/Foo (for cross-references)
+    .replace(/(['"])([^'"]*?)\/domain\/objects\//g, '$1$2/domain.objects/')
+    // ../domain/Foo → ../domain.objects/Foo
+    .replace(/(['"])([^'"]*?)\/domain\//g, '$1$2/domain.objects/');
+
+/**
+ * .what = the path a `/domain/` file moves to
+ * .note = the lookahead leaves the slash after each segment unconsumed, so adjacent segments
+ *         (`/domain/domain/`) each move. a consumed slash left the second `domain` segment in
+ *         place, which the `src/**\/domain/**\/*` glob then matched again on the next apply.
+ */
+const asPathMoved = (input: { relativeFilePath: string }): string =>
+  input.relativeFilePath
+    .replace(/\/domain\/objects(?=\/)/g, '/domain.objects')
+    .replace(/\/domain(?=\/)/g, '/domain.objects');
+
+/**
  * .what = the forwards of the outer barrel that sits beside the inner `domain/objects/index.ts`, if any
  */
-const readOuterForwardsBesideInner = (input: {
+const getAllOuterForwardsBesideInner = (input: {
   innerRelativeFilePath: string;
   projectRoot: string | null;
 }): string[] => {
   if (!input.projectRoot) return [];
-  const outerPath = path.join(
-    input.projectRoot,
-    path.dirname(path.dirname(input.innerRelativeFilePath)),
-    'index.ts',
-  );
-  if (!existsSync(outerPath)) return [];
-  return (
-    asOuterBarrelForwards({ contents: readFileSync(outerPath, 'utf-8') }) ?? []
+  const contents = getOneFileContents({
+    absolutePath: path.join(
+      input.projectRoot,
+      path.dirname(path.dirname(input.innerRelativeFilePath)),
+      'index.ts',
+    ),
+  });
+  if (!contents) return [];
+  return asOuterBarrelForwards({ contents }) ?? [];
+};
+
+/**
+ * .what = the forwards an outer barrel already landed in the merged barrel, before the inner moved
+ * .why  = the outer barrel yields in this same apply when it runs first; the inner move must keep
+ *         what it landed, or the forwards drop
+ */
+const getAllForwardsLanded = (input: {
+  movedRelativeFilePath: string;
+  relativeFilePath: string;
+  projectRoot: string | null;
+}): string[] => {
+  if (!input.projectRoot) return [];
+  if (input.movedRelativeFilePath === input.relativeFilePath) return [];
+  const contents = getOneFileContents({
+    absolutePath: path.join(input.projectRoot, input.movedRelativeFilePath),
+  });
+  if (!contents) return [];
+  return getAllBarrelForwards({ contents }).filter(
+    (forward) => forward !== './objects',
   );
 };
 
 /**
  * .what = whether a file is an outer `domain/index.ts` barrel (pure forwards, `./objects` among them),
  *         and where the inner barrel sits: not yet moved, or moved
+ * .why  = apply order across files is not guaranteed, so the outer barrel must read which side of
+ *         the move the inner one is on
  */
-const readOuterBarrelBesideInner = (input: {
+const getOneOuterBarrelBesideInner = (input: {
   contents: string | null;
   relativeFilePath: string;
   projectRoot: string | null;
 }): {
   forwards: string[];
   inner: 'unmoved' | 'moved';
-  movedPath: string;
+  innerContents: string;
+  innerRelativeFilePath: string;
 } | null => {
   if (!input.contents || !input.projectRoot) return null;
   if (!/(?:^|\/)domain\/index\.ts$/.test(input.relativeFilePath)) return null;
   const forwards = asOuterBarrelForwards({ contents: input.contents });
   if (!forwards) return null;
-  // the inner barrel, before its move or after it (apply order is not guaranteed)
-  const domainDir = path.join(
-    input.projectRoot,
-    path.dirname(input.relativeFilePath),
-  );
-  const movedAbsolute = path.join(
-    path.dirname(domainDir),
-    'domain.objects',
-    'index.ts',
-  );
-  const movedPath = path.posix.join(
+
+  // the inner barrel, after its move
+  const movedRelativeFilePath = path.posix.join(
     path.posix.dirname(path.posix.dirname(input.relativeFilePath)),
     'domain.objects',
     'index.ts',
   );
-  if (existsSync(movedAbsolute)) return { forwards, inner: 'moved', movedPath };
-  if (existsSync(path.join(domainDir, 'objects', 'index.ts')))
-    return { forwards, inner: 'unmoved', movedPath };
+  const moved = getOneFileContents({
+    absolutePath: path.join(input.projectRoot, movedRelativeFilePath),
+  });
+  if (moved !== null)
+    return {
+      forwards,
+      inner: 'moved',
+      innerContents: moved,
+      innerRelativeFilePath: movedRelativeFilePath,
+    };
+
+  // the inner barrel, before its move
+  const unmovedRelativeFilePath = path.posix.join(
+    path.posix.dirname(input.relativeFilePath),
+    'objects',
+    'index.ts',
+  );
+  const unmoved = getOneFileContents({
+    absolutePath: path.join(input.projectRoot, unmovedRelativeFilePath),
+  });
+  if (unmoved !== null)
+    return {
+      forwards,
+      inner: 'unmoved',
+      innerContents: unmoved,
+      innerRelativeFilePath: unmovedRelativeFilePath,
+    };
   return null;
 };
 
+/**
+ * .what = move a `/domain/` file to `/domain.objects/`; an outer barrel yields to the inner one
+ * .why  = an outer barrel of pure forwards has no export of its own, so if it won the merged path
+ *         every domain export would vanish with no error (#655). it carries its other forwards into
+ *         the merged barrel in the same step (#848.3)
+ */
 export const fix: FileFixFunction = (contents, context) => {
-  const projectRoot = context.getProjectRootDirectory?.() ?? null;
-
-  // an outer barrel of pure forwards yields the path to the inner barrel (#655), and carries its
-  // other forwards into the merged barrel in the same step (#848.3)
-  const outer = readOuterBarrelBesideInner({
+  const outer = getOneOuterBarrelBesideInner({
     contents,
     relativeFilePath: context.relativeFilePath,
-    projectRoot,
+    projectRoot: context.getProjectRootDirectory?.() ?? null,
   });
-  if (outer) {
-    // no other forward to carry: yield outright
-    if (!outer.forwards.length) return { contents: null };
-    // the inner barrel has not moved yet: move it in its place. this file is still on disk, so the
-    // move carries its forwards, and the result lands on the merged path, which removes this file
-    if (outer.inner === 'unmoved') {
-      const innerRelativeFilePath = path.posix.join(
-        path.posix.dirname(context.relativeFilePath),
-        'objects',
-        'index.ts',
-      );
-      const inner = readFileSync(
-        path.join(projectRoot!, innerRelativeFilePath),
-        'utf-8',
-      );
-      return fixAt(inner, {
-        ...context,
-        relativeFilePath: innerRelativeFilePath,
-      });
-    }
-    // the inner barrel moved already: carry the forwards into it, then yield
-    const moved = readFileSync(
-      path.join(projectRoot!, outer.movedPath),
-      'utf-8',
-    );
-    const merged = withForwardsCarried({
-      contents: moved,
-      forwards: outer.forwards,
-    });
-    return merged === moved
-      ? { contents: null }
-      : { contents: merged, relativeFilePath: outer.movedPath };
-  }
+  if (!outer) return fixAt(contents, context);
 
-  return fixAt(contents, context);
+  // no other forward to carry: yield outright
+  if (!outer.forwards.length) return { contents: null };
+
+  // the inner barrel has not moved yet: move it in its place. this file is still on disk, so the
+  // move carries its forwards, and the result lands on the merged path, which removes this file
+  if (outer.inner === 'unmoved')
+    return fixAt(outer.innerContents, {
+      ...context,
+      relativeFilePath: outer.innerRelativeFilePath,
+    });
+
+  // the inner barrel moved already: carry the forwards into it, then yield
+  const merged = asContentsWithForwardsCarried({
+    contents: outer.innerContents,
+    forwards: outer.forwards,
+  });
+  return merged === outer.innerContents
+    ? { contents: null }
+    : { contents: merged, relativeFilePath: outer.innerRelativeFilePath };
 };
 
+/**
+ * .what = move one `/domain/` file to its `/domain.objects/` path, its imports repointed
+ * .why  = a direct child of `domain/objects/` moves up one dir; a barrel drops its `./objects`
+ *         prefix; the inner barrel carries the outer barrel's forwards (#848.3)
+ */
 const fixAt: FileFixFunction = (contents, context) => {
   const projectRoot = context.getProjectRootDirectory?.() ?? null;
+  const newPath = asPathMoved({ relativeFilePath: context.relativeFilePath });
+  // an absent file moves as absent; an empty file moves as empty, never deleted
+  if (contents === null || contents === undefined)
+    return { contents: null, relativeFilePath: newPath };
 
-  // move any /domain/objects/* to /domain.objects/*
-  // move any /domain/* to /domain.objects/*
-  // .note = the lookahead leaves the slash after each segment unconsumed, so adjacent segments
-  //         (`/domain/domain/`) each move. a consumed slash left the second `domain` segment in
-  //         place, which the `src/**/domain/**/*` glob then matched again on the next apply.
-  const newPath = context.relativeFilePath
-    .replace(/\/domain\/objects(?=\/)/g, '/domain.objects')
-    .replace(/\/domain(?=\/)/g, '/domain.objects');
-
-  let fixedContents = contents;
-
-  // fix relative imports for files DIRECTLY in domain/objects/ that move to domain.objects/
-  // these files move UP one directory level, so reduce ../ by one
-  // note: nested files (domain/objects/nested/Deep.ts) stay at same depth, no transform
+  // a direct child of domain/objects/ moves up one dir; a nested one keeps its depth
   const isDirectChildOfDomainObjects = /\/domain\/objects\/[^/]+$/.test(
     context.relativeFilePath,
   );
-  if (fixedContents && isDirectChildOfDomainObjects) {
-    // .note = a bare '..' (no slash after it) is reached too (#848.4): '..' → '.', '../..' → '..'
-    fixedContents = fixedContents.replace(
-      /((?:import|export)[^'"]*['"])((?:\.\.\/)*\.\.)(?:(\/)|(?=['"]))/g,
-      (match, importPrefix, dotDots, slash) => {
-        const count = dotDots.split('/').length;
-        const rest = slash ?? '';
-        if (count === 1) {
-          // '../X' → './X', '..' → '.', '../' → './'
-          return `${importPrefix}.${rest}`;
-        }
-        // '../../X' → '../X', '../../../X' → '../../X', '../..' → '..', etc.
-        return `${importPrefix}${Array(count - 1)
-          .fill('..')
-          .join('/')}${rest}`;
-      },
-    );
-  }
+  const repointed = isDirectChildOfDomainObjects
+    ? asContentsWithDotDotsRepointed({ contents })
+    : contents;
 
-  // fix internal export paths in index files
-  // when domain/index.ts moves to domain.objects/index.ts,
-  // exports like './objects/User' should become './User'
-  if (
-    fixedContents &&
+  // a barrel under domain/ drops its ./objects prefix
+  const isDomainBarrel =
     context.relativeFilePath.includes('/domain/') &&
-    context.relativeFilePath.endsWith('/index.ts')
-  ) {
-    fixedContents = fixedContents
-      // export * from './objects' → remove (objects dir flattened to root)
-      .replace(/export\s+\*\s+from\s+['"]\.\/objects['"];?\n?/g, '')
-      // ./objects/Foo → ./Foo
-      .replace(/(['"])\.\/objects\//g, '$1./')
-      // ../domain/objects/Foo → ../domain.objects/Foo (for cross-references)
-      .replace(/(['"])([^'"]*?)\/domain\/objects\//g, '$1$2/domain.objects/')
-      // ../domain/Foo → ../domain.objects/Foo
-      .replace(/(['"])([^'"]*?)\/domain\//g, '$1$2/domain.objects/');
-  }
+    context.relativeFilePath.endsWith('/index.ts');
+  const barrelMoved = isDomainBarrel
+    ? asBarrelContentsMoved({ contents: repointed })
+    : repointed;
 
-  // the inner barrel carries the forwards of the outer barrel beside it into the merged barrel (#848.3)
-  if (
-    fixedContents &&
-    /(?:^|\/)domain\/objects\/index\.ts$/.test(context.relativeFilePath)
-  ) {
-    // the outer barrel yields in this same apply when it runs first, and leaves the forwards it
-    // already landed in the merged barrel: carry those too, so this move never drops them
-    const landedPath =
-      projectRoot && newPath !== context.relativeFilePath
-        ? path.join(projectRoot, newPath)
-        : null;
-    const landed =
-      landedPath && existsSync(landedPath)
-        ? asCodeLines(readFileSync(landedPath, 'utf-8')).flatMap((line) => {
-            const forward = line.match(FORWARD_LINE)?.[1];
-            return forward && forward !== './objects' ? [forward] : [];
-          })
-        : [];
-    fixedContents = withForwardsCarried({
-      contents: fixedContents,
-      forwards: [
-        ...readOuterForwardsBesideInner({
-          innerRelativeFilePath: context.relativeFilePath,
-          projectRoot,
-        }),
-        ...landed,
-      ],
-    });
-  }
+  // the inner barrel carries the forwards of the outer barrel beside it, and those already landed
+  const isInnerBarrel = /(?:^|\/)domain\/objects\/index\.ts$/.test(
+    context.relativeFilePath,
+  );
+  const carried = isInnerBarrel
+    ? asContentsWithForwardsCarried({
+        contents: barrelMoved,
+        forwards: [
+          ...getAllOuterForwardsBesideInner({
+            innerRelativeFilePath: context.relativeFilePath,
+            projectRoot,
+          }),
+          ...getAllForwardsLanded({
+            movedRelativeFilePath: newPath,
+            relativeFilePath: context.relativeFilePath,
+            projectRoot,
+          }),
+        ],
+      })
+    : barrelMoved;
 
-  return {
-    contents: fixedContents ?? null,
-    relativeFilePath: newPath,
-  };
+  return { contents: carried, relativeFilePath: newPath };
 };

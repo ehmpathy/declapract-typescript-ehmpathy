@@ -1,0 +1,18 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`implicit-package-privacy-unknowable given: [#814][#817] a package with no private key and no signal then: the readme an adopter reads beside the [FIX_MANUAL] flag names the key and both choices 1`] = `
+"A \`package.json\` with no \`private\` key, and no signal that says whether the package is public.
+
+the github wish reads \`private\` to set the repo's visibility, and \`"private": true\` blocks \`npm publish\`.
+a blind \`true\` made three public packages private, so the practice only writes \`private\` when the repo
+already says it: \`publishConfig.access: "public"\`, or the \`cicd-package\` practice, means \`false\`; the
+\`cicd-service\` practice means \`true\`. with none of these, the choice is the repo's, so this practice has
+no auto-fix: declapract plans the file as a manual fix.
+
+set one, by hand:
+- \`"private": false\` keeps the repo public, and lets \`npm publish\` ship it
+- \`"private": true\` makes the repo private
+
+the flag clears once \`package.json\` declares \`private\`.
+"
+`;

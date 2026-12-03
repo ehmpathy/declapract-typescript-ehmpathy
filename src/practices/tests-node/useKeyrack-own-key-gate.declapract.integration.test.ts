@@ -158,7 +158,7 @@ const asTextWithoutAnsi = (input: { text: string }): string =>
   input.text.replace(/\u001b\[[0-9;]*m/g, '');
 
 describe('useKeyrack own-key gate, against real rhachet keyrack', () => {
-  given('[case1] a role key absent, the own key waived by its is-optional-if-has (the incident)', () => {
+  given('[case1][#855][#850] a role key absent, the own key waived by its is-optional-if-has (the incident)', () => {
     when('[t0] the strict boot runs', () => {
       const run = useBeforeAll(async () =>
         runUseKeyrackStrict({
@@ -396,7 +396,7 @@ describe('useKeyrack own-key gate, against real rhachet keyrack', () => {
     });
   });
 
-  given('[case13] the own key granted, the role key absent (the incident, as one run)', () => {
+  given('[case13][#855][#850] the own key granted, the role key absent (the incident, as one run)', () => {
     when('[t0] the strict boot runs', () => {
       const run = useBeforeAll(async () =>
         runUseKeyrackStrict({

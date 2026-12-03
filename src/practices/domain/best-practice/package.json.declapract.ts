@@ -48,6 +48,77 @@ const getAllDevTwins = (input: {
   );
 
 /**
+ * .what = the runtime version a key below its floor is raised to
+ * .why  = a devDependencies twin at or above the floor carries its version over, so it is not lost
+ */
+const getOneVersionRaised = (input: {
+  key: string;
+  packageJSON: Record<string, any>;
+}): string => {
+  const floor = DEPENDENCY_FLOORS[input.key]!;
+  const twinVersion: string | undefined =
+    input.packageJSON.devDependencies?.[input.key];
+  if (twinVersion && !isVersionBelowFloor({ version: twinVersion, floor }))
+    return twinVersion;
+  return floor;
+};
+
+/**
+ * .what = `dependencies` with each key below its floor raised, sorted as npm writes it
+ * .why  = the sort uses the 'en' locale, as npm does, so every host writes one order. where no
+ *         floor rises (only a devDep twin drops), `dependencies` is returned as found, never resorted
+ */
+const asDependenciesRaised = (input: {
+  packageJSON: Record<string, any>;
+  keysBelow: string[];
+}): Record<string, string> => {
+  if (!input.keysBelow.length) return input.packageJSON.dependencies;
+  const raised: Record<string, string> = Object.fromEntries(
+    Array.from(input.keysBelow, (key) => [
+      key,
+      getOneVersionRaised({ key, packageJSON: input.packageJSON }),
+    ]),
+  );
+  const merged: Record<string, string> = {
+    ...input.packageJSON.dependencies,
+    ...raised,
+  };
+  return Object.fromEntries(
+    Object.entries(merged).sort(([a], [b]) => a.localeCompare(b, 'en')),
+  );
+};
+
+/**
+ * .what = `devDependencies` with each promoted key dropped, every other key in its place
+ * .why  = [#825] the runtime entry is the one that ships; a devDep twin is a stale shadow
+ */
+const asDevDependenciesWithoutTwins = (input: {
+  packageJSON: Record<string, any>;
+}): Record<string, string> => {
+  const devDependencies: Record<string, string> =
+    input.packageJSON.devDependencies ?? {};
+  return Object.fromEntries(
+    Object.entries(devDependencies).filter(
+      ([key]) => !KEYS_PROMOTED.includes(key),
+    ),
+  );
+};
+
+/**
+ * .what = the package.json with `devDependencies` dropped where it declares no dep
+ * .why  = a section emptied by the twin drop is noise; every other key keeps its place
+ */
+const asPackageJSONWithoutEmptyDevDependencies = (input: {
+  packageJSON: Record<string, any>;
+}): Record<string, any> =>
+  Object.fromEntries(
+    Object.entries(input.packageJSON).filter(
+      ([key, value]) =>
+        key !== 'devDependencies' || Object.keys(value).length > 0,
+    ),
+  );
+
+/**
  * .what = the runtime floors for `domain-objects` and `type-fns`, with no twin in `devDependencies`
  * .note = best-practice semantics: throw = violated; return = followed
  */
@@ -84,31 +155,14 @@ export const fix: FileFixFunction = (contents) => {
   const keysTwin = getAllDevTwins({ packageJSON });
   if (!keysBelow.length && !keysTwin.length) return { contents };
 
-  // a twin at or above the floor carries its version over to the runtime entry, so it is not lost
-  const dependencies: Record<string, string> = { ...packageJSON.dependencies };
-  for (const key of keysBelow) {
-    const floor = DEPENDENCY_FLOORS[key]!;
-    const twinVersion: string | undefined = packageJSON.devDependencies?.[key];
-    dependencies[key] =
-      twinVersion && !isVersionBelowFloor({ version: twinVersion, floor })
-        ? twinVersion
-        : floor;
-  }
-
-  const devDependencies: Record<string, string> = {
-    ...packageJSON.devDependencies,
-  };
-  for (const key of KEYS_PROMOTED) delete devDependencies[key];
+  // raise each key below its floor, and drop each promoted key from its devDependencies twin
+  const dependencies = asDependenciesRaised({ packageJSON, keysBelow });
+  const devDependencies = asDevDependenciesWithoutTwins({ packageJSON });
 
   // each key keeps its place; `dependencies` is added at the end when it was absent
-  const updated: Record<string, any> = { ...packageJSON };
-  updated.dependencies = Object.fromEntries(
-    Object.entries(dependencies).sort(([a], [b]) => a.localeCompare(b)),
-  );
-  // the section stays only where it still declares a dep
-  if (Object.keys(devDependencies).length)
-    updated.devDependencies = devDependencies;
-  else delete updated.devDependencies;
+  const updated = asPackageJSONWithoutEmptyDevDependencies({
+    packageJSON: { ...packageJSON, dependencies, devDependencies },
+  });
   const suffix = contents.endsWith('\n') ? '\n' : '';
   return { contents: `${JSON.stringify(updated, null, 2)}${suffix}` };
 };

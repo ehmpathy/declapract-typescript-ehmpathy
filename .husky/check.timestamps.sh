@@ -185,7 +185,13 @@ while IFS= read -r file; do
     # one write, to stderr only: git routes a hook's stdout to stderr, so a second stream prints twice
     # the last line is a hint that fits the file: a snapshot is fixed at its test, any other file by the mask alone
     TIMESTAMPS_HINT='mask the clock (for a stamped log path in a doc, cite the log by its role)'
-    if [ "${file%.snap}" != "$file" ]; then TIMESTAMPS_HINT='mask the clock in the test, then run `rhx git.repo.test --what unit --mode apply --resnap`'; fi
+    # a snapshot's suite is in its name, so the resnap command names that suite
+    if [ "${file%.snap}" != "$file" ]; then
+      TIMESTAMPS_SUITE='--what unit'
+      if [ "${file%.integration.test.*.snap}" != "$file" ]; then TIMESTAMPS_SUITE='--what integration'; fi
+      if [ "${file%.acceptance.test.*.snap}" != "$file" ]; then TIMESTAMPS_SUITE='--what acceptance --against local --env test'; fi
+      TIMESTAMPS_HINT="mask the clock in the test, then run \`rhx git.repo.test $TIMESTAMPS_SUITE --mode apply --resnap\`"
+    fi
     printf '✋ ConstraintError: timestamps are forbidden in staged files\n   ├─ why: a timestamp is a privacy leak, and churns every diff\n   ├─ file: %s:%s\n   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions\n   └─ 🥥 did you know? %s\n' "$file" "$line" "$TIMESTAMPS_HINT" >&2
     exit 2
   fi

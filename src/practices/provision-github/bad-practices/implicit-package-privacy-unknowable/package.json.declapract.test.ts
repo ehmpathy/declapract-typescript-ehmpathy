@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import type { FileCheckContext } from 'declapract';
 import { getError, given, then, when } from 'test-fns';
 
@@ -19,14 +22,18 @@ describe('implicit-package-privacy-unknowable', () => {
   given('[#814][#817] a package with no private key and no signal', () => {
     const contents = asJson({ name: 'pkg-x', version: '1.0.0' });
 
-    then('the check detects it, and the message names the key and both choices', async () => {
+    then('the check detects it', async () => {
       await expect(
         (async () => unknowable.check(contents, asContext(['node'])))(),
       ).resolves.toBeUndefined();
-      expect(unknowable.MESSAGE_UNKNOWABLE).toContain('✋ ConstraintError');
-      expect(unknowable.MESSAGE_UNKNOWABLE).toContain('"private"');
-      expect(unknowable.MESSAGE_UNKNOWABLE).toContain('"private": false keeps the repo public');
-      expect(unknowable.MESSAGE_UNKNOWABLE).toContain('"private": true makes it private');
+    });
+
+    then('the readme an adopter reads beside the [FIX_MANUAL] flag names the key and both choices', () => {
+      // declapract carries no message from a check that detects; the readme is the remedy the human reads
+      const readme = readFileSync(join(__dirname, '.declapract.readme.md'), 'utf-8');
+      expect(readme).toContain('"private": false` keeps the repo public');
+      expect(readme).toContain('"private": true` makes the repo private');
+      expect(readme).toMatchSnapshot();
     });
 
     then('it exports no fix, so declapract plans FIX_MANUAL', () => {

@@ -4,6 +4,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { ConstraintError } from 'helpful-errors';
 import type { Config } from 'jest';
 
 // ensure tests run in utc, like they will on cicd and on server; https://stackoverflow.com/a/56277249/15593329
@@ -22,7 +23,18 @@ const rootDirPattern = __dirname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // which the practice never writes. no-op when the file is absent.
 const excludesPath = join(__dirname, 'jest.integration.excludes.ts');
 const excludesLoaded = existsSync(excludesPath) ? require(excludesPath) : [];
-const excludes: string[] = excludesLoaded.default ?? excludesLoaded;
+const excludesFound: unknown = excludesLoaded.default ?? excludesLoaded;
+
+// a non-array export would spread into one pattern per char and ignore every suite: refuse it
+const isExcludesShape = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((pattern) => typeof pattern === 'string');
+if (!isExcludesShape(excludesFound))
+  throw new ConstraintError('jest.integration.excludes.ts must default-export an array of testPathIgnorePatterns strings', {
+    excludesPath,
+    found: excludesFound,
+    hint: "e.g. export default ['/src/contract/.*real'];",
+  });
+const excludes: string[] = excludesFound;
 
 // https://jestjs.io/docs/configuration
 const config: Config = {

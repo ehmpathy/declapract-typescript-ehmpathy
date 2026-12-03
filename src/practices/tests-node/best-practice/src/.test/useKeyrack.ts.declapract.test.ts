@@ -385,6 +385,16 @@ describe('isAwsAuthDeclared', () => {
       given: { useYmlText: 'variables:\n  awsAccountId: # todo\n  projectName: x\n' },
       expect: { output: false },
     },
+    {
+      description: 'a flow-style record declares an account, as a block one does (it once read as none, so failed open)',
+      given: { useYmlText: "variables: { awsAccountId: '123', projectName: x }\n" },
+      expect: { output: true },
+    },
+    {
+      description: 'a numeric value declares an account',
+      given: { useYmlText: 'variables:\n  awsAccountId: 123456789012\n' },
+      expect: { output: true },
+    },
   ];
 
   TEST_CASES.map((thisCase) =>
@@ -392,6 +402,19 @@ describe('isAwsAuthDeclared', () => {
       expect(isAwsAuthDeclared(thisCase.given)).toEqual(thisCase.expect.output);
     }),
   );
+
+  test('an unparseable file refuses by name, rather than read as no account and drop the bar', () => {
+    const error = (() => {
+      try {
+        isAwsAuthDeclared({ useYmlText: 'variables:\n  awsAccountId: [unclosed\n' });
+      } catch (thrown) {
+        return thrown as Error;
+      }
+      return null;
+    })();
+    expect(error?.constructor.name).toEqual('ConstraintError');
+    expect(error?.message).toContain('declapract.use.yml has invalid yaml');
+  });
 });
 
 /**

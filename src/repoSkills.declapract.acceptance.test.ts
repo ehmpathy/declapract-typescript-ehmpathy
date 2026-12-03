@@ -1966,8 +1966,42 @@ describe('repo skills', () => {
           expect(result.stdout).toContain(thisCase.slug); // the header echoes the flag it read
           expect(result.stdout).toContain('└─ boot exit: 0');
           expect(result.stdout).not.toContain('DECLAPRACT_PROBE_OWN_KEY');
+          expect(asReadable({ text: result.stdout })).toMatchSnapshot(
+            `usekeyrack.boot — ${thisCase.slug}`,
+          );
         }),
       );
+    });
+  });
+
+  given('[case12] usekeyrack.boot, outside any git repo', () => {
+    const tempDir = genTempDir({ slug: 'skill-usekeyrack-boot-norepo' });
+    const run = (input: { args: string[] }) =>
+      runSkill({
+        skill: 'usekeyrack.boot',
+        args: input.args,
+        cwd: tempDir,
+        stdin: null,
+        env: { GIT_CEILING_DIRECTORIES: path.dirname(tempDir) },
+      });
+
+    when('[t0] a valid call is made', () => {
+      then('a ConstraintError names the fix, not a raw git fatal, exit 2', () => {
+        const result = run({ args: ['--dir', '.'] });
+        expect(result.status).toEqual(2);
+        expect(result.stderr).toContain('✋ ConstraintError: not inside a git repo');
+        expect(result.stderr).not.toContain('fatal:');
+        expect(result.stdout).toEqual('');
+        expect(result.stderr).toMatchSnapshot('usekeyrack.boot — outside a repo');
+      });
+    });
+
+    when('[t1] --help is asked', () => {
+      then('help prints all the same, exit 0, since it needs no repo', () => {
+        const result = run({ args: ['--help'] });
+        expect(result.status).toEqual(0);
+        expect(result.stdout).toContain('usage:');
+      });
     });
   });
 });

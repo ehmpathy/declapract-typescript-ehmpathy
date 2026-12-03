@@ -4,7 +4,7 @@ import { join, posix } from 'node:path';
 
 import { ConstraintError, MalfunctionError } from 'helpful-errors';
 import { keyrack } from 'rhachet/keyrack';
-import { parse as parseYaml } from 'yaml';
+import { parse as parseYaml, YAMLError } from 'yaml';
 
 /**
  * .what = classify an execFileSync fault: the child exited non-zero, the child stalled past its
@@ -336,14 +336,16 @@ const asRecordOfUnknownOrNull = (input: {
 const asKeyrackManifestRecord = (input: {
   manifest: { path: string; text: string };
 }): Record<string, unknown> => {
-  // parse the yaml; a syntax error is caller-must-fix, named with its file and cause
+  // parse the yaml; a yaml error is caller-must-fix, named with its file and cause. any other
+  // throw is a fault in this code or the lib, so it is rethrown as is, never relabeled
   const parsed = ((): unknown => {
     try {
       return parseYaml(input.manifest.text);
     } catch (error) {
+      if (!(error instanceof YAMLError)) throw error;
       throw new ConstraintError(
         `keyrack manifest has invalid yaml: ${input.manifest.path}. fix the yaml, then rerun`,
-        { path: input.manifest.path, cause: error instanceof Error ? error : new Error(String(error)) },
+        { path: input.manifest.path, cause: error },
       );
     }
   })();
@@ -535,63 +537,66 @@ const getAllOwnKeyrackKeyNames = (
     env: input.env,
   });
 
-// the `awsAccountId:` key at the head of its own line: group 1 = its indent, group 2 = the text after
-// the colon. the `\s*:` right after the name keeps a longer key (`awsAccountIdLegacy:`) out
-const AWS_ACCOUNT_ID_KEY_LINE = /^(\s*)awsAccountId\s*:(.*)$/;
-
-// the yaml scalars that declare a key with no value
-const YAML_EMPTY_SCALARS = new Set(['', "''", '""', '~', 'null']);
+/**
+ * .what = decide whether a parsed yaml value declares a value: a non-blank scalar, or a record or
+ *         list with at least one entry.
+ * .why  = `awsAccountId: '123'` and a per-access record (`prep:` / `prod:`) each declare an account;
+ *         an empty string, a null, or an empty record does not.
+ */
+const isYamlValueDeclared = (input: { value: unknown }): boolean => {
+  if (input.value === null || input.value === undefined) return false;
+  if (typeof input.value === 'string') return input.value.trim() !== '';
+  if (typeof input.value === 'object') return Object.keys(input.value).length > 0;
+  return true;
+};
 
 /**
- * .what = decide whether a key line carries a value on the line itself, after the colon.
- * .why  = `awsAccountId: '123'` declares an account inline; `awsAccountId:` or `awsAccountId: ''`
- *         does not. a ` # note` at the end of the line is a comment, never a value.
+ * .what = list every value an `awsAccountId` key has, at any depth of a parsed yaml document.
+ * .why  = the key sits under `variables:` today; a walk reads it wherever the document puts it, in
+ *         block or flow style alike.
  */
-const hasInlineYamlValue = (input: { textAfterColon: string }): boolean =>
-  !YAML_EMPTY_SCALARS.has(
-    input.textAfterColon.replace(/(^|\s)#.*$/, '').trim(),
-  );
-
-/**
- * .what = decide whether a key line opens a nested block: the next content line sits deeper.
- * .why  = `awsAccountId:` followed by indented `prep:` / `prod:` lines declares an account per
- *         access. blank lines and comment lines between the key and its block are skipped.
- */
-const hasNestedYamlValueBelow = (input: {
-  lines: string[];
-  index: number;
-  indent: string;
-}): boolean => {
-  const lineNext = input.lines
-    .slice(input.index + 1)
-    .find((line) => line.trim() !== '' && !line.trim().startsWith('#'));
-  if (lineNext === undefined) return false;
-  return lineNext.length - lineNext.trimStart().length > input.indent.length;
+const getAllAwsAccountIdValues = (input: { node: unknown }): unknown[] => {
+  if (Array.isArray(input.node))
+    return input.node.flatMap((node) => getAllAwsAccountIdValues({ node }));
+  const record = asRecordOfUnknownOrNull({ value: input.node });
+  if (record === null) return [];
+  return Object.entries(record).flatMap(([key, value]) => [
+    ...(key === 'awsAccountId' ? [value] : []),
+    ...getAllAwsAccountIdValues({ node: value }),
+  ]);
 };
 
 /**
  * .what = decide whether a repo's `declapract.use.yml` declares an aws account: an
- *         `awsAccountId:` KEY with a value, inline or a nested map.
+ *         `awsAccountId` KEY with a value, a scalar or a per-access record.
  * .why  = this gates the ec2 metadata bar and strict keyrack mode, so a wrong answer is a security
- *         defect. a bare text match answered yes for a comment or a longer key that held the text,
- *         and so forced strict mode onto a repo with no aws account. this reads the key, not the text.
- * .note = absent file (`null`) declares no aws account. block-style yaml only (the shape
- *         `declapract.use.yml` takes); a flow-style map (`{ awsAccountId: 1 }`) reads as no account.
+ *         defect. it reads the parsed document, never the text: a comment, or a longer key that has
+ *         the name in it, declares naught, and a flow-style record (`{ awsAccountId: 1 }`) declares an
+ *         account as a block one does. a line scan read the flow style as no account, so failed open
+ * .note = absent file (`null`) declares no aws account. an unparseable file refuses by name, rather
+ *         than read as no account and drop the bar
  */
 export const isAwsAuthDeclared = (input: {
   useYmlText: string | null;
 }): boolean => {
   if (input.useYmlText === null) return false;
-  const lines = input.useYmlText.split('\n');
-  return lines.some((line, index) => {
-    const keyLine = line.match(AWS_ACCOUNT_ID_KEY_LINE);
-    if (!keyLine) return false;
-    const [, indent = '', textAfterColon = ''] = keyLine;
-    return (
-      hasInlineYamlValue({ textAfterColon }) ||
-      hasNestedYamlValueBelow({ lines, index, indent })
-    );
-  });
+
+  // parse the yaml; a yaml error is caller-must-fix, named with its file. any other throw is rethrown
+  const parsed = ((): unknown => {
+    try {
+      return parseYaml(input.useYmlText);
+    } catch (error) {
+      if (!(error instanceof YAMLError)) throw error;
+      throw new ConstraintError(
+        'declapract.use.yml has invalid yaml, so whether it declares an aws account is unknown. fix the yaml, then rerun',
+        { path: 'declapract.use.yml', cause: error },
+      );
+    }
+  })();
+
+  return getAllAwsAccountIdValues({ node: parsed }).some((value) =>
+    isYamlValueDeclared({ value }),
+  );
 };
 
 /**

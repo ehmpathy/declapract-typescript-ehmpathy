@@ -58,8 +58,11 @@ describe('jest.integration.config.ts globalSetup (#821)', () => {
           expect(error).toBeInstanceOf(Error);
           expect(error.constructor.name).toEqual('ConstraintError');
           expect(error.message).toContain('./jest.integration.setup.ts');
-          expect(error.message).toContain('wire');
+          // the cure names the seam an upgrade never writes, so the move survives the next apply
+          expect(error.message).toContain('jest.integration.prepare.repo.ts');
           expect(error.message).toContain('jest.integration.prepare.ts');
+          // declapract's plan prints a failed check's message as its reason, under the flag line
+          expect(error.message).toMatchSnapshot('the reason the plan prints');
         });
 
         then('[#821] the plan is manual: the fix leaves the repo file as found', async () => {
@@ -101,6 +104,29 @@ describe('jest.integration.config.ts globalSetup (#821)', () => {
 
         then('it is not read as foreign', async () => {
           expect((await fix(commented)).contents).toEqual(declared);
+        });
+      });
+
+      when('[t6] the config points globalSetup at a computed path, not a string literal', () => {
+        const computed = withSetup("path.join(__dirname, 'jest.integration.wake.ts')");
+
+        then('[#821] the check refuses and names the expression, rather than read no setup and drop it', async () => {
+          const error = await check(computed).catch((thrown) => thrown);
+          expect(error.constructor.name).toEqual('ConstraintError');
+          expect(error.message).toContain("path.join(__dirname, 'jest.integration.wake.ts')");
+          expect(error.message).toContain('jest.integration.prepare.repo.ts');
+        });
+
+        then('[#821] the plan is manual: the fix leaves the repo file as found', async () => {
+          expect((await fix(computed)).contents).toEqual(computed);
+        });
+      });
+
+      when('[t7] the config sets globalSetup to undefined', () => {
+        const unset = withSetup('undefined');
+
+        then('it names no repo setup, so the fix writes the template', async () => {
+          expect((await fix(unset)).contents).toEqual(declared);
         });
       });
     });

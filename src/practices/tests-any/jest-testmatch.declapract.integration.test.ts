@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
+import { ConstraintError } from 'helpful-errors';
 import type { Config } from 'jest';
 import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 
@@ -177,6 +178,7 @@ describe('the six jest testMatch arrays', () => {
           // the integration configs read the optional excludes seam through these two builtins (#829)
           if (id === 'node:fs') return { existsSync };
           if (id === 'node:path') return { join };
+          if (id === 'helpful-errors') return { ConstraintError };
           throw new Error(`no stub for require('${id}')`);
         },
       });

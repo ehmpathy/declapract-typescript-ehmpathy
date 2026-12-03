@@ -1,9 +1,4 @@
-import type { FileCheckFunction, FileFixFunction } from 'declapract';
-
-import {
-  checkJestIntegrationConfig,
-  fixJestIntegrationConfig,
-} from '../../../utils/checkJestIntegrationConfig';
+import { genJestIntegrationConfigDeclaration } from '../../../utils/genJestIntegrationConfigDeclaration';
 
 /**
  * .what = the integration config equals the template, and a repo's own globalSetup is never dropped
@@ -12,5 +7,4 @@ import {
  *         leaves the file as found, so the plan is manual until the repo wires its setup into the
  *         prepare file.
  */
-export const check: FileCheckFunction = checkJestIntegrationConfig;
-export const fix: FileFixFunction = fixJestIntegrationConfig;
+export const { check, fix } = genJestIntegrationConfigDeclaration();
