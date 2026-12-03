@@ -1,6 +1,9 @@
 import { given, then } from 'test-fns';
 
 import { getAllForeignIgnorePatterns } from './getAllForeignIgnorePatterns';
+import { getAllJestConfigEntries } from './getAllJestConfigEntries';
+
+const asEntries = (contents: string) => getAllJestConfigEntries({ contents }) ?? [];
 
 /**
  * .what = the read of the testPathIgnorePatterns entries a repo added to its integration config
@@ -63,7 +66,10 @@ describe('getAllForeignIgnorePatterns', () => {
     given(thisCase.description, () => {
       then(`it reads ${JSON.stringify(thisCase.output)}`, () => {
         expect(
-          getAllForeignIgnorePatterns({ contents: thisCase.contents, declared: DECLARED }),
+          getAllForeignIgnorePatterns({
+            entries: asEntries(thisCase.contents),
+            entriesDeclared: asEntries(DECLARED),
+          }),
         ).toEqual(thisCase.output);
       });
     }),

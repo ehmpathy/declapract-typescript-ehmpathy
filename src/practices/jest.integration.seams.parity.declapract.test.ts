@@ -10,7 +10,7 @@ import { given, then } from 'test-fns';
  *         hint) left out of its twin would let one practice drop or misread a repo's seam file
  * .teeth = edit one copy's loader block alone and its case reddens
  */
-const PRACTICES = join(__dirname, '..');
+const PRACTICES = __dirname;
 
 /**
  * .what = the lines of a template from the first line that names `marker` to the first line after

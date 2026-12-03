@@ -34,17 +34,31 @@ const asOldDirSpecifierRepointed = (input: { specifier: string }): string =>
  * .what = the contents with each module specifier's old dirs repointed, and no other string touched
  * .why  = check and fix read the same specifiers, so the check flags exactly what the fix changes
  */
-const asOldDirSpecifiersRepointed = (input: { contents: string }): string =>
+const asOldDirSpecifiersRepointed = (input: {
+  contents: string;
+  relativeFilePath: string;
+}): string =>
   asModuleSpecifiersReplaced({
     contents: input.contents,
+    relativeFilePath: input.relativeFilePath,
     replace: asOldDirSpecifierRepointed,
   });
 
 /**
+ * .what = the path the parser reads a file as
+ * .note = declapract always passes the path; a caller with no context (a unit test) reads as `.ts`,
+ *         the kind this fixer targets most
+ */
+const asParsePath = (input: { relativeFilePath: string | undefined }): string =>
+  input.relativeFilePath ?? 'source.ts';
+
+/**
  * .what = whether any module specifier names an old dir the fix would repoint
  */
-const hasOldDirSpecifier = (input: { contents: string }): boolean =>
-  asOldDirSpecifiersRepointed(input) !== input.contents;
+const hasOldDirSpecifier = (input: {
+  contents: string;
+  relativeFilePath: string;
+}): boolean => asOldDirSpecifiersRepointed(input) !== input.contents;
 
 const check: FileCheckFunction = (contents, context) => {
   if (!contents) throw new Error('no contents');
@@ -60,7 +74,13 @@ const check: FileCheckFunction = (contents, context) => {
     throw new Error('deferred to peer dir-move this pass');
 
   // an import whose specifier names an old dir — the same read the fix repoints
-  if (hasOldDirSpecifier({ contents })) return; // matches bad practice
+  if (
+    hasOldDirSpecifier({
+      contents,
+      relativeFilePath: asParsePath({ relativeFilePath: context?.relativeFilePath }),
+    })
+  )
+    return; // matches bad practice
 
   // a bare barrel import ('@/src/domain', '../../domain') — the same specifier set the fix repoints (#671)
   if (
@@ -85,7 +105,10 @@ const fix: FileFixFunction = (contents, context) => {
 
   // repoint each slash-suffixed old dir specifier
   return {
-    contents: asOldDirSpecifiersRepointed({ contents: barrelsRepointed }),
+    contents: asOldDirSpecifiersRepointed({
+      contents: barrelsRepointed,
+      relativeFilePath: asParsePath({ relativeFilePath: context?.relativeFilePath }),
+    }),
   };
 };
 

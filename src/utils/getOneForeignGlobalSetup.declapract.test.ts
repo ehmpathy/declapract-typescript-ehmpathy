@@ -1,6 +1,10 @@
 import { given, then } from 'test-fns';
 
+import { getAllJestConfigEntries } from './getAllJestConfigEntries';
 import { getOneForeignGlobalSetup } from './getOneForeignGlobalSetup';
+
+const asEntries = (contents: string | null) =>
+  contents === null ? [] : (getAllJestConfigEntries({ contents }) ?? []);
 
 /**
  * .what = the read of a repo's own jest integration globalSetup (#821)
@@ -45,7 +49,7 @@ describe('getOneForeignGlobalSetup', () => {
   TEST_CASES.forEach((thisCase) =>
     given(thisCase.description, () => {
       then(`it reads ${JSON.stringify(thisCase.output)}`, () => {
-        expect(getOneForeignGlobalSetup({ contents: thisCase.contents })).toEqual(
+        expect(getOneForeignGlobalSetup({ entries: asEntries(thisCase.contents) })).toEqual(
           thisCase.output,
         );
       });

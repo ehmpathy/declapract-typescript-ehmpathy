@@ -3,27 +3,46 @@ import { ConstraintError } from 'helpful-errors';
 
 import { getAllForeignConfigKeys } from './getAllForeignConfigKeys';
 import { getAllForeignIgnorePatterns } from './getAllForeignIgnorePatterns';
+import { getAllJestConfigEntries } from './getAllJestConfigEntries';
 import { getOneForeignGlobalSetup } from './getOneForeignGlobalSetup';
 import { getOneForeignGlobalTeardown } from './getOneForeignGlobalTeardown';
 
 /**
  * .what = each addition a repo made to its integration config, which the template would drop
- * .why  = check and fix read this one source, so fix can never drop what check refused
+ * .why  = check and fix read this one source, so fix can never drop what check refused. the config
+ *         is parsed once, here; a config with no readable object is named as unreadable, never read
+ *         as empty, so no reader sees a config it cannot read
  */
 const getAllRepoAdditions = (input: {
   contents: string | null;
   declared: string | null;
 }): {
+  unreadable: boolean;
   globalSetup: string | null;
   globalTeardown: string | null;
   ignorePatterns: string[];
   configKeys: string[];
-} => ({
-  globalSetup: getOneForeignGlobalSetup({ contents: input.contents }),
-  globalTeardown: getOneForeignGlobalTeardown({ contents: input.contents }),
-  ignorePatterns: getAllForeignIgnorePatterns(input),
-  configKeys: getAllForeignConfigKeys(input),
-});
+} => {
+  const none = {
+    unreadable: false,
+    globalSetup: null,
+    globalTeardown: null,
+    ignorePatterns: [],
+    configKeys: [],
+  };
+  if (!input.contents) return none;
+  const entries = getAllJestConfigEntries({ contents: input.contents });
+  if (!entries) return { ...none, unreadable: true };
+  const entriesDeclared =
+    getAllJestConfigEntries({ contents: input.declared ?? '' }) ?? [];
+  return {
+    unreadable: false,
+    globalSetup: getOneForeignGlobalSetup({ entries }),
+    globalTeardown: getOneForeignGlobalTeardown({ entries }),
+    ignorePatterns: getAllForeignIgnorePatterns({ entries, entriesDeclared }),
+    configKeys: getAllForeignConfigKeys({ entries, entriesDeclared }),
+  };
+};
 
 /**
  * .what = one line per addition: what the template would drop, and where the repo moves it
@@ -31,6 +50,11 @@ const getAllRepoAdditions = (input: {
 const getAllRepoAdditionLines = (input: {
   additions: ReturnType<typeof getAllRepoAdditions>;
 }): string[] => [
+  ...(input.additions.unreadable
+    ? [
+        `the config could not be read: it has no \`const config = { … }\` or \`export default { … }\` object literal (a \`module.exports\` or a computed config, say), so what the template would drop is unknown. reshape it as the template does, then rerun the plan to see each addition named`,
+      ]
+    : []),
   ...(input.additions.globalSetup
     ? [
         `globalSetup '${input.additions.globalSetup}' would be replaced, and that setup would stop. move it into jest.integration.prepare.repo.ts (default-export the async setup; import by relative path, since a globalSetup loads before moduleNameMapper), which jest.integration.prepare.ts runs and an upgrade never writes; then point globalSetup at './jest.integration.prepare.ts'`,
@@ -38,7 +62,7 @@ const getAllRepoAdditionLines = (input: {
     : []),
   ...(input.additions.globalTeardown
     ? [
-        `globalTeardown '${input.additions.globalTeardown}' would be replaced by the autoprune teardown, and that cleanup would stop. jest runs one globalTeardown and no repo seam for it ships, so this file stays the repo's: have your teardown also await 'test-fns/autoprune.teardown.jest', or move the cleanup into the suite's afterAll`,
+        `globalTeardown '${input.additions.globalTeardown}' would be replaced by the autoprune teardown, and that cleanup would stop. jest runs one globalTeardown, and it is the practice's: move the cleanup into an afterAll in the suites that need it, then drop globalTeardown from this file`,
       ]
     : []),
   ...(input.additions.ignorePatterns.length
@@ -48,7 +72,7 @@ const getAllRepoAdditionLines = (input: {
     : []),
   ...(input.additions.configKeys.length
     ? [
-        `config keys no template sets would drop: ${input.additions.configKeys.join(', ')}. jest reads each per suite too, so set it where the suite needs it (e.g. jest.setTimeout in jest.integration.env.ts for testTimeout), or keep this file as the repo's own`,
+        `config keys no template sets would drop: ${input.additions.configKeys.join(', ')}. jest reads each per suite too, so set it in the suites that need it (e.g. jest.setTimeout at the top of the test file for testTimeout), then drop it from this file`,
       ]
     : []),
 ];
