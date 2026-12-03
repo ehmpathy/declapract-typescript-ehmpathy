@@ -388,4 +388,132 @@ describe('directory-structure-src domain barrels and bare barrel imports', () =>
       });
     }),
   );
+
+  /**
+   * .what = old dirs nested below `src/` (`src/payments/logic/`, `src/utils/data/`) and the importers
+   *         of their files, under one full apply
+   * .why  = the dir movers move an old dir at any depth, so the importer rewrite must follow each
+   *         move segment for segment; an importer that stays behind names a file the apply removed
+   * .teeth = repoint only an old dir that is a direct child of `src/`, and each importer names a path
+   *          absent after the apply: [t1] reddens
+   */
+  given('[case6] old dirs nested below src, with importers outside them', () => {
+    const tempDir = genTempRepoWithDeclarationsOutside({
+      slug: 'declapract-dirs-nested-old-dirs',
+      clone: './src/.test/assets/directory-structure-src/demo-repo-with-forward-barrels',
+      declarations: './src/.test/assets/directory-structure-src/declarations',
+      symlink: [{ at: 'node_modules', to: 'node_modules' }],
+    });
+    const read = (relativePath: string) =>
+      fs.readFile(path.join(tempDir, relativePath), 'utf-8');
+    const write = async (relativePath: string, contents: string) => {
+      await fs.mkdir(path.dirname(path.join(tempDir, relativePath)), { recursive: true });
+      await fs.writeFile(path.join(tempDir, relativePath), contents);
+    };
+    const isPresent = (relativePath: string) =>
+      fs
+        .access(path.join(tempDir, relativePath))
+        .then(() => true)
+        .catch(() => false);
+
+    when('[t1] one full apply runs', () => {
+      const after = useThen('add the nested dirs and their importers, then apply', async () => {
+        await write('src/payments/logic/charge.ts', 'export const charge = 1;\n');
+        await write('src/utils/data/parse.ts', 'export const parse = 1;\n');
+        await write(
+          'src/domain.operations/getCharge.ts',
+          [
+            "import { charge } from '../payments/logic/charge';",
+            "import { parse } from '@/src/utils/data/parse';",
+            '',
+            'export const getCharge = () => charge + parse;',
+            '',
+          ].join('\n'),
+        );
+        await executeApply({
+          config: path.join(tempDir, 'declapract.use.yml'),
+          practice: 'directory-structure-src',
+        });
+        return {
+          importer: await read('src/domain.operations/getCharge.ts'),
+          chargePresent: await isPresent('src/payments/domain.operations/charge.ts'),
+          parsePresent: await isPresent('src/utils/access/parse.ts'),
+        };
+      });
+
+      then('each nested file moves with its mover', () => {
+        expect(after.chargePresent).toBe(true);
+        expect(after.parsePresent).toBe(true);
+      });
+
+      then('each importer names the path its file moved to', () => {
+        expect(after.importer).toContain("from '../payments/domain.operations/charge';");
+        expect(after.importer).toContain("from '@/src/utils/access/parse';");
+      });
+    });
+  });
+
+  /**
+   * .what = moves of the logic, services, data, and oldest-layer dirs onto a path another file
+   *         takes: one already at the new path, or a peer from another old dir that moves there too
+   * .why  = declapract writes a moved file over whatever sits at its new path; each mover leaves
+   *         its file as found when the new path has a different file, so no file is lost and the
+   *         plan flags what stays for a human to merge
+   * .teeth = drop the disk read from the movers, and a moved file overwrites its peer: [t1] reddens
+   */
+  given('[case7] old-dir moves onto a path another file takes', () => {
+    const tempDir = genTempRepoWithDeclarationsOutside({
+      slug: 'declapract-dirs-move-onto-other',
+      clone: './src/.test/assets/directory-structure-src/demo-repo-with-forward-barrels',
+      declarations: './src/.test/assets/directory-structure-src/declarations',
+      symlink: [{ at: 'node_modules', to: 'node_modules' }],
+    });
+    const write = async (relativePath: string, contents: string) => {
+      await fs.mkdir(path.dirname(path.join(tempDir, relativePath)), { recursive: true });
+      await fs.writeFile(path.join(tempDir, relativePath), contents);
+    };
+    const filesPlaced: { relativePath: string; contents: string }[] = [
+      { relativePath: 'src/logic/x.ts', contents: 'export const fromLogicX = 1;\n' },
+      { relativePath: 'src/domain.operations/x.ts', contents: 'export const fromOperationsX = 1;\n' },
+      { relativePath: 'src/logic/y.ts', contents: 'export const fromLogicY = 1;\n' },
+      { relativePath: 'src/services/y.ts', contents: 'export const fromServicesY = 1;\n' },
+      { relativePath: 'src/data/dao/z.ts', contents: 'export const fromDataZ = 1;\n' },
+      { relativePath: 'src/access/daos/z.ts', contents: 'export const fromDaosZ = 1;\n' },
+      { relativePath: 'src/model/Wave.ts', contents: 'export const fromModelWave = 1;\n' },
+      { relativePath: 'src/domain/Wave.ts', contents: 'export const fromDomainWave = 1;\n' },
+    ];
+
+    when('[t1] one full apply runs', () => {
+      const after = useThen('place the files, then apply', async () => {
+        for (const file of filesPlaced) await write(file.relativePath, file.contents);
+        await executeApply({
+          config: path.join(tempDir, 'declapract.use.yml'),
+          practice: 'directory-structure-src',
+        });
+        const plan = await getPlanOutputFromDeclapract({
+          config: path.join(tempDir, 'declapract.use.yml'),
+          practice: 'directory-structure-src',
+        });
+        const filesAfter = await fs.readdir(path.join(tempDir, 'src'), {
+          recursive: true,
+          withFileTypes: true,
+        });
+        const contentsAfter = await Promise.all(
+          filesAfter
+            .filter((entry) => entry.isFile())
+            .map((entry) => fs.readFile(path.join(entry.parentPath, entry.name), 'utf-8')),
+        );
+        return { contentsAfter: contentsAfter.join('\n'), plan: plan.lines.join('\n') };
+      });
+
+      then('no file placed is lost: each one survives, at its old path or its new one', () => {
+        for (const file of filesPlaced) expect(after.contentsAfter).toContain(file.contents.trim());
+      });
+
+      then('the plan flags each file left as found, so a human merges the pair', () => {
+        expect(after.plan).toContain('src/logic/x.ts');
+        expect(after.plan).toContain('src/data/dao/z.ts');
+      });
+    });
+  });
 });
