@@ -1,33 +1,13 @@
 import type { FileCheckFunction, FileFixFunction } from 'declapract';
 
-import {
-  hasBareDeprecatedDirSpecifier,
-  withBareDeprecatedDirSpecifiersRepointed,
-} from './asBareDeprecatedDirSpecifierReplacement';
+import { asBareDeprecatedDirSpecifierReplacement } from './asBareDeprecatedDirSpecifierReplacement';
 import { asModuleSpecifiersReplaced } from './asModuleSpecifiersReplaced';
 import { isDeferredToDeprecatedDirMove } from './isDeferredToDeprecatedDirMove';
-
-/**
- * .what = whether a specifier names a module of the repo itself: a relative path, the `@/` alias
- *         the tsconfig declares, or a `src/` base path
- * .why  = a package subpath (`some-lib/services/x`) names a dir the package owns; a repoint there
- *         breaks the adopter's build
- */
-const isOwnSpecifier = (input: { specifier: string }): boolean =>
-  /^(?:\.\.?\/|@\/|src\/)/.test(input.specifier);
-
-/**
- * .what = the first slash-suffixed old dir of each kind in one specifier, repointed at its new dir
- * .note = ordered most specific first, so `/data/dao` is read before `/data/`. a package specifier
- *         is returned as written
- */
-const asOldDirSpecifierRepointed = (input: { specifier: string }): string =>
-  !isOwnSpecifier(input)
-    ? input.specifier
-    : asOwnOldDirSpecifierRepointed(input);
+import { isOwnModuleSpecifier } from './isOwnModuleSpecifier';
 
 /**
  * .what = the old dirs of one own specifier, repointed at their new dirs
+ * .note = ordered most specific first, so `/data/dao` is read before `/data/`
  */
 const asOwnOldDirSpecifierRepointed = (input: { specifier: string }): string =>
   input.specifier
@@ -49,36 +29,42 @@ const asOwnOldDirSpecifierRepointed = (input: { specifier: string }): string =>
     .replace(/^(.*?)\/__nonpublished_modules__\//, '$1/_topublish/');
 
 /**
+ * .what = one specifier, repointed at its new dir: a bare barrel (`'@/src/domain'`, `'../../domain'`)
+ *         by its own rule, else each slash-suffixed old dir. a package specifier is returned as written
+ * .why  = one transform per specifier, so the bare and the slashed rules never see each other's
+ *         output (#655), and the check and fix diff the same result
+ */
+const asOldDirSpecifierRepointed = (input: {
+  specifier: string;
+  relativeFilePath: string | null;
+}): string => {
+  if (!isOwnModuleSpecifier(input)) return input.specifier;
+  const bare = asBareDeprecatedDirSpecifierReplacement(input);
+  return bare ?? asOwnOldDirSpecifierRepointed(input);
+};
+
+/**
  * .what = the contents with each module specifier's old dirs repointed, and no other string touched
- * .why  = check and fix read the same specifiers, so the check flags exactly what the fix changes
+ * .why  = check and fix read the same output, so the check flags exactly what the fix changes
+ * .note = declapract always passes the path; a caller with no context (a unit test) parses as `.ts`
+ *         and lands no relative bare barrel, since there is no importer path to land it from
  */
 const asOldDirSpecifiersRepointed = (input: {
   contents: string;
-  relativeFilePath: string;
+  relativeFilePath: string | null;
 }): string =>
   asModuleSpecifiersReplaced({
     contents: input.contents,
-    relativeFilePath: input.relativeFilePath,
-    replace: asOldDirSpecifierRepointed,
+    relativeFilePath: input.relativeFilePath ?? 'source.ts',
+    replace: ({ specifier }) =>
+      asOldDirSpecifierRepointed({
+        specifier,
+        relativeFilePath: input.relativeFilePath,
+      }),
   });
 
-/**
- * .what = the path the parser reads a file as
- * .note = declapract always passes the path; a caller with no context (a unit test) reads as `.ts`,
- *         the kind this fixer targets most
- */
-const asParsePath = (input: { relativeFilePath: string | undefined }): string =>
-  input.relativeFilePath ?? 'source.ts';
-
-/**
- * .what = whether any module specifier names an old dir the fix would repoint
- */
-const hasOldDirSpecifier = (input: {
-  contents: string;
-  relativeFilePath: string;
-}): boolean => asOldDirSpecifiersRepointed(input) !== input.contents;
-
 const check: FileCheckFunction = (contents, context) => {
+  // an absent file cannot match the bad practice; a throw is how a bad-practice check says so
   if (!contents) throw new Error('no contents');
 
   // defer a file still under a deprecated dir to its peer dir-move: the move
@@ -91,41 +77,22 @@ const check: FileCheckFunction = (contents, context) => {
   )
     throw new Error('deferred to peer dir-move this pass');
 
-  // an import whose specifier names an old dir — the same read the fix repoints
-  if (
-    hasOldDirSpecifier({
-      contents,
-      relativeFilePath: asParsePath({ relativeFilePath: context?.relativeFilePath }),
-    })
-  )
-    return; // matches bad practice
-
-  // a bare barrel import ('@/src/domain', '../../domain') — the same specifier set the fix repoints (#671)
-  if (
-    hasBareDeprecatedDirSpecifier({
-      contents,
-      relativeFilePath: context?.relativeFilePath ?? null,
-    })
-  )
-    return; // matches bad practice
+  // an import whose specifier names an old dir, barrel or slashed: the same read the fix repoints (#671)
+  const repointed = asOldDirSpecifiersRepointed({
+    contents,
+    relativeFilePath: context?.relativeFilePath ?? null,
+  });
+  if (repointed !== contents) return; // matches bad practice
 
   throw new Error('does not match bad practice');
 };
 
 const fix: FileFixFunction = (contents, context) => {
   if (!contents) return { contents };
-
-  // repoint each bare barrel import first, so the slash-suffixed rewrites below never see it (#655)
-  const barrelsRepointed = withBareDeprecatedDirSpecifiersRepointed({
-    contents,
-    relativeFilePath: context?.relativeFilePath ?? null,
-  });
-
-  // repoint each slash-suffixed old dir specifier
   return {
     contents: asOldDirSpecifiersRepointed({
-      contents: barrelsRepointed,
-      relativeFilePath: asParsePath({ relativeFilePath: context?.relativeFilePath }),
+      contents,
+      relativeFilePath: context?.relativeFilePath ?? null,
     }),
   };
 };

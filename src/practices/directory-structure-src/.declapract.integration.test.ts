@@ -2,9 +2,10 @@ import fs from 'fs/promises';
 import path from 'node:path';
 
 import { executeApply } from 'declapract';
-import { genTempDir, given, then, useThen, when } from 'test-fns';
+import { given, then, useThen, when } from 'test-fns';
 
 import { getPlanOutputFromDeclapract } from '../../.test/getPlanOutputFromDeclapract';
+import { genTempRepoWithDeclarationsOutside } from '../../utils/genTempRepoWithDeclarationsOutside';
 
 // executeApply is slow (full practice evaluation), so grant a generous limit
 jest.setTimeout(180_000);
@@ -19,16 +20,11 @@ jest.setTimeout(180_000);
  */
 describe('directory-structure-src domain barrels and bare barrel imports', () => {
   given('[case1] a repo with two domain barrels and bare barrel imports', () => {
-    const tempDir = genTempDir({
+    const tempDir = genTempRepoWithDeclarationsOutside({
       slug: 'declapract-dirs-two-barrels',
       clone: './src/.test/assets/directory-structure-src/demo-repo-with-two-domain-barrels',
-      symlink: [
-        {
-          at: 'declarations',
-          to: './src/.test/assets/directory-structure-src/declarations',
-        },
-        { at: 'node_modules', to: 'node_modules' },
-      ],
+      declarations: './src/.test/assets/directory-structure-src/declarations',
+      symlink: [{ at: 'node_modules', to: 'node_modules' }],
     });
 
     const read = (relativePath: string) =>
@@ -128,16 +124,11 @@ describe('directory-structure-src domain barrels and bare barrel imports', () =>
   ];
   orders.forEach((order) =>
     given(`[case2] a repo whose outer barrel forwards ./objects and ./constants (${order.name})`, () => {
-      const tempDir = genTempDir({
+      const tempDir = genTempRepoWithDeclarationsOutside({
         slug: 'declapract-dirs-forward-barrels',
         clone: './src/.test/assets/directory-structure-src/demo-repo-with-forward-barrels',
-        symlink: [
-          {
-            at: 'declarations',
-            to: './src/.test/assets/directory-structure-src/declarations',
-          },
-          { at: 'node_modules', to: 'node_modules' },
-        ],
+        declarations: './src/.test/assets/directory-structure-src/declarations',
+        symlink: [{ at: 'node_modules', to: 'node_modules' }],
       });
       const read = (relativePath: string) =>
         fs.readFile(path.join(tempDir, relativePath), 'utf-8');
@@ -209,16 +200,11 @@ describe('directory-structure-src domain barrels and bare barrel imports', () =>
    *         moves up one dir with the rest, so its `'../../constants'` must read `'../constants'`
    */
   given('[case3] a repo with three barrels, one nested under domain/objects/sub/', () => {
-    const tempDir = genTempDir({
+    const tempDir = genTempRepoWithDeclarationsOutside({
       slug: 'declapract-dirs-nested-barrels',
       clone: './src/.test/assets/directory-structure-src/demo-repo-with-forward-barrels',
-      symlink: [
-        {
-          at: 'declarations',
-          to: './src/.test/assets/directory-structure-src/declarations',
-        },
-        { at: 'node_modules', to: 'node_modules' },
-      ],
+      declarations: './src/.test/assets/directory-structure-src/declarations',
+      symlink: [{ at: 'node_modules', to: 'node_modules' }],
     });
     const read = (relativePath: string) =>
       fs.readFile(path.join(tempDir, relativePath), 'utf-8');
@@ -277,61 +263,76 @@ describe('directory-structure-src domain barrels and bare barrel imports', () =>
   });
 
   /**
-   * .what = two files whose moves land on one path: `domain/Wave.ts` and `domain/objects/Wave.ts`
-   * .why  = each moves to `domain.objects/Wave.ts`; the second move would overwrite the first, and
-   *         the repo would lose a file with no error
-   * .teeth = drop the collision guard and the second file overwrites the first: [t1] reddens
+   * .what = two files whose moves land on one path: `domain/Wave.ts` and `domain/objects/Wave.ts`,
+   *         in every apply order
+   * .why  = each moves to `domain.objects/Wave.ts`; a move of either would overwrite the other, or
+   *         bind the other's importers to the wrong module. both are left as found, whatever the
+   *         order, and the plan names them as manual before the first apply
+   * .teeth = read only the new path on disk, and the twin that applies first moves: [t1] reddens;
+   *          read no twin at all, and the second overwrites the first: [t1] reddens
    */
-  given('[case4] two domain files whose moves land on one path', () => {
-    const tempDir = genTempDir({
-      slug: 'declapract-dirs-move-collision',
-      clone: './src/.test/assets/directory-structure-src/demo-repo-with-forward-barrels',
-      symlink: [
-        {
-          at: 'declarations',
-          to: './src/.test/assets/directory-structure-src/declarations',
-        },
-        { at: 'node_modules', to: 'node_modules' },
-      ],
-    });
-    const read = (relativePath: string) =>
-      fs.readFile(path.join(tempDir, relativePath), 'utf-8');
-    const isPresent = (relativePath: string) =>
-      fs
-        .access(path.join(tempDir, relativePath))
-        .then(() => true)
-        .catch(() => false);
+  const twinOrders: { name: string; files: (string | null)[] }[] = [
+    { name: 'one full apply, deepest path first', files: [null] },
+    { name: 'outer twin first', files: ['src/domain/Wave.ts', 'src/domain/objects/Wave.ts'] },
+    { name: 'inner twin first', files: ['src/domain/objects/Wave.ts', 'src/domain/Wave.ts'] },
+  ];
+  twinOrders.forEach((order) =>
+    given(`[case4] two domain files whose moves land on one path (${order.name})`, () => {
+      const tempDir = genTempRepoWithDeclarationsOutside({
+        slug: 'declapract-dirs-move-collision',
+        clone: './src/.test/assets/directory-structure-src/demo-repo-with-forward-barrels',
+        declarations: './src/.test/assets/directory-structure-src/declarations',
+        symlink: [{ at: 'node_modules', to: 'node_modules' }],
+      });
+      const readOrNull = (relativePath: string) =>
+        fs.readFile(path.join(tempDir, relativePath), 'utf-8').catch(() => null);
 
-    when('[t1] one full apply runs', () => {
-      const after = useThen('add the twins, then apply', async () => {
-        await fs.writeFile(
-          path.join(tempDir, 'src/domain/Wave.ts'),
-          "export const WAVE = 'outer';\n",
-        );
-        await fs.writeFile(
-          path.join(tempDir, 'src/domain/objects/Wave.ts'),
-          "export const WAVE = 'inner';\n",
-        );
-        await executeApply({
-          config: path.join(tempDir, 'declapract.use.yml'),
-          practice: 'directory-structure-src',
+      when('[t1] the twins are applied', () => {
+        const after = useThen('add the twins, plan, then apply', async () => {
+          await fs.writeFile(
+            path.join(tempDir, 'src/domain/Wave.ts'),
+            "export const WAVE = 'outer';\n",
+          );
+          await fs.writeFile(
+            path.join(tempDir, 'src/domain/objects/Wave.ts'),
+            "export const WAVE = 'inner';\n",
+          );
+          const planBefore = await getPlanOutputFromDeclapract({
+            config: path.join(tempDir, 'declapract.use.yml'),
+            practice: 'directory-structure-src',
+          });
+          for (const file of order.files)
+            await executeApply({
+              config: path.join(tempDir, 'declapract.use.yml'),
+              practice: 'directory-structure-src',
+              file: file ?? undefined,
+            });
+          return {
+            planBefore: planBefore.lines.join('\n'),
+            moved: await readOrNull('src/domain.objects/Wave.ts'),
+            outer: await readOrNull('src/domain/Wave.ts'),
+            inner: await readOrNull('src/domain/objects/Wave.ts'),
+          };
         });
-        return {
-          moved: await read('src/domain.objects/Wave.ts'),
-          outerLeft: await isPresent('src/domain/Wave.ts'),
-          innerLeft: await isPresent('src/domain/objects/Wave.ts'),
-        };
-      });
 
-      then('one twin moves, and the other is left as found: no file is lost', () => {
-        const isOneMoved = ["export const WAVE = 'outer';\n", "export const WAVE = 'inner';\n"].includes(
-          after.moved,
-        );
-        expect(isOneMoved).toBe(true);
-        expect([after.outerLeft, after.innerLeft].filter(Boolean)).toHaveLength(1);
+        then('both twins are left as found, and the shared path stays empty', () => {
+          expect(after.outer).toEqual("export const WAVE = 'outer';\n");
+          expect(after.inner).toEqual("export const WAVE = 'inner';\n");
+          expect(after.moved).toBeNull();
+        });
+
+        then('the plan before the first apply names each twin as manual', () => {
+          const twinLines = after.planBefore
+            .split('\n')
+            .filter((line) => line.includes('Wave.ts'));
+          expect(twinLines.map((line) => line.trim()).sort()).toEqual([
+            '* [FIX_MANUAL] src/domain/Wave.ts',
+            '* [FIX_MANUAL] src/domain/objects/Wave.ts',
+          ]);
+        });
       });
-    });
-  });
+    }),
+  );
 
   /**
    * .what = an outer barrel with an export of its own beside its forwards, in every apply order
@@ -343,16 +344,11 @@ describe('directory-structure-src domain barrels and bare barrel imports', () =>
    */
   orders.forEach((order) =>
     given(`[case5] an outer barrel with an export of its own (${order.name})`, () => {
-      const tempDir = genTempDir({
+      const tempDir = genTempRepoWithDeclarationsOutside({
         slug: 'declapract-dirs-outer-barrel-own-export',
         clone: './src/.test/assets/directory-structure-src/demo-repo-with-forward-barrels',
-        symlink: [
-          {
-            at: 'declarations',
-            to: './src/.test/assets/directory-structure-src/declarations',
-          },
-          { at: 'node_modules', to: 'node_modules' },
-        ],
+        declarations: './src/.test/assets/directory-structure-src/declarations',
+        symlink: [{ at: 'node_modules', to: 'node_modules' }],
       });
       const readOrNull = (relativePath: string) =>
         fs.readFile(path.join(tempDir, relativePath), 'utf-8').catch(() => null);

@@ -14,6 +14,18 @@ export const check = FileCheckType.EXISTS;
 const FORWARD_LINE = /^export\s+\*\s+from\s+['"](\.\/[^'"]+)['"];?$/;
 
 /**
+ * .what = whether a path is the inner `domain/objects/index.ts` barrel
+ */
+const isInnerBarrelPath = (input: { relativeFilePath: string }): boolean =>
+  /(?:^|\/)domain\/objects\/index\.ts$/.test(input.relativeFilePath);
+
+/**
+ * .what = whether a path is the outer `domain/index.ts` barrel
+ */
+const isOuterBarrelPath = (input: { relativeFilePath: string }): boolean =>
+  /(?:^|\/)domain\/index\.ts$/.test(input.relativeFilePath);
+
+/**
  * .what = the contents of a file on disk, or null when the file is absent
  * .why  = the one disk read this fix performs; every caller composes it by name
  */
@@ -86,7 +98,7 @@ const asContentsWithoutObjectsForward = (input: {
   contents: string;
   relativeFilePath: string;
 }): string =>
-  /(?:^|\/)domain\/index\.ts$/.test(input.relativeFilePath)
+  isOuterBarrelPath(input)
     ? input.contents.replace(
         /export\s+\*\s+from\s+['"]\.\/objects\/?['"];?\n?/g,
         '',
@@ -213,7 +225,7 @@ const getOneOuterBarrelBesideInner = (input: {
   innerRelativeFilePath: string;
 } | null => {
   if (!input.contents || !input.projectRoot) return null;
-  if (!/(?:^|\/)domain\/index\.ts$/.test(input.relativeFilePath)) return null;
+  if (!isOuterBarrelPath(input)) return null;
   const forwards = asOuterBarrelForwards({ contents: input.contents });
   if (!forwards) return null;
 
@@ -278,37 +290,87 @@ const isLandedBarrelCarriedByInner = (input: {
 };
 
 /**
- * .what = whether this file's move would land on a different file already at its new path
- * .why  = `domain/Foo.ts` and `domain/objects/Foo.ts` both move to `domain.objects/Foo.ts`, so the
- *         second move would overwrite the first and the repo would lose a file with no error. the
- *         inner barrel merges with a landed barrel only when it carries each of its lines; an outer
- *         barrel with its own export, landed first, is a collision like any other
+ * .what = every other source path whose move lands on the same new path as this one, the new path
+ *         itself included
+ * .why  = `domain/Foo.ts` and `domain/objects/Foo.ts` both move to `domain.objects/Foo.ts`; each
+ *         `/domain.objects` segment of the new path came from `/domain`, `/domain/objects`, or was
+ *         already `/domain.objects`, so the group is the product of those three per segment
+ */
+const getAllMoveTwinPaths = (input: { relativeFilePath: string }): string[] => {
+  const target = asPathMoved({ relativeFilePath: input.relativeFilePath });
+  const parts = target.split(/(?<=\/domain\.objects)(?=\/)/);
+  const candidates = parts.reduce<string[]>(
+    (prefixes, part) => {
+      const isMoved = part.endsWith('/domain.objects');
+      const stem = part.slice(0, -'/domain.objects'.length);
+      const options = isMoved
+        ? [`${stem}/domain`, `${stem}/domain/objects`, part]
+        : [part];
+      return prefixes.flatMap((prefix) =>
+        options.flatMap((option) => [`${prefix}${option}`]),
+      );
+    },
+    [''],
+  );
+  return candidates.filter(
+    (candidate) =>
+      candidate !== input.relativeFilePath &&
+      asPathMoved({ relativeFilePath: candidate }) === target,
+  );
+};
+
+/**
+ * .what = whether a twin on disk may share this file's new path without a loss
+ * .why  = only the barrel pair merges: the inner barrel takes a landed barrel whose every line it
+ *         carries, and an outer barrel of pure forwards yields to the inner one. any other twin with
+ *         other contents would be overwritten, or would overwrite this file
+ */
+const isTwinMergeable = (input: {
+  contents: string;
+  relativeFilePath: string;
+  twinContents: string;
+  twinRelativeFilePath: string;
+}): boolean => {
+  if (input.twinContents === input.contents) return true;
+  if (!isInnerBarrelPath(input)) return false;
+  const isTwinOuter = isOuterBarrelPath({
+    relativeFilePath: input.twinRelativeFilePath,
+  });
+  if (isTwinOuter)
+    return asOuterBarrelForwards({ contents: input.twinContents }) !== null;
+  return isLandedBarrelCarriedByInner({
+    landed: input.twinContents,
+    inner: input.contents,
+    innerRelativeFilePath: input.relativeFilePath,
+  });
+};
+
+/**
+ * .what = whether this file's move shares its new path with a different file on disk
+ * .why  = a move that shares its new path with another file would overwrite it, or be overwritten,
+ *         and the repo would lose a file with no error. the read covers every twin, moved or not, so
+ *         each member of the group is left as found whatever the apply order, and the plan reads the
+ *         same before the first apply as after it
  */
 const isMoveOntoOtherFile = (input: {
   contents: string | null | undefined;
   relativeFilePath: string;
   projectRoot: string | null;
 }): boolean => {
-  if (
-    !input.projectRoot ||
-    input.contents === null ||
-    input.contents === undefined
-  )
-    return false;
-  const target = getOneFileContents({
-    absolutePath: path.join(
-      input.projectRoot,
-      asPathMoved({ relativeFilePath: input.relativeFilePath }),
-    ),
-  });
-  if (target === null || target === input.contents) return false;
-  if (/(?:^|\/)domain\/objects\/index\.ts$/.test(input.relativeFilePath))
-    return !isLandedBarrelCarriedByInner({
-      landed: target,
-      inner: input.contents,
-      innerRelativeFilePath: input.relativeFilePath,
+  const { projectRoot, contents } = input;
+  if (!projectRoot || contents === null || contents === undefined) return false;
+  return getAllMoveTwinPaths(input).some((twinRelativeFilePath) => {
+    const twinContents = getOneFileContents({
+      absolutePath: path.join(projectRoot, twinRelativeFilePath),
     });
-  return true;
+    if (twinContents === null) return false;
+    return !isTwinMergeable({
+      contents,
+      relativeFilePath: input.relativeFilePath,
+      twinContents,
+      twinRelativeFilePath,
+    });
+  });
 };
 
 /**
@@ -382,10 +444,9 @@ const fixAt: FileFixFunction = (contents, context) => {
   });
 
   // the inner barrel carries the forwards of the outer barrel beside it, and those already landed
-  const isInnerBarrel = /(?:^|\/)domain\/objects\/index\.ts$/.test(
-    context.relativeFilePath,
-  );
-  const carried = isInnerBarrel
+  const carried = isInnerBarrelPath({
+    relativeFilePath: context.relativeFilePath,
+  })
     ? asContentsWithForwardsCarried({
         contents: repointed,
         forwards: [
