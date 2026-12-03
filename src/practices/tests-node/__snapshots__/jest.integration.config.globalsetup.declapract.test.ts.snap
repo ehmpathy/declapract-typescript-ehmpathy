@@ -1,19 +1,119 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`jest.integration.config.ts globalSetup (#821) given: [case] tests-expo when: [t1] the config points globalSetup at a repo file then: [#821] the check refuses, names the file, and names the fix: the reason the plan prints 1`] = `
-"✋ ConstraintError: jest.integration.config.ts sets globalSetup to './jest.integration.setup.ts', which the template would replace, and that setup would stop. move it into jest.integration.prepare.repo.ts (default-export the async setup), which jest.integration.prepare.ts runs and an upgrade never writes; then point globalSetup at './jest.integration.prepare.ts'
+exports[`jest.integration.config.ts globalSetup (#821) given: [case] tests-expo when: [t1.1] the config adds its own testPathIgnorePatterns entry then: [#829][#849] the check refuses, names the entry, and names the excludes seam: the reason the plan prints 1`] = `
+"✋ ConstraintError: jest.integration.config.ts carries repo additions the template would drop:
+  - testPathIgnorePatterns entries would drop, so the suites they skip would run again: '/src/contract/.*real'. move them into jest.integration.excludes.ts (default-export the array), which the template spreads and an upgrade never writes
 
 {
   "relativeFilePath": "jest.integration.config.ts",
-  "globalSetup": "./jest.integration.setup.ts"
+  "globalSetup": null,
+  "globalTeardown": null,
+  "ignorePatterns": [
+    "'/src/contract/.*real'"
+  ],
+  "configKeys": []
+}"
+`;
+
+exports[`jest.integration.config.ts globalSetup (#821) given: [case] tests-expo when: [t1.2] the config points globalTeardown at a repo cleanup then: the check refuses, names the file, and names how to keep autoprune: the reason the plan prints 1`] = `
+"✋ ConstraintError: jest.integration.config.ts carries repo additions the template would drop:
+  - globalTeardown './jest.integration.cleanup.ts' would be replaced by the autoprune teardown, and that cleanup would stop. jest runs one globalTeardown and no repo seam for it ships, so this file stays the repo's: have your teardown also await 'test-fns/autoprune.teardown.jest', or move the cleanup into the suite's afterAll
+
+{
+  "relativeFilePath": "jest.integration.config.ts",
+  "globalSetup": null,
+  "globalTeardown": "./jest.integration.cleanup.ts",
+  "ignorePatterns": [],
+  "configKeys": []
+}"
+`;
+
+exports[`jest.integration.config.ts globalSetup (#821) given: [case] tests-expo when: [t1.3] the config adds a key no template sets, beside a foreign ignore entry then: the check names every addition in one refusal: the reason the plan prints 1`] = `
+"✋ ConstraintError: jest.integration.config.ts carries repo additions the template would drop:
+  - testPathIgnorePatterns entries would drop, so the suites they skip would run again: '/src/contract/.*real'. move them into jest.integration.excludes.ts (default-export the array), which the template spreads and an upgrade never writes
+  - config keys no template sets would drop: testTimeout. jest reads each per suite too, so set it where the suite needs it (e.g. jest.setTimeout in jest.integration.env.ts for testTimeout), or keep this file as the repo's own
+
+{
+  "relativeFilePath": "jest.integration.config.ts",
+  "globalSetup": null,
+  "globalTeardown": null,
+  "ignorePatterns": [
+    "'/src/contract/.*real'"
+  ],
+  "configKeys": [
+    "testTimeout"
+  ]
+}"
+`;
+
+exports[`jest.integration.config.ts globalSetup (#821) given: [case] tests-expo when: [t1] the config points globalSetup at a repo file then: [#821] the check refuses, names the file, and names the fix: the reason the plan prints 1`] = `
+"✋ ConstraintError: jest.integration.config.ts carries repo additions the template would drop:
+  - globalSetup './jest.integration.setup.ts' would be replaced, and that setup would stop. move it into jest.integration.prepare.repo.ts (default-export the async setup; import by relative path, since a globalSetup loads before moduleNameMapper), which jest.integration.prepare.ts runs and an upgrade never writes; then point globalSetup at './jest.integration.prepare.ts'
+
+{
+  "relativeFilePath": "jest.integration.config.ts",
+  "globalSetup": "./jest.integration.setup.ts",
+  "globalTeardown": null,
+  "ignorePatterns": [],
+  "configKeys": []
+}"
+`;
+
+exports[`jest.integration.config.ts globalSetup (#821) given: [case] tests-node when: [t1.1] the config adds its own testPathIgnorePatterns entry then: [#829][#849] the check refuses, names the entry, and names the excludes seam: the reason the plan prints 1`] = `
+"✋ ConstraintError: jest.integration.config.ts carries repo additions the template would drop:
+  - testPathIgnorePatterns entries would drop, so the suites they skip would run again: '/src/contract/.*real'. move them into jest.integration.excludes.ts (default-export the array), which the template spreads and an upgrade never writes
+
+{
+  "relativeFilePath": "jest.integration.config.ts",
+  "globalSetup": null,
+  "globalTeardown": null,
+  "ignorePatterns": [
+    "'/src/contract/.*real'"
+  ],
+  "configKeys": []
+}"
+`;
+
+exports[`jest.integration.config.ts globalSetup (#821) given: [case] tests-node when: [t1.2] the config points globalTeardown at a repo cleanup then: the check refuses, names the file, and names how to keep autoprune: the reason the plan prints 1`] = `
+"✋ ConstraintError: jest.integration.config.ts carries repo additions the template would drop:
+  - globalTeardown './jest.integration.cleanup.ts' would be replaced by the autoprune teardown, and that cleanup would stop. jest runs one globalTeardown and no repo seam for it ships, so this file stays the repo's: have your teardown also await 'test-fns/autoprune.teardown.jest', or move the cleanup into the suite's afterAll
+
+{
+  "relativeFilePath": "jest.integration.config.ts",
+  "globalSetup": null,
+  "globalTeardown": "./jest.integration.cleanup.ts",
+  "ignorePatterns": [],
+  "configKeys": []
+}"
+`;
+
+exports[`jest.integration.config.ts globalSetup (#821) given: [case] tests-node when: [t1.3] the config adds a key no template sets, beside a foreign ignore entry then: the check names every addition in one refusal: the reason the plan prints 1`] = `
+"✋ ConstraintError: jest.integration.config.ts carries repo additions the template would drop:
+  - testPathIgnorePatterns entries would drop, so the suites they skip would run again: '/src/contract/.*real'. move them into jest.integration.excludes.ts (default-export the array), which the template spreads and an upgrade never writes
+  - config keys no template sets would drop: testTimeout. jest reads each per suite too, so set it where the suite needs it (e.g. jest.setTimeout in jest.integration.env.ts for testTimeout), or keep this file as the repo's own
+
+{
+  "relativeFilePath": "jest.integration.config.ts",
+  "globalSetup": null,
+  "globalTeardown": null,
+  "ignorePatterns": [
+    "'/src/contract/.*real'"
+  ],
+  "configKeys": [
+    "testTimeout"
+  ]
 }"
 `;
 
 exports[`jest.integration.config.ts globalSetup (#821) given: [case] tests-node when: [t1] the config points globalSetup at a repo file then: [#821] the check refuses, names the file, and names the fix: the reason the plan prints 1`] = `
-"✋ ConstraintError: jest.integration.config.ts sets globalSetup to './jest.integration.setup.ts', which the template would replace, and that setup would stop. move it into jest.integration.prepare.repo.ts (default-export the async setup), which jest.integration.prepare.ts runs and an upgrade never writes; then point globalSetup at './jest.integration.prepare.ts'
+"✋ ConstraintError: jest.integration.config.ts carries repo additions the template would drop:
+  - globalSetup './jest.integration.setup.ts' would be replaced, and that setup would stop. move it into jest.integration.prepare.repo.ts (default-export the async setup; import by relative path, since a globalSetup loads before moduleNameMapper), which jest.integration.prepare.ts runs and an upgrade never writes; then point globalSetup at './jest.integration.prepare.ts'
 
 {
   "relativeFilePath": "jest.integration.config.ts",
-  "globalSetup": "./jest.integration.setup.ts"
+  "globalSetup": "./jest.integration.setup.ts",
+  "globalTeardown": null,
+  "ignorePatterns": [],
+  "configKeys": []
 }"
 `;

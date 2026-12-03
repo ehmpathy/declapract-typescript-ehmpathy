@@ -57,11 +57,17 @@ describe('reusable test + install workflows', () => {
 
       then('[#831] the cap carries a comment that names the cure', () => {
         const text = readYaml('workflows/.test.yml');
-        const capLines = text.split('\n').filter((line) => line.includes('timeout-minutes: 7'));
+        const capLines = text
+          .split('\n')
+          .filter((line) => line.includes('timeout-minutes: 7') && /more shards/.test(line));
         expect(capLines.length).toEqual(testJobs.length);
-        expect(capLines.every((line) => /more shards/.test(line) && /never a higher cap/.test(line))).toEqual(
-          true,
-        );
+        expect(capLines.every((line) => /never a higher cap/.test(line))).toEqual(true);
+      });
+    });
+
+    when('[t0.1] the enshard job is read for its cap', () => {
+      then('[#831][#833] enshard lists the suite with jest, so it is capped at 7 like a test shard', () => {
+        expect(dotTest.jobs.enshard?.['timeout-minutes']).toEqual(7);
       });
     });
 
@@ -115,6 +121,7 @@ describe('reusable test + install workflows', () => {
       matched: string[];
       jestFails?: boolean;
       jestConfig?: boolean;
+      jestPrints?: boolean;
     }) => {
       const repoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'shards-setup-'));
       const binDir = path.join(repoDir, 'bin');
@@ -123,6 +130,7 @@ describe('reusable test + install workflows', () => {
         '#!/usr/bin/env bash',
         'echo "$@" >> "$FAKE_NPX_LOG"',
         '[[ "$FAKE_JEST_FAILS" == "true" ]] && { echo "jest: bad config" >&2; exit 1; }',
+        '[[ "$FAKE_JEST_PRINTS" == "true" ]] && echo "config loaded for prep"',
         'jq -cn --arg matched "$FAKE_MATCHED" \'[$matched | split("|") | .[] | select(. != "") | "/repo/" + . + ".test.ts"]\'',
       ].join('\n');
       fs.writeFileSync(path.join(binDir, 'npx'), fakeNpx, { mode: 0o755 });
@@ -149,6 +157,7 @@ describe('reusable test + install workflows', () => {
           FAKE_NPX_LOG: logPath,
           FAKE_MATCHED: input.matched.join('|'),
           FAKE_JEST_FAILS: input.jestFails ? 'true' : 'false',
+          FAKE_JEST_PRINTS: input.jestPrints ? 'true' : 'false',
         },
       });
       return {
@@ -186,6 +195,19 @@ describe('reusable test + install workflows', () => {
       });
     });
 
+    when('[t2.1] the jest config prints text to stdout beside the list', () => {
+      // .teeth = drop the array guard and jq dies with a raw parse error, never a named one
+      const res = runSetup({ explicit: [['src/a']], matched: ['src/a'], jestPrints: true });
+
+      then('[#833] the job fails on a named malfunction that quotes the first line', () => {
+        expect(res.code).not.toEqual(0);
+        expect(res.stdout).toContain('MalfunctionError: jest --listTests printed no json array');
+        expect(res.stdout).toContain('config loaded for prep');
+        expect(res.stdout).not.toContain('shard pattern matches no test');
+        expect(res.output).toEqual('');
+      });
+    });
+
     when('[t3] the test-type names no jest config', () => {
       const res = runSetup({ explicit: [['src/a']], matched: ['src/a'], jestConfig: false });
 
@@ -195,6 +217,17 @@ describe('reusable test + install workflows', () => {
         expect(res.stdout).toContain('test-type: integration');
         expect(res.stdout).toContain('jest.integration.config.ts');
         expect(res.npxLog).toEqual('');
+      });
+    });
+
+    when('[t4] the config declares no explicit pattern, only dynamic shards', () => {
+      // .teeth = run --listTests with no explicit pattern and the npx log is no longer empty
+      const res = runSetup({ explicit: [], matched: [], jestFails: true, jestConfig: false });
+
+      then('[#831][#833] jest never starts, and the dynamic matrix is emitted', () => {
+        expect({ code: res.code, stderr: res.stderr }).toEqual({ code: 0, stderr: '' });
+        expect(res.npxLog).toEqual('');
+        expect(res.output).toContain('"type":"dynamic"');
       });
     });
 

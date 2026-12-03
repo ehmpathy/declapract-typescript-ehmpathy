@@ -6,7 +6,7 @@ every task #813–#855 is fixed in this tree or left open with a one-line reason
 
 - **a repo's suites demand only its own keys** — `useKeyrack` no longer halts an integration or acceptance run for an agent-role key no test reads, so a repo with no brain test runs with no brain key; a key the repo declares stays strict (#855 #850). these are the `fix-test-suites-demand-unread-keys` tree's own commits, carried here by cutover with credit
 - **an upgrade keeps what the repo added** — repo-local integration excludes, a repo's own globalSetup, runner steps, and acceptance pre-steps each get a seam the practice runs and never writes (`jest.integration.excludes.ts`, `jest.integration.prepare.repo.ts`, `prepare:ci`, `test:acceptance:prepare`), named in the tests-any readme; a consumer `globalSetup`, literal or computed, is refused by name instead of a silent drop (#821 #822 #829 #849)
-- **a public package stays public and ships** — `private` is read from `publishConfig.access` or the `cicd-package` practice, never backfilled `true`; with no signal, the plan flags the file for a manual fix and the practice readme names both values. a scoped name stays; a private package's tag skips publish, green (#814 #815 #817 #823)
+- **a public package stays public and ships** — `private` is backfilled `true` only for a `cicd-service` repo with no public sign; any other repo, a public sign included, is flagged for a manual fix whose readme names both values. no practice writes `false` (#814 #817, per `rule.forbid.fail-open-publicity`). a scoped name stays; a private package's tag skips publish, green (#814 #815 #817 #823)
 - **ci answers fast and converges** — each test job caps at 7 min; a shard pattern that matches no test fails `enshard` by name, from one `jest --listTests`; a declastruct apply replans and applies only what the gate showed, action included, so a failed-only rerun after a partial write converges and a reviewed update that returns as a destroy halts (#831 #833 #842)
 - **the timestamp refusal is qualified and names the next move** that fits the file, printed once (#836 #844); the secrets hook reads binary blobs (#819)
 - **a `.tsx` repo upgrades whole** — the source fixers reach `.tsx`, `simple-type-guards` imports move to `type-fns`, the domain-dir barrel and `'..'` gaps close, unit suites match `*.test.tsx` (#848)
@@ -20,7 +20,7 @@ rhachet-roles-ehmpathy's one dynamic acceptance shard ran 6m36s in its latest gr
 
 ## proof
 
-local, before push: types, lint, format pass · unit 1493/1493 · integration `--thorough` 2417/2417 (171 suites) · acceptance `repoSkills` 234/234. ci on this pr is the gate of record
+local, before push: types, lint, format pass · unit `--thorough` 1560/1560 (163 suites) · integration 1825/1825 over the 91 suites changed since main · acceptance `repoSkills` 236/236. ci on this pr runs every suite and is the gate of record
 
 ## left open, and the fast follows
 
