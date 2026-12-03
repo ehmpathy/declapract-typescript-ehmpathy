@@ -118,6 +118,17 @@ describe('jest.integration.config.ts declaration, through the real pipeline', ()
           expect(text).toContain("'/live/'");
           expect(text).toContain('jest.integration.excludes.ts');
         });
+
+        then('[#829][#849] the refusal a human reads under the flag matches snapshot', () => {
+          // the flag line and the lines beneath it, up to the next blank line: no durations, no other file
+          const start = scene.plan.lines.findIndex((line) =>
+            line.includes('[FIX_MANUAL] jest.integration.config.ts'),
+          );
+          const end = scene.plan.lines.findIndex((line, index) => index > start && line.trim() === '');
+          const block = scene.plan.lines.slice(start, end === -1 ? undefined : end).join('\n');
+          expect(start).toBeGreaterThanOrEqual(0);
+          expect(block).toMatchSnapshot('the refusal a human reads');
+        });
       });
     }),
   );

@@ -9,8 +9,10 @@ import { given, then } from 'test-fns';
  * .why  = each loader is copied into two shipped templates; a fix to one copy (a shape check, a
  *         hint) left out of its twin would let one practice drop or misread a repo's seam file
  * .teeth = edit one copy's loader block alone and its case reddens
+ * .note = it sits in `src/`, never at the root of `src/practices/`: declapract reads each entry
+ *         there as a practice, so a file there breaks every plan
  */
-const PRACTICES = __dirname;
+const PRACTICES = join(__dirname, 'practices');
 
 /**
  * .what = the lines of a template from the first line that names `marker` to the first line after
