@@ -148,6 +148,21 @@ describe('jest.integration.config.ts globalSetup (#821)', () => {
         });
       });
 
+      when('[t1.5] the declared template itself cannot be read', () => {
+        // .teeth = read an unreadable template as empty and the check blames the repo for every key it sets
+        const unreadableTemplate = `module.exports = {};\n`;
+
+        then('the check fails as a malfunction of the practice, never a repo refusal', async () => {
+          const error = await (async () =>
+            twin.declaration.check(
+              declared,
+              asContext<FileCheckContext>({ declared: unreadableTemplate }),
+            ))().catch((thrown: Error) => thrown);
+          expect(error?.constructor.name).toEqual('MalfunctionError');
+          expect(error?.message).toContain('the declared jest integration template could not be read');
+        });
+      });
+
       when('[t2] the config is a drifted copy of the template, with the practice prepare file', () => {
         const drifted = `${declared}\n// drift\n`;
 

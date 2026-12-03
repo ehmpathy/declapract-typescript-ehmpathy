@@ -83,4 +83,40 @@ describe('genOldImportPathsDeclaration', () => {
       });
     });
   });
+
+  given('[case4] a package subpath that names an old dir, beside the repo alias forms', () => {
+    // .teeth = repoint every specifier, package or not, and [t1] reddens on the package line
+    const contents = [
+      "import { x } from 'some-lib/services/x';",
+      "import { y } from '@scope/lib/data/y';",
+      "import { daoUser } from '@/src/data/dao/daoUser';",
+      "import { getUser } from 'src/logic/getUser';",
+      '',
+    ].join('\n');
+
+    when('[t0] the check runs over the package lines alone', () => {
+      then('it does not flag the file', async () => {
+        const packagesOnly = contents.split('\n').slice(0, 2).join('\n');
+        const error = await getError(async () =>
+          check(packagesOnly, asContext<FileCheckContext>()),
+        );
+        expect(error.message).toEqual('does not match bad practice');
+      });
+    });
+
+    when('[t1] the fix runs', () => {
+      then('the repo specifiers are repointed, and each package specifier is left as written', async () => {
+        const fixed = await fix(contents, asContext<FileFixContext>());
+        expect(fixed.contents).toEqual(
+          [
+            "import { x } from 'some-lib/services/x';",
+            "import { y } from '@scope/lib/data/y';",
+            "import { daoUser } from '@/src/access/daos/daoUser';",
+            "import { getUser } from 'src/domain.operations/getUser';",
+            '',
+          ].join('\n'),
+        );
+      });
+    });
+  });
 });
