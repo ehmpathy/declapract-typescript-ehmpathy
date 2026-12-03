@@ -1,11 +1,32 @@
 import type { FileCheckFunction, FileFixFunction } from 'declapract';
-import { ConstraintError } from 'helpful-errors';
+import { ConstraintError, MalfunctionError } from 'helpful-errors';
 
 import { getAllForeignConfigKeys } from './getAllForeignConfigKeys';
 import { getAllForeignIgnorePatterns } from './getAllForeignIgnorePatterns';
-import { getAllJestConfigEntries } from './getAllJestConfigEntries';
+import {
+  getAllJestConfigEntries,
+  type JestConfigEntry,
+} from './getAllJestConfigEntries';
 import { getOneForeignGlobalSetup } from './getOneForeignGlobalSetup';
 import { getOneForeignGlobalTeardown } from './getOneForeignGlobalTeardown';
+
+/**
+ * .what = the entries of the declared template, or none when no template is declared
+ * .why  = a template the reader cannot parse is the practice's defect, never the repo's: read as
+ *         empty, it would report every repo key as an addition and blame the repo. it fails loud as
+ *         a malfunction instead; the shipped-history parity test keeps each shipped template readable
+ */
+const getAllDeclaredEntries = (input: {
+  declared: string | null;
+}): JestConfigEntry[] => {
+  if (input.declared === null) return [];
+  const entries = getAllJestConfigEntries({ contents: input.declared });
+  if (entries) return entries;
+  throw new MalfunctionError(
+    'the declared jest integration template could not be read as a config object; the practice ships a defect',
+    { hint: 'reshape the template as `const config = { … }` or `export default { … }`' },
+  );
+};
 
 /**
  * .what = each addition a repo made to its integration config, which the template would drop
@@ -33,8 +54,7 @@ const getAllRepoAdditions = (input: {
   if (!input.contents) return none;
   const entries = getAllJestConfigEntries({ contents: input.contents });
   if (!entries) return { ...none, unreadable: true };
-  const entriesDeclared =
-    getAllJestConfigEntries({ contents: input.declared ?? '' }) ?? [];
+  const entriesDeclared = getAllDeclaredEntries({ declared: input.declared });
   return {
     unreadable: false,
     globalSetup: getOneForeignGlobalSetup({ entries }),
