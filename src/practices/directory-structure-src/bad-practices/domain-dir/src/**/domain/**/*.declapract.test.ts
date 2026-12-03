@@ -173,7 +173,8 @@ export { helpers } from './utils/helpers';`);
     expect(result).toMatchSnapshot();
   });
 
-  it('should not modify non-index files in domain/', async () => {
+  it('should repoint a non-index file in domain/ so each import names the same module', async () => {
+    // domain/utils.ts → domain.objects/utils.ts, and domain/objects/User → domain.objects/User
     const contents = `import { User } from './objects/User';`;
     const context = {
       relativeFilePath: 'src/domain/utils.ts',
@@ -182,7 +183,7 @@ export { helpers } from './utils/helpers';`);
     const result = await fix(contents, context);
 
     expect(result.relativeFilePath).toEqual('src/domain.objects/utils.ts');
-    expect(result.contents).toEqual(contents); // unchanged
+    expect(result.contents).toEqual(`import { User } from './User';`);
     expect(result).toMatchSnapshot();
   });
 
@@ -316,10 +317,10 @@ export * from './types';`);
       expect(result).toMatchSnapshot();
     });
 
-    it('should NOT modify relative imports for nested files in domain/objects/nested/', async () => {
-      // nested files stay at the same depth when domain/objects/ → domain.objects/
-      // domain/objects/nested/Deep.ts → domain.objects/nested/Deep.ts
-      // import ../User still points to domain.objects/User.ts - correct!
+    it('should repoint relative imports for nested files in domain/objects/nested/, at every depth', async () => {
+      // domain/objects/nested/Deep.ts → domain.objects/nested/Deep.ts: one dir up, as a direct child moves
+      // '../User' (old domain/objects/User → domain.objects/User) still names its module, so it stays
+      // '../../constants' (old domain/constants → domain.objects/constants) now reads '../constants'
       const contents = `import { User } from '../User';
 import { constants } from '../../constants';`;
       const context = {
@@ -328,12 +329,11 @@ import { constants } from '../../constants';`;
 
       const result = await fix(contents, context);
 
-      // path changes but imports stay the same
       expect(result.relativeFilePath).toEqual(
         'src/domain.objects/nested/Deep.ts',
       );
       expect(result.contents).toEqual(`import { User } from '../User';
-import { constants } from '../../constants';`);
+import { constants } from '../constants';`);
       expect(result).toMatchSnapshot();
     });
   });

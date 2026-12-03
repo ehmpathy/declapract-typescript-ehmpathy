@@ -72,6 +72,65 @@ describe('jest.integration.config.ts globalSetup (#821)', () => {
         });
       });
 
+      when('[t1.1] the config adds its own testPathIgnorePatterns entry', () => {
+        // .teeth = drop the ignore check and the fix writes the template; the repo's live-api suite runs on ci
+        const added = declared.replace("'/node_modules/',", "'/node_modules/', '/src/contract/.*real',");
+
+        then('[#829][#849] the check refuses, names the entry, and names the excludes seam', async () => {
+          expect(added).not.toEqual(declared);
+          const error = await check(added).catch((thrown) => thrown);
+          expect(error.constructor.name).toEqual('ConstraintError');
+          expect(error.message).toContain("'/src/contract/.*real'");
+          expect(error.message).toContain('jest.integration.excludes.ts');
+          expect(error.message).toMatchSnapshot('the reason the plan prints');
+        });
+
+        then('[#829][#849] the plan is manual: the fix leaves the repo file as found', async () => {
+          expect((await fix(added)).contents).toEqual(added);
+        });
+      });
+
+      when('[t1.2] the config points globalTeardown at a repo cleanup', () => {
+        // .teeth = drop the teardown read and the fix writes the autoprune teardown; the repo's seed outlives the run
+        const cleanup = declared.replace(
+          "globalTeardown: 'test-fns/autoprune.teardown.jest'",
+          "globalTeardown: './jest.integration.cleanup.ts'",
+        );
+
+        then('the check refuses, names the file, and names how to keep autoprune', async () => {
+          expect(cleanup).not.toEqual(declared);
+          const error = await check(cleanup).catch((thrown) => thrown);
+          expect(error.constructor.name).toEqual('ConstraintError');
+          expect(error.message).toContain('./jest.integration.cleanup.ts');
+          expect(error.message).toContain('test-fns/autoprune.teardown.jest');
+          expect(error.message).toMatchSnapshot('the reason the plan prints');
+        });
+
+        then('the plan is manual: the fix leaves the repo file as found', async () => {
+          expect((await fix(cleanup)).contents).toEqual(cleanup);
+        });
+      });
+
+      when('[t1.3] the config adds a key no template sets, beside a foreign ignore entry', () => {
+        // .teeth = drop the key read and the fix writes the template; the repo's testTimeout drops in silence
+        const added = declared
+          .replace("  verbose: true,", '  verbose: true,\n  testTimeout: 90000,')
+          .replace("'/node_modules/',", "'/node_modules/', '/src/contract/.*real',");
+
+        then('the check names every addition in one refusal', async () => {
+          expect(added).toContain('testTimeout: 90000');
+          const error = await check(added).catch((thrown) => thrown);
+          expect(error.constructor.name).toEqual('ConstraintError');
+          expect(error.message).toContain('testTimeout');
+          expect(error.message).toContain("'/src/contract/.*real'");
+          expect(error.message).toMatchSnapshot('the reason the plan prints');
+        });
+
+        then('the plan is manual: the fix leaves the repo file as found', async () => {
+          expect((await fix(added)).contents).toEqual(added);
+        });
+      });
+
       when('[t2] the config is a drifted copy of the template, with the practice prepare file', () => {
         const drifted = `${declared}\n// drift\n`;
 

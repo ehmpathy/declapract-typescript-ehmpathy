@@ -30,11 +30,11 @@ const check: FileCheckFunction = (contents) => {
  */
 const getAllClauseSymbols = (input: { clauseBody: string }): string[] =>
   input.clauseBody.split(',').flatMap((part) => {
-    const name = part
+    const [nameRaw = ''] = part
       .trim()
       .replace(/^type\s+/, '')
-      .split(/\s+as\s+/)[0]!
-      .trim();
+      .split(/\s+as\s+/);
+    const name = nameRaw.trim();
     return name ? [name] : [];
   });
 

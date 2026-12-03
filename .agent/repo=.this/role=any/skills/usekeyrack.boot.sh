@@ -95,6 +95,11 @@ case "$MODE" in strict|lenient) ;; *)
   exit 2 ;;
 esac
 for GRANT in "${GRANTS[@]+"${GRANTS[@]}"}"; do
+  if [[ -z "$GRANT" ]]; then
+    echo "✋ ConstraintError: --grant needs a value" >&2
+    echo "   └─ e.g. --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value" >&2
+    exit 2
+  fi
   if [[ "$GRANT" != *=* ]]; then
     echo "✋ ConstraintError: --grant must be NAME=VALUE; got $GRANT" >&2
     echo "   └─ e.g. --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value" >&2

@@ -104,7 +104,7 @@ describe('implicit-package-privacy', () => {
     }),
   );
 
-  given('[#814][#817] a public package with no private key', () => {
+  given('[#814][#817] a package with a public sign and no private key', () => {
     const publicSignals = [
       {
         description: 'publishConfig.access is public',
@@ -128,20 +128,12 @@ describe('implicit-package-privacy', () => {
         const checkCtx = { projectPractices: thisCase.practices } as FileCheckContext;
         const fixCtx = { projectPractices: thisCase.practices } as FileFixContext;
 
-        then('the fix writes "private": false, never true', async () => {
-          await expect(
-            (async () => check(contents, checkCtx))(),
-          ).resolves.toBeUndefined();
-          const fixed = JSON.parse((await fix(contents, fixCtx)).contents!);
-          expect(fixed.private).toBe(false);
-          expect(Object.keys(fixed).slice(0, 2)).toEqual(['name', 'private']);
-        });
-
-        then('the fix is a fixed point, and the check skips its output', async () => {
-          const once = (await fix(contents, fixCtx)).contents!;
-          expect((await fix(once, fixCtx)).contents).toEqual(once);
-          const error = await getError(async () => check(once, checkCtx));
-          expect(error.message).toContain('declares private explicitly');
+        // a practice never writes `"private": false`: public is the owner's own opt-in
+        // (rule.forbid.fail-open-publicity). nor `true`: that would block its publish (#814)
+        then('the check does not detect it, and the fix writes neither value', async () => {
+          const error = await getError(async () => check(contents, checkCtx));
+          expect(error.message).toContain('no signal reads');
+          expect((await fix(contents, fixCtx)).contents).toEqual(contents);
         });
       }),
     );

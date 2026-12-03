@@ -273,6 +273,7 @@ jobs:
   enshard:
     name: enshard
     runs-on: ubuntu-24.04
+    timeout-minutes: 7 # it lists the suite with jest; a hang there must go red as fast as a test shard
     needs: [install]
     outputs:
       integration-matrix: \${{ steps.integration.outputs.matrix }}

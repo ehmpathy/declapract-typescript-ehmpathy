@@ -129,6 +129,49 @@ const asPathMoved = (input: { relativeFilePath: string }): string =>
     .replace(/\/domain(?=\/)/g, '/domain.objects');
 
 /**
+ * .what = a relative specifier, repointed so it names the same module from the moved file
+ * .why  = a file and the module it imports may each move; the specifier is joined to the file's old
+ *         dir, its target moved by the same rule as the file, then made relative to the file's new
+ *         dir. one rule at every depth: a nested `domain/objects/a/B.ts` moves up a dir as a direct
+ *         child does, and its `'../../constants'` (old `domain/constants`) reads `'../constants'`
+ */
+const asRelativeSpecifierMoved = (input: {
+  specifier: string;
+  relativeFilePath: string;
+}): string => {
+  const targetOld = path.posix
+    .join(path.posix.dirname(input.relativeFilePath), input.specifier)
+    .replace(/\/$/, ''); // `'../'` and `'..'` name one dir
+  // a slash at the end lets the move rule see the last segment as a dir (`src/domain` → `src/domain.objects`)
+  const targetNew = asPathMoved({ relativeFilePath: `${targetOld}/` }).replace(
+    /\/$/,
+    '',
+  );
+  const dirNew = path.posix.dirname(
+    asPathMoved({ relativeFilePath: input.relativeFilePath }),
+  );
+  // the specifier still names its module from the new dir → keep it as written
+  if (path.posix.join(dirNew, input.specifier).replace(/\/$/, '') === targetNew)
+    return input.specifier;
+  const relative = path.posix.relative(dirNew, targetNew) || '.';
+  const specifierNew = relative.startsWith('.') ? relative : `./${relative}`;
+  return input.specifier.endsWith('/') ? `${specifierNew}/` : specifierNew; // keep the author's slash
+};
+
+/**
+ * .what = the contents with each relative import and export specifier repointed for the move
+ */
+const asContentsWithRelativeSpecifiersMoved = (input: {
+  contents: string;
+  relativeFilePath: string;
+}): string =>
+  input.contents.replace(
+    /((?:import|export)[^'"]*['"])(\.\.?(?:\/[^'"]*)?)(['"])/g,
+    (_match, importPrefix: string, specifier: string, quote: string) =>
+      `${importPrefix}${asRelativeSpecifierMoved({ specifier, relativeFilePath: input.relativeFilePath })}${quote}`,
+  );
+
+/**
  * .what = the forwards of the outer barrel that sits beside the inner `domain/objects/index.ts`, if any
  */
 const getAllOuterForwardsBesideInner = (input: {
@@ -272,18 +315,26 @@ const fixAt: FileFixFunction = (contents, context) => {
   if (contents === null || contents === undefined)
     return { contents: null, relativeFilePath: newPath };
 
-  // a direct child of domain/objects/ moves up one dir; a nested one keeps its depth
-  const isDirectChildOfDomainObjects = /\/domain\/objects\/[^/]+$/.test(
-    context.relativeFilePath,
-  );
-  const repointed = isDirectChildOfDomainObjects
-    ? asContentsWithDotDotsRepointed({ contents })
-    : contents;
-
-  // a barrel under domain/ drops its ./objects prefix
+  // a barrel under domain/ keeps its own flow: its `./objects` forward is dropped, never resolved
   const isDomainBarrel =
     context.relativeFilePath.includes('/domain/') &&
     context.relativeFilePath.endsWith('/index.ts');
+
+  // each relative specifier names the same module from the moved path, at any depth (#848.4).
+  // a direct-child barrel moves up one dir, so its `..` imports lose one level
+  const isDirectChildOfDomainObjects = /\/domain\/objects\/[^/]+$/.test(
+    context.relativeFilePath,
+  );
+  const repointed = ((): string => {
+    if (!isDomainBarrel)
+      return asContentsWithRelativeSpecifiersMoved({
+        contents,
+        relativeFilePath: context.relativeFilePath,
+      });
+    if (isDirectChildOfDomainObjects)
+      return asContentsWithDotDotsRepointed({ contents });
+    return contents;
+  })();
   const barrelMoved = isDomainBarrel
     ? asBarrelContentsMoved({ contents: repointed })
     : repointed;

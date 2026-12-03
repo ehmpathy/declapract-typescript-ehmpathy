@@ -181,6 +181,10 @@ describe('check.timestamps guard', () => {
         expect(result.stderr.split('ConstraintError').length - 1).toEqual(1);
         expect(result.stdout).toEqual('');
       });
+      then('[#836][#844] the .snap refusal a human reads matches snapshot', () => {
+        // the stderr names file:line and never the line, so the snapshot carries no clock of its own
+        expect(result.stderr).toMatchSnapshot('check.timestamps halt output — a .snap file');
+      });
     });
 
     when('[t0.1] an integration or acceptance .snap file has a clock', () => {
@@ -192,6 +196,25 @@ describe('check.timestamps guard', () => {
       });
 
       then('[#836][#844] the resnap hint names the suite the snapshot belongs to', () => {
+        expect(integration.stderr).toContain('`rhx git.repo.test --what integration --mode apply --resnap`');
+        expect(acceptance.stderr).toContain(
+          '`rhx git.repo.test --what acceptance --against local --env test --mode apply --resnap`',
+        );
+      });
+      then('[#836][#844] the acceptance .snap refusal matches snapshot', () => {
+        expect(acceptance.stderr).toMatchSnapshot('check.timestamps halt output — an acceptance .snap file');
+      });
+    });
+
+    when('[t0.2] a `._.` seam-form integration or acceptance .snap file has a clock', () => {
+      const integration = runGuard({
+        dir: genStagedRepo({ 'a._.intg.test.ts.snap': 'at １４:３０:００ today\n' }),
+      });
+      const acceptance = runGuard({
+        dir: genStagedRepo({ 'a._.acpt.test.ts.snap': 'at １４:３０:００ today\n' }),
+      });
+
+      then('[#836][#844] the resnap hint names the seam form suite, never unit', () => {
         expect(integration.stderr).toContain('`rhx git.repo.test --what integration --mode apply --resnap`');
         expect(acceptance.stderr).toContain(
           '`rhx git.repo.test --what acceptance --against local --env test --mode apply --resnap`',

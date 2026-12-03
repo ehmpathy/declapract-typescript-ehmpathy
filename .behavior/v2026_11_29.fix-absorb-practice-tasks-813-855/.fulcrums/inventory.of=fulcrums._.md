@@ -6,7 +6,7 @@
 | [F2](./inventory.of=fulcrums.case=F2-timestamps-keeps-grep-binary-skip.md) | #819: secrets scans binary blobs with `-a`; timestamps keeps `-I` this release | clean | open | 75% |
 | [F3](./inventory.of=fulcrums.case=F3-web-app-use-case-waits.md) | #848 items 6, 9: a web-app use case and a base hoist are a new surface; they wait | clean | open | 85% |
 | [F4](./inventory.of=fulcrums.case=F4-npm-pin-stays-at-major.md) | #834: publish keeps `npm@11` from #528; a clamp refuses `npm@latest` | clean | open | 85% |
-| [F5](./inventory.of=fulcrums.case=F5-public-package-reads-visibility.md) | #814 #817: `private` comes from the extant github visibility, else a refusal that names both values | clean | ruled: lean stands | 80% |
+| [F5](./inventory.of=fulcrums.case=F5-public-package-reads-visibility.md) | #814 #817: `private: true` only for a service with no public sign; every other repo flagged for the owner, never an inferred `false` | clean | ruled: lean stands; amended 2026-12-03 per fail-open-publicity, director read owed | 80% |
 | [F7](./inventory.of=fulcrums.case=F7-test-job-cap-lands-after-a-shard.md) | #831: the 7-min cap lands as asked; an adopter shard at 6m36s is named with its one-number cure | clean | ruled: lean stands; cure noted in the pr body | 60% |
 | [F8](./inventory.of=fulcrums.case=F8-timestamp-refusal-stays-on-one-stream.md) | #836: the refusal goes to stderr once; git sends hook stdout to stderr | clean | ruled: lean stands | 85% |
 | [F9](./inventory.of=fulcrums.case=F9-855-lands-in-this-pr-via-the-tree-commit.md) | #855: the unread-keys tree's fix commit is picked into this pr, credited, per the director's ask | clean | open | 75% |
@@ -15,4 +15,5 @@
 | [F12](./inventory.of=fulcrums.case=F12-usekeyrack-template-split-is-its-own-change.md) | #855: the useKeyrack template keeps one file; a split into one module per procedure ships as its own change | clean | open | 75% |
 | [F13](./inventory.of=fulcrums.case=F13-own-key-gate-reads-the-manifest-until-rhachet-gates-it.md) | #855: the template reads the repo's own keyrack manifest until rhachet sources strict over own keys; the cure is reseeded there | clean | open | 80% |
 | [F14](./inventory.of=fulcrums.case=F14-globalsetup-cure-is-a-prepare-repo-seam.md) | #821: a foreign `globalSetup` moves into a `jest.integration.prepare.repo.ts` seam the prepare runs and no upgrade writes | clean | open | 75% |
+| [F15](./inventory.of=fulcrums.case=F15-addition-guard-covers-the-integration-config-first.md) | #821 #829 #849: the integration config refuses every repo addition it reads this release; the other rewritten templates follow as one followup, each with its seam shipped | clean | open | 70% |
 | [F6](./inventory.of=fulcrums.case=F6-additions-get-named-seams.md) | #821 #829 #849: each repo-local addition gets a seam the practice names; `globalSetup` refuses instead | clean | open | 80% |

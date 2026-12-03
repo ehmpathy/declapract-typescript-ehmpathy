@@ -55,10 +55,33 @@ describe('implicit-package-privacy-unknowable', () => {
     });
   });
 
-  given('[#814][#817] a package with a signal, or an explicit private', () => {
+  given('[#814][#817] a package with a public sign and no private key', () => {
+    // a public sign is never an opt-in (rule.forbid.fail-open-publicity): the owner writes `false` by hand
     const cases = [
       { description: 'publishConfig.access public', pkg: { name: 'x', publishConfig: { access: 'public' } }, practices: [] as string[] },
       { description: 'the cicd-package practice', pkg: { name: 'x' }, practices: ['cicd-package'] },
+      { description: 'cicd-service, with publishConfig.access public', pkg: { name: 'x', publishConfig: { access: 'public' } }, practices: ['cicd-service'] },
+    ];
+    cases.forEach((thisCase) =>
+      when(thisCase.description, () => {
+        then('the check detects it, for a manual choice', async () => {
+          await expect(
+            (async () => unknowable.check(asJson(thisCase.pkg), asContext(thisCase.practices)))(),
+          ).resolves.toBeUndefined();
+        });
+
+        then('the fixable practice does not detect it', async () => {
+          const error = await getError(async () =>
+            fixable.check(asJson(thisCase.pkg), asContext(thisCase.practices)),
+          );
+          expect(error.message).toContain('no signal reads');
+        });
+      }),
+    );
+  });
+
+  given('[#814][#817] a package with a service signal, or an explicit private', () => {
+    const cases = [
       { description: 'the cicd-service practice', pkg: { name: 'x' }, practices: ['cicd-service'] },
       { description: 'private: false', pkg: { name: 'x', private: false }, practices: [] as string[] },
       { description: 'private: true', pkg: { name: 'x', private: true }, practices: [] as string[] },

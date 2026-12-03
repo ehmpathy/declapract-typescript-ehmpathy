@@ -131,7 +131,8 @@ describe('domain practice — floors and source codemods', () => {
         const planText = plan.lines
           .filter((line) => !/^\s*$/.test(line))
           .join('\n')
-          .replaceAll(tempDir, '<repo>');
+          .replaceAll(tempDir, '<repo>')
+          .replace(/^\s*> took [\d.]+ seconds\n/gm, ''); // declapract prints an eval time past a floor; it varies per run
         expect(planText).toContain('practice:domain.bad-practice.simple-type-guards');
         expect(planText).toMatchSnapshot('plan');
       });

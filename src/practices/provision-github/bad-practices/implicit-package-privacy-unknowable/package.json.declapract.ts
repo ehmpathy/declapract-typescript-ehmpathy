@@ -6,10 +6,11 @@ import { getOnePackagePrivacySignal } from '../../../../utils/getOnePackagePriva
 const PRACTICE = 'provision-github';
 
 /**
- * .what = detects a package.json whose `private` is absent or not a boolean, where no signal reads
- * .why  = a repo with no publish signal (#814, #817) cannot be told public from private by this
- *         practice; a guess of `true` blocks `npm publish` and flips a public repo private. so the
- *         owner must choose: the plan reads `[FIX_MANUAL]`, and `.declapract.readme.md` names both
+ * .what = detects a package.json whose `private` is absent or not a boolean, where the practice may
+ *         not write it: no service signal, or a public sign
+ * .why  = a guess of `true` blocks `npm publish` and flips a public repo private (#814, #817); a write
+ *         of `false` opens a repo on an inference (rule.forbid.fail-open-publicity). so the owner
+ *         must choose: the plan reads `[FIX_MANUAL]`, and `.declapract.readme.md` names both
  *         choices, since declapract carries no message from a check that detects
  * .note = bad-practice semantics: return = detected; throw = not detected (skip)
  * .note = this exports no `fix`, so declapract plans the file as FIX_MANUAL. the peer practice

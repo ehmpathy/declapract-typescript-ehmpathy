@@ -14,7 +14,14 @@ clean: the inference sits in one transformer.
 80%. low because the signal set is a guess at what each package repo carries.
 
 ## .where
-`src/practices/provision-github/bad-practices/implicit-package-privacy/package.json.declapract.ts:105,118,126-131`.
+`src/utils/getOnePackagePrivacySignal.ts`; `src/practices/provision-github/bad-practices/implicit-package-privacy{,-unknowable}/package.json.declapract.ts`.
 
 ## .verdict
 ruled 2026-11-30 by the director: the lean stands.
+
+## .amendment
+amended 2026-12-03; the director's read is owed. the public half of the lean conflicts with `rule.forbid.fail-open-publicity`, which names a practice write of `"private": false`, or any public value inferred from aught but the repo's own per-repo value, a blocker. the review at i003 r001 cited it, and the rule is right: a wrong private costs one line to open, a wrong public cannot be unseen.
+
+so the practice writes only `true`, and only for a `cicd-service` repo with no public sign. a public sign (`publishConfig.access: public`, or `cicd-package`) no longer writes `false`; it flags the file for the owner's manual choice, as a repo with no signal does. the #814 #817 harm stays cured: no public package gets `true`.
+
+rework: clean. one transformer and its two callers. to restore the inference is a revert of that transformer, plus a rule amendment.

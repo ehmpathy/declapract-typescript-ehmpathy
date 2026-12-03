@@ -1,0 +1,84 @@
+import type { FileCheckContext, FileFixContext } from 'declapract';
+import { getError, given, then, when } from 'test-fns';
+
+import { genOldImportPathsDeclaration } from './genOldImportPathsDeclaration';
+
+/**
+ * .what = the old-import-paths check and fix read the same module specifiers
+ * .why  = the fix once rewrote every quoted string that named an old dir, so a file with one old
+ *         import also had its `fetch('/api/data/users')` repointed at `/api/access/users`
+ * .teeth = run the repoint chain over the whole file again and [case1] reddens; check a narrower
+ *          specifier set than the fix and [case2] reddens
+ * .note = the context is a stand-in: check and fix read only `relativeFilePath`, and the cast is
+ *         confined to this one helper (rule.forbid.as-cast)
+ */
+const { check, fix } = genOldImportPathsDeclaration();
+const asContext = <T>(): T =>
+  ({ relativeFilePath: 'src/contract/getUsers.ts' }) as unknown as T;
+
+describe('genOldImportPathsDeclaration', () => {
+  given('[case1] a file with one old import and a url that names an old dir', () => {
+    const contents = [
+      "import { daoUser } from '../data/dao/daoUser';",
+      "const res = await fetch('/api/data/users');",
+      '',
+    ].join('\n');
+
+    when('[t0] the fix runs', () => {
+      then('the import is repointed, and the url is left as written', async () => {
+        const fixed = await fix(contents, asContext<FileFixContext>());
+        expect(fixed.contents).toEqual(
+          [
+            "import { daoUser } from '../access/daos/daoUser';",
+            "const res = await fetch('/api/data/users');",
+            '',
+          ].join('\n'),
+        );
+      });
+    });
+  });
+
+  given('[case2] old dirs named by each specifier form', () => {
+    const contents = [
+      "export * from '../logic/getUser';",
+      "import '../services/setup';",
+      "const lazy = await import('../__nonpublished_modules__/user');",
+      "const legacy = require('../data/clients/sdkStripe');",
+      '',
+    ].join('\n');
+
+    when('[t0] the check runs', () => {
+      then('it flags the file', async () => {
+        await check(contents, asContext<FileCheckContext>());
+      });
+    });
+
+    when('[t1] the fix runs', () => {
+      then('each specifier is repointed', async () => {
+        const fixed = await fix(contents, asContext<FileFixContext>());
+        expect(fixed.contents).toEqual(
+          [
+            "export * from '../domain.operations/getUser';",
+            "import '../domain.operations/setup';",
+            "const lazy = await import('../_topublish/user');",
+            "const legacy = require('../access/sdks/sdkStripe');",
+            '',
+          ].join('\n'),
+        );
+      });
+    });
+  });
+
+  given('[case3] a file whose only old dir is in a url', () => {
+    const contents = "const res = await fetch('/api/data/users');\n";
+
+    when('[t0] the check runs', () => {
+      then('it does not flag the file', async () => {
+        const error = await getError(async () =>
+          check(contents, asContext<FileCheckContext>()),
+        );
+        expect(error.message).toEqual('does not match bad practice');
+      });
+    });
+  });
+});

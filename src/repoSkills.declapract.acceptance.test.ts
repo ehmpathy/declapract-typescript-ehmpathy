@@ -1907,6 +1907,8 @@ describe('repo skills', () => {
         { slug: '--access with no value', args: ['--dir', tempDir, '--access'] },
         { slug: 'a mode outside strict, lenient', args: ['--dir', tempDir, '--mode', 'loose'] },
         { slug: 'a grant with no equals', args: ['--dir', tempDir, '--grant', 'NOEQUALS'] },
+        { slug: '--mode with no value', args: ['--dir', tempDir, '--mode'] },
+        { slug: '--grant with no value', args: ['--dir', tempDir, '--grant'] },
         { slug: 'an unknown option', args: ['--dir', tempDir, '--acess', 'prep'] },
       ];
       cases.forEach((thisCase) =>

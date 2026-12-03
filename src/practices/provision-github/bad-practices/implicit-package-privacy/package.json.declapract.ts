@@ -21,15 +21,16 @@ const isPrivacyExplicit = (input: { pkg: Record<string, unknown> }): boolean =>
   typeof input.pkg.private === 'boolean';
 
 /**
- * .what = the package.json, with `private` set to the signaled value where it was not an explicit boolean
- * .note = the value is read from a signal (publishConfig.access, or the cicd-package / cicd-service
- *         practice), never guessed: a public package gets `false` (#814, #817). an extant non-boolean
- *         value is replaced in place; an absent key is inserted before `version`, else after the last
- *         of name/author/description, else first. no other key moves
+ * .what = the package.json, with `private: true` where it was not an explicit boolean
+ * .note = the practice writes only the closed value, and only on a service signal with no public sign
+ *         (#814, #817); `"private": false` is the owner's own opt-in, never written here
+ *         (rule.forbid.fail-open-publicity). an extant non-boolean value is replaced in place; an
+ *         absent key is inserted before `version`, else after the last of name/author/description,
+ *         else first. no other key moves
  */
 export const asPackageJsonWithPrivacyExplicit = (input: {
   pkg: Record<string, unknown>;
-  private: boolean;
+  private: true;
 }): Record<string, unknown> => {
   // an explicit boolean is the owner's choice; never touch it
   if (isPrivacyExplicit({ pkg: input.pkg })) return input.pkg;

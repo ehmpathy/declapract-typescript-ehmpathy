@@ -264,22 +264,31 @@ export const useKeyrack = (
   const manifestText = readText({ path: join(cwd, KEYRACK_MANIFEST_PATH) });
   if (manifestText === null) return;
 
-  // only aws consumers need the metadata bar, strict mode, and the static-cred export
-  const requiresAwsAuth = isAwsAuthDeclared({
-    useYmlText: readText({ path: join(cwd, 'declapract.use.yml') }),
-  });
+  // source the merged manifest lenient, so a role key the repo never declared never refuses the run.
+  // it runs first, so a manifest keyrack cannot read is reported by keyrack itself
+  keyrackSdk.source({ env, owner, mode: 'lenient' });
+
+  // only aws consumers need the metadata bar, strict mode, and the static-cred export. either source
+  // marks one: an aws account in declapract.use.yml, or an AWS_PROFILE the root manifest declares,
+  // so a repo with no declapract.use.yml keeps the bar. the root alone is read here: its extends are
+  // walked only under strict, so a lenient boot never refuses on an extend it does not gate
+  const manifestRoot = { path: KEYRACK_MANIFEST_PATH, text: manifestText };
+  const requiresAwsAuth =
+    isAwsAuthDeclared({
+      useYmlText: readText({ path: join(cwd, 'declapract.use.yml') }),
+    }) ||
+    getAllKeyrackKeyNamesForEnv({ manifests: [manifestRoot], env }).includes(
+      'AWS_PROFILE',
+    );
 
   // strict under aws auth, else the caller's mode (lenient by default)
   const mode = requiresAwsAuth ? 'strict' : (input?.mode ?? 'lenient');
-
-  // source the merged manifest lenient, so a role key the repo never declared never refuses the run
-  keyrackSdk.source({ env, owner, mode: 'lenient' });
 
   // under strict, gate each key the repo itself declares, by name; an absent own key refuses.
   // a refusal here names a key the repo's own tests read: set it in keyrack, never relax the mode
   if (mode === 'strict')
     for (const key of getAllOwnKeyrackKeyNames(
-      { manifest: { path: KEYRACK_MANIFEST_PATH, text: manifestText }, cwd, env },
+      { manifest: manifestRoot, cwd, env },
       { readText },
     ))
       keyrackSdk.source({ env, owner, key, mode: 'strict' });

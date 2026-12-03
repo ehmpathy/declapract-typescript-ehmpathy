@@ -14,8 +14,9 @@ const CALL_PATTERN = /\bwithSimpleCacheAsync\b\s*(?:<[^>()]*>)?\s*\(/g;
 
 /**
  * .what = the text of a call's argument list, from its open paren to its matched close paren
- * .note = a count of parens; a paren inside a string literal could skew it, which only widens the
- *         span read, so a `deserialize` there reads as explicit (a miss, never a false flag)
+ * .note = a count of parens, blind to string literals: a `(` in a string widens the span read (a
+ *         `deserialize` past the call then reads as explicit, a miss); a `)` in a string narrows it
+ *         (a `deserialize` past the cut reads as absent, a false flag the adopter clears by hand)
  * .note = deliberate mutation: the depth counter and the cursor live only inside this scan
  */
 const asCallArguments = (input: {
@@ -37,7 +38,8 @@ const asCallArguments = (input: {
  */
 const isCallWithoutSerdeDeclared = (input: { contents: string }): boolean =>
   [...input.contents.matchAll(CALL_PATTERN)].some((found) => {
-    const indexOpen = found.index! + found[0].length - 1;
+    // a matchAll result always carries its index
+    const indexOpen = (found.index ?? 0) + found[0].length - 1;
     const args = asCallArguments({ contents: input.contents, indexOpen });
     return !/\bdeserialize\b/.test(args);
   });

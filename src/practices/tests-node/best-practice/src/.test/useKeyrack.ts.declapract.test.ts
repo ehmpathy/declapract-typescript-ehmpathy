@@ -535,6 +535,39 @@ describe('useKeyrack', () => {
     });
   });
 
+  given('[case2.1] a repo with no declapract.use.yml, whose own manifest declares AWS_PROFILE', () => {
+    // .teeth = read aws auth from declapract.use.yml alone and the bar drops; this reddens
+    when('[t0] useKeyrack runs', () => {
+      const env: NodeJS.ProcessEnv = { AWS_PROFILE: 'my-sso-profile' };
+      const stub = genKeyrackStub();
+      useKeyrack(
+        { env: 'test' },
+        {
+          env,
+          cwd: '/repo',
+          keyrack: stub.keyrack,
+          readText: asReadText({
+            [KEYRACK_YML]: 'org: ehmpathy\nenv.all:\n  - AWS_PROFILE\nenv.test: null',
+          }),
+          exportCreds: () => ({ AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE' }),
+        },
+      );
+
+      then('the ec2 metadata service is still barred', () => {
+        expect(env.AWS_EC2_METADATA_DISABLED).toEqual('true');
+      });
+
+      then('the own aws key is sourced strict by name', () => {
+        expect(stub.calls).toContainEqual({
+          env: 'test',
+          owner: 'ehmpath',
+          key: 'AWS_PROFILE',
+          mode: 'strict',
+        });
+      });
+    });
+  });
+
   given('[case3] a repo that declares an aws account, with static creds already in env', () => {
     when('[t0] useKeyrack runs', () => {
       const env: NodeJS.ProcessEnv = {
@@ -866,6 +899,27 @@ describe('useKeyrack', () => {
   });
 
   given('[case11] a repo that extends a repo=.this manifest absent from disk', () => {
+    when('[t1] useKeyrack runs lenient, with no aws auth', () => {
+      // .teeth = walk own extends on every boot and this lenient boot refuses on an extend it never gates
+      const stub = genKeyrackStub();
+      useKeyrack(
+        { env: 'test' },
+        {
+          env: {},
+          cwd: '/repo',
+          keyrack: stub.keyrack,
+          readText: asReadText({
+            [KEYRACK_YML]: 'org: ehmpathy\nextends:\n  - .agent/repo=.this/role=test/keyrack.yml\nenv.test: null',
+            [USE_YML]: 'useCase: npm-package',
+          }),
+        },
+      );
+
+      then('the boot proceeds: the extends are walked only under strict', () => {
+        expect(stub.calls).toEqual([{ env: 'test', owner: 'ehmpath', mode: 'lenient' }]);
+      });
+    });
+
     when('[t0] useKeyrack runs strict with test access', () => {
       const error = getError(() =>
         useKeyrack(
