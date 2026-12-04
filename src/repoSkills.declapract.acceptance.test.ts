@@ -1219,7 +1219,7 @@ describe('repo skills', () => {
         const result = runSkill({ skill: 'declapract.walk', args: ['--help'], cwd: repoRoot, stdin: null, env: {} });
         expect(result.status).toEqual(0);
         expect(result.stdout).toContain('--build     run | skip');
-        expect(result.stdout).toContain('exit 0 = every gated step exited 0');
+        expect(result.stdout).toContain('exit 0 = every gated step exited as its contract names');
         expect(result.stdout).not.toContain('set -euo pipefail');
         expect(result.stdout).toMatchSnapshot('declapract.walk — help');
       });
@@ -1310,7 +1310,15 @@ describe('repo skills', () => {
         expect(result.status).toEqual(0);
         expect(result.stdout).toContain('0.build (skipped · --build skip reads the extant dist/)');
         expect(result.stdout).toContain('└─ to fix: 0 files an apply rewrites (FIX_AUTOMATIC)');
-        expect(result.stdout).toContain('✨ every gated step exited 0, and the apply converged');
+        expect(result.stdout).toContain('✨ every gated step exited as its contract names, and the apply converged');
+      });
+
+      then('the gate steps show the exits the gate names: 2, 0, 2, 0, then 1 with no checkout', () => {
+        expect(result.stdout).toContain('├─ 8.gate.backlog (exit 2 ·');
+        expect(result.stdout).toContain('├─ 8.gate.clean (exit 0 ·');
+        expect(result.stdout).toContain('├─ 8.gate.red (exit 2 ·');
+        expect(result.stdout).toContain('├─ 8.gate.green (exit 0 ·');
+        expect(result.stdout).toContain('├─ 8.gate.nogit (exit 1 ·');
       });
 
       then('it names the tsc the compile ran, and marks the cycle check as report only', () => {
@@ -1371,8 +1379,10 @@ describe('repo skills', () => {
       then('the apply converges, and no install, tsc, compile, or cycles step shows, exit 0', () => {
         expect(result.status).toEqual(0);
         expect(result.stdout).toContain('🐚 declapract.walk --usecase npm-package --compile skip --build skip');
-        expect(result.stdout).toContain('✨ every gated step exited 0, and the apply converged');
+        expect(result.stdout).toContain('✨ every gated step exited as its contract names, and the apply converged');
         expect(result.stdout).not.toMatch(/5\.install|├─ tsc:|6\.compile|7\.cycles/);
+        expect(result.stdout).toContain('├─ 8.gate.backlog (exit 2 ·');
+        expect(result.stdout).toContain('├─ 8.gate.nogit (exit 1 ·');
       });
 
       then('the step branches read as snapped', () => {
@@ -1561,6 +1571,8 @@ describe('repo skills', () => {
       compileExit: number;
       cyclesExit: number;
       pgPool: 'unpatched' | 'patched' | null;
+      // a gate the apply installs: it exits as the gate's contract names (2, 0, 2, 0, 1), except on `wrongOnCall`
+      gate: { isPresent: boolean; wrongOnCall: number | null };
     }): Promise<{ root: string; env: Record<string, string> }> => {
       const root = genTempDir({ slug: input.slug });
       const usecases = 'use-cases:\n  demo:\n    practices: []\n';
@@ -1572,6 +1584,21 @@ describe('repo skills', () => {
       await fs.writeFile(
         path.join(root, 'package.json'),
         JSON.stringify({ name: 'walk-scene', version: '1.0.0', private: true, scripts: { build: input.build } }),
+      );
+      // the gate shim counts its calls: the walk's five gate steps meet call 1 through 5
+      const gatePath = path.join(root, 'gate-shim.sh');
+      await fs.writeFile(
+        gatePath,
+        [
+          '#!/usr/bin/env bash',
+          'count="$(( $(cat "$0.count" 2> /dev/null || echo 0) + 1 ))"',
+          'echo "$count" > "$0.count"',
+          'echo "gate shim call $count"',
+          input.gate.wrongOnCall === null ? '' : `if [[ "$count" == "${input.gate.wrongOnCall}" ]]; then exit 3; fi`,
+          'case "$count" in 1) exit 2;; 2) exit 0;; 3) exit 2;; 4) exit 0;; *) exit 1;; esac',
+          '',
+        ].join('\n'),
+        { mode: 0o755 },
       );
       const npmBin = path.join(root, 'node_modules', '.bin');
       await fs.mkdir(npmBin, { recursive: true });
@@ -1590,6 +1617,10 @@ describe('repo skills', () => {
           'fi',
           'if [[ "$1" == "apply" ]]; then',
           '  echo "applied"',
+          // the apply of a real lint practice writes the gate command into the adopter's package.json
+          input.gate.isPresent
+            ? `  echo '{"name":"walk-demo","version":"1.0.0","private":true,"scripts":{"test:lint:practs":"bash ${gatePath}"}}' > package.json`
+            : '',
           input.applyFailsOnCall === null ? '' : `  if [[ "$count" == "${input.applyFailsOnCall}" ]]; then echo "apply threw"; exit 1; fi`,
           'fi',
           'exit 0',
@@ -1614,6 +1645,8 @@ describe('repo skills', () => {
           '#!/usr/bin/env bash',
           `if [[ "$1" != "install" && "$1" != "exec" && "$1" != "run" ]]; then exec ${pnpmReal} "$@"; fi`,
           'args=" $* "',
+          // the gate steps run the scene's own gate shim, as the real pnpm reads it from package.json
+          `if [[ "$args" == *" test:lint:practs "* ]]; then exec ${pnpmReal} "$@"; fi`,
           pgPoolInstall
             ? `if [[ "$1" == "install" ]]; then mkdir -p '${pgPoolInstall.dir}' && echo "${pgPoolInstall.body}" > '${pgPoolInstall.dir}/index.js'; fi`
             : '',
@@ -1646,6 +1679,7 @@ describe('repo skills', () => {
       compileExit: 0,
       cyclesExit: 0,
       pgPool: null,
+      gate: { isPresent: false, wrongOnCall: null },
     };
 
     // the build tail is the host's own npm (or the pnpm it hands off to) banner, so it alone varies; every other tail is a shim's
@@ -1663,7 +1697,7 @@ describe('repo skills', () => {
         expect(result.stdout).toContain('├─ pg-pool (report)');
         expect(result.stdout).toContain('│  ├─ install: pg-pool@3.7.0');
         expect(result.stdout).toContain("│  └─ require('pg') left in index.js: 1");
-        expect(result.stdout).toContain('✨ every gated step exited 0, and the apply converged');
+        expect(result.stdout).toContain('✨ every gated step exited as its contract names, and the apply converged');
       });
 
       then('the report reads as snapped', () => {
@@ -1750,7 +1784,7 @@ describe('repo skills', () => {
         expect(result.status).toEqual(0);
         expect(result.stdout).toContain('├─ 7.cycles (exit 1 · report only, never gates)');
         expect(result.stdout).toContain('│  └─ pnpm run test:lint:cycles ran');
-        expect(result.stdout).toContain('✨ every gated step exited 0, and the apply converged');
+        expect(result.stdout).toContain('✨ every gated step exited as its contract names, and the apply converged');
       });
 
       then('the report reads as snapped', () => {
@@ -1789,6 +1823,65 @@ describe('repo skills', () => {
       }),
     );
 
+    // a gate's own output varies by host (npm prints a debug log path on a failed run), so each gate tail is masked
+    const WALK_GATE_STEPS = ['8.gate.backlog', '8.gate.clean', '8.gate.red', '8.gate.green', '8.gate.nogit'];
+    const WALK_GATE_STEPS_MASKED = [...WALK_SHIM_STEPS_MASKED, ...WALK_GATE_STEPS];
+
+    when('[t13] its apply installs a gate that exits as its contract names', () => {
+      const result = useBeforeAll(async () => {
+        const scene = await genWalkScene({ ...WALK_SCENE_CLEAN, slug: 'walk-scene-gate-right', gate: { isPresent: true, wrongOnCall: null } });
+        return runSkill({ skill: 'declapract.walk', args: ['--usecase', 'demo', '--build', 'skip', '--compile', 'skip'], cwd: scene.root, stdin: null, env: scene.env });
+      });
+
+      then('each of the five gate steps shows its named exit, and the walk exits 0', () => {
+        expect(result.status).toEqual(0);
+        expect(result.stdout).toContain('├─ 8.gate.backlog (exit 2 ·');
+        expect(result.stdout).toContain('├─ 8.gate.clean (exit 0 ·');
+        expect(result.stdout).toContain('├─ 8.gate.red (exit 2 ·');
+        expect(result.stdout).toContain('├─ 8.gate.green (exit 0 ·');
+        expect(result.stdout).toContain('├─ 8.gate.nogit (exit 1 ·');
+        expect(result.stdout).toContain('✨ every gated step exited as its contract names, and the apply converged');
+      });
+
+      then('the report reads as snapped', () => {
+        expect(asWalkMasked({ stdout: result.stdout, steps: WALK_GATE_STEPS_MASKED })).toMatchSnapshot('declapract.walk — a gate that exits as named');
+      });
+    });
+
+    // each gate step owes its own halt: the shim's call N is the walk's Nth gate step, and it exits 3 where the gate names another code
+    const GATE_HALT_CASES = [
+      { tag: 't14', step: '8.gate.backlog', call: 1, after: /8\.gate\.clean|✨/ },
+      { tag: 't15', step: '8.gate.clean', call: 2, after: /8\.gate\.red|✨/ },
+      { tag: 't16', step: '8.gate.red', call: 3, after: /8\.gate\.green|✨/ },
+      { tag: 't17', step: '8.gate.green', call: 4, after: /8\.gate\.nogit|✨/ },
+      { tag: 't18', step: '8.gate.nogit', call: 5, after: /✨/ },
+    ];
+    GATE_HALT_CASES.forEach((thisCase) =>
+      when(`[${thisCase.tag}] its ${thisCase.step} step meets a gate that exits 3`, () => {
+        const result = useBeforeAll(async () => {
+          const scene = await genWalkScene({
+            ...WALK_SCENE_CLEAN,
+            slug: `walk-scene-gate-wrong-${thisCase.call}`,
+            gate: { isPresent: true, wrongOnCall: thisCase.call },
+          });
+          return runSkill({ skill: 'declapract.walk', args: ['--usecase', 'demo', '--build', 'skip', '--compile', 'skip'], cwd: scene.root, stdin: null, env: scene.env });
+        });
+
+        then(`it halts at ${thisCase.step}, names it and its log, and runs no later step, exit 1`, () => {
+          expect(result.status).toEqual(1);
+          expect(result.stdout).toContain(`├─ ${thisCase.step} (exit 3 ·`);
+          expect(result.stdout).toContain(
+            `└─ 💥 MalfunctionError: step ${thisCase.step} failed; read .log/declapract.walk/demo/${thisCase.step}.log`,
+          );
+          expect(result.stdout).not.toMatch(thisCase.after);
+        });
+
+        then('the report reads as snapped', () => {
+          expect(asWalkMasked({ stdout: result.stdout, steps: WALK_GATE_STEPS_MASKED })).toMatchSnapshot(`declapract.walk — a gate that exits 3 at ${thisCase.step}`);
+        });
+      }),
+    );
+
     when('[t8] its plans flag files a human must author', () => {
       const result = useBeforeAll(async () => {
         const scene = await genWalkScene({ ...WALK_SCENE_CLEAN, slug: 'walk-scene-manual', manualFiles: ['README.md', 'docs/x.md'] });
@@ -1800,7 +1893,7 @@ describe('repo skills', () => {
         expect(result.stdout).toContain('├─ to author: 2 files a human writes (FIX_MANUAL)');
         expect(result.stdout).toContain('│  │  ├─ README.md');
         expect(result.stdout).toContain('│  │  └─ docs/x.md');
-        expect(result.stdout).toContain('└─ ✨ every gated step exited 0, and the apply converged; 2 files left for a human to author');
+        expect(result.stdout).toContain('└─ ✨ every gated step exited as its contract names, and the apply converged; 2 files left for a human to author');
       });
 
       then('the report reads as snapped', () => {

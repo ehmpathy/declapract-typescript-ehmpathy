@@ -72,7 +72,9 @@ skills:
   # - typescript.probe: a niche probe, owed only when a typescript major is weighed
   # - route.concerns.dispose: owed only on a route's peer-review loop, where `--help` names its flags
   # - check.timestamps.probe: the timestamp brief names it for any edit to the hook's pattern
+  # - declapract.walk: a by-hand adopter-path probe, owed only when a verification stone asks for one
   ref:
+    - skills/declapract.walk.sh
     - skills/use.apikeys.*
     - skills/husky.lock.restamp.sh
     - skills/check.timestamps.probe.sh

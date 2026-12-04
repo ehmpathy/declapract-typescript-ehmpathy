@@ -43,7 +43,12 @@
 #     and, where pg-pool is installed, reports whether its
 #     `require('pg')` fallback is gone. both report, never gate
 #     (a bare repo still holds cycles in floor-version packages)
-#   - exit 0 = every gated step exited 0, the final plan holds no automatic
+#   - it seeds a marker a prior upgrade left, then walks the emitted
+#     `test:lint:practs` gate in the consumer repo: the backlog (exit 2), the
+#     marker cleared (exit 0), one injected (exit 2), cleared again (exit 0),
+#     and a dir with no git checkout (exit 1). it needs no install. a usecase
+#     that emits no gate skips it
+#   - exit 0 = every gated step exited as its contract names, the final plan holds no automatic
 #     fix, and tsc passed; 1 = a step failed or the apply did not
 #     converge (named); 2 = bad input
 ######################################################################
@@ -179,6 +184,11 @@ variables:
         cold: 3549
 YML
 git -C "$REPO_DIR" init --quiet
+
+# a prior upgrade left a marker in a tracked file, so the apply that installs the lint gate meets a
+# backlog. the word is built from parts, so this file never carries it
+GATE_MARKER_WORD="@declapract"":review"
+printf '# %s: left by a prior upgrade\n' "$GATE_MARKER_WORD" > "$REPO_DIR/upgrade-notes.md"
 
 # run one step; keep its full output; record its exit code
 STEP_FAILED=""
@@ -330,9 +340,65 @@ if [[ "$COMPILE" == "run" ]]; then
   fi
 fi
 
+# a gate step passes when it exits with the code the gate's contract names for that case: 0 for
+# a clean repo, 2 for a marker, 1 for a broken dependency. any other code is a defect
+# usage: expect_exit <step> <code>
+expect_exit() {
+  if [[ "$(cat "$LOG_DIR/$1.exit")" == "$2" ]]; then STEP_FAILED=""; else STEP_FAILED="$1"; fi
+}
+
+# walk the lint gate as an adopter's ci meets it. a prior upgrade left a marker (seeded at the
+# start), so the gate first meets a backlog (exit 2). then the marker is cleared (exit 0), one is
+# injected (exit 2), and it is cleared again (exit 0). last, the gate meets a dir with no git
+# checkout (exit 1). a usecase with no lint practice emits no gate command, so the step is
+# skipped, never failed
+if grep -q '"test:lint:practs"' "$REPO_DIR/package.json"; then
+  git -C "$REPO_DIR" add -A
+  run_step 8.gate.backlog npm run test:lint:practs
+  expect_exit 8.gate.backlog 2
+  print_step 8.gate.backlog 5 "a prior upgrade left a marker, expect exit 2"
+  halt_if_failed
+
+  rm -f "$REPO_DIR/upgrade-notes.md"
+  git -C "$REPO_DIR" add -A
+  run_step 8.gate.clean npm run test:lint:practs
+  expect_exit 8.gate.clean 0
+  print_step 8.gate.clean 4 "the backlog cleared, expect exit 0"
+  halt_if_failed
+
+  printf '// %s: pick by hand\n' "$GATE_MARKER_WORD" > "$REPO_DIR/walk-marker.ts"
+  git -C "$REPO_DIR" add -A
+  run_step 8.gate.red npm run test:lint:practs
+  expect_exit 8.gate.red 2
+  print_step 8.gate.red 6 "a marker injected, expect exit 2"
+  halt_if_failed
+
+  rm -f "$REPO_DIR/walk-marker.ts"
+  git -C "$REPO_DIR" add -A
+  run_step 8.gate.green npm run test:lint:practs
+  expect_exit 8.gate.green 0
+  print_step 8.gate.green 4 "the injected marker cleared, expect exit 0"
+  halt_if_failed
+
+  # a dir with no checkout: git cannot read an index, so the gate must report a broken
+  # dependency (exit 1), never a marker. the env var below stops git from a climb into a parent repo
+  NOGIT_DIR="$(mktemp -d -t "declapract-walk-nogit-XXXXXX")"
+  cp "$REPO_DIR/package.json" "$NOGIT_DIR/package.json"
+  NOGIT_STATUS=0
+  ( cd "$NOGIT_DIR" && GIT_CEILING_DIRECTORIES="$(dirname "$NOGIT_DIR")" npm run test:lint:practs ) > "$LOG_DIR/8.gate.nogit.log" 2>&1 || NOGIT_STATUS=$?
+  echo "$NOGIT_STATUS" > "$LOG_DIR/8.gate.nogit.exit"
+  rm -rf "$NOGIT_DIR"
+  expect_exit 8.gate.nogit 1
+  print_step 8.gate.nogit 4 "no git checkout, expect exit 1"
+  halt_if_failed
+else
+  echo "   ├─ 8.gate (skipped · this usecase emits no test:lint:practs)"
+  echo "   │"
+fi
+
 # a file left to author is the adopter's work, not a defect, so the walk passes and names it
 AUTHOR_NOTE=""
 if [[ "$AUTHOR_LEFT" -gt 0 ]]; then AUTHOR_NOTE="; $(as_count count="$AUTHOR_LEFT" one='file' many='files') left for a human to author"; fi
-echo "   └─ ✨ every gated step exited 0, and the apply converged${AUTHOR_NOTE}"
+echo "   └─ ✨ every gated step exited as its contract names, and the apply converged${AUTHOR_NOTE}"
 echo ""
 echo "🐢 righteous!"
