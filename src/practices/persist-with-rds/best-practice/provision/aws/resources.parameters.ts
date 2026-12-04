@@ -42,7 +42,7 @@ const secret = (input: { name: string }): DeclaredAwsSsmParameterSecure =>
  * .why = each name is the one sdk-config derives for a bare `$.at(aws::param)` placeholder in
  *        config/{env}.json: `/{org}/{project}/{config}/{keyPath}`. the provision declares exactly
  *        the names the app reads.
- * .note = @declapract:review — a param whose value still sits only at a prior name has no value
+ * .note = a param whose value still sits only at a prior name has no value
  *         here, and its first apply throws at the absent param. copy each value to its derived
  *         name first (see provision/aws/readme.md, "copy params to the derived names").
  */
