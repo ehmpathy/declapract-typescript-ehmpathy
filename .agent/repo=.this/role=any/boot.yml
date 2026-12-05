@@ -72,7 +72,9 @@ skills:
   # - typescript.probe: a niche probe, owed only when a typescript major is weighed
   # - route.concerns.dispose: owed only on a route's peer-review loop, where `--help` names its flags
   # - check.timestamps.probe: the timestamp brief names it for any edit to the hook's pattern
+  # - dep.copy.get: a niche probe, owed only when a symlinked role skill may load its own dep copy
   ref:
+    - skills/dep.copy.get.sh
     - skills/use.apikeys.*
     - skills/husky.lock.restamp.sh
     - skills/check.timestamps.probe.sh
