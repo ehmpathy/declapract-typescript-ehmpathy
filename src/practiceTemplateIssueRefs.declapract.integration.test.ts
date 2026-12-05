@@ -55,7 +55,7 @@ const isTemplateOffense = (input: { line: string }): boolean =>
 
 /**
  * .what = every emitted best-practice template, as an absolute path
- * .note = a `src/.test/` dir INSIDE a best-practice tree is an emitted template (useKeyrack.ts),
+ * .note = a `src/.test/` dir INSIDE a best-practice tree is an emitted template (useWakeOfTestdb.ts),
  *         so this walk enters `.test`; the `/best-practice/` filter drops the fixture dirs
  */
 const getAllEmittedTemplatePaths = (): string[] =>

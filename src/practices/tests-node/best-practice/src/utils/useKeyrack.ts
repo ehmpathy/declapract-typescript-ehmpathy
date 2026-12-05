@@ -51,9 +51,9 @@ const SSO_EXPORT_TIMEOUT_MS = 30000;
  * .why  = static creds in env pin every aws caller in the suite (sdk-aws-lambda's v3 LambdaClient,
  *         and any v2 client a consumer still holds) to the keyrack profile's access, whether or not
  *         the sdk can derive sso from a profile. this is the pure, injectable core of that export. it is a pure fn with the `exec` boundary injected,
- *         so the failure path AND the all-clear path are both clamped + snapped.
- * .note = a failed export is CALLER-must-fix (a stale/absent sso login), so it throws a
- *         `ConstraintError` (exit 2) that NAMES the fix and PRESERVES the real cause on the chain —
+ *         so the failure path andthe all-clear path are both clamped + snapped.
+ * .note = a failed export is caller-must-fix (a stale/absent sso login), so it throws a
+ *         `ConstraintError` (exit 2) that namesthe fix and preserves the real cause on the chain —
  *         a consumer can machine-distinguish "not logged in" from a malfunction a retry would fix
  *         (a caller-must-fix ConstraintError, exit 2, over a server malfunction). the profile is passed as an
  *         argv element, never interpolated into a shell string, so a profile with shell
@@ -122,14 +122,14 @@ export const exportAwsCredentialsFromSsoProfile = (
 };
 
 /**
- * .what = splice the sso profile's static creds into `env` and REMOVE AWS_PROFILE, so every aws
+ * .what = splice the sso profile's static creds into `env` and remove AWS_PROFILE, so every aws
  *         caller in the suite authenticates with those creds.
  * .why  = both aws sdks prefer AWS_PROFILE over static env creds when both are present: v3's
  *         default provider skips `fromEnv` once AWS_PROFILE is set (sdk-aws-lambda's LambdaClient is
  *         v3), and v2 cannot derive an sso profile from AWS_PROFILE at all. a splice of static creds
- *         AND a removal of AWS_PROFILE makes both use them. this is the single practice-owned guard,
+ *         anda removal of AWS_PROFILE makes both use them. this is the single practice-owned guard,
  *         so every repo that invokes lambdas in tests inherits it rather than rediscovers it after
- *         an opaque credential failure. it is shared by BOTH jest envs (acceptance + integration)
+ *         an opaque credential failure. it is shared by both jest envs (acceptance + integration)
  *         via useKeyrack, so the gap is guarded once.
  * .note = `env` is injected so the splice + the AWS_PROFILE removal are clamped without a real
  *         process.env mutation; the caller passes process.env. `exportCreds` is injected too, so the
@@ -137,7 +137,7 @@ export const exportAwsCredentialsFromSsoProfile = (
  * .note = the splice is scoped to an `AWS_`-prefixed allowlist, never every key the cli emits. `aws
  *         configure export-credentials --format env` emits only `AWS_*` creds today; the allowlist
  *         keeps a future cli line, a proxy banner, or a nested-util var out of the shared process
- *         env (no hidden side effect on an unrelated key). the AWS_PROFILE removal is DELIBERATE and must
+ *         env (no hidden side effect on an unrelated key). the AWS_PROFILE removal is deliberate and must
  *         persist for the suite lifetime — the sdk prefers AWS_PROFILE over static creds, so a "restore"
  *         would reintroduce the exact auth-against-no-target bug this guard exists to close; it is
  *         scoped to the injected `env`, so a test clamps it without a real process.env edit.
@@ -152,7 +152,7 @@ export const spliceAwsStaticCredsIntoEnv = (
 ): void => {
   const exportCreds = context.exportCreds ?? exportAwsCredentialsFromSsoProfile;
 
-  // splice ONLY the `AWS_`-prefixed creds — never an arbitrary key the cli happens to emit
+  // splice only the `AWS_`-prefixed creds — never an arbitrary key the cli happens to emit
   const creds = exportCreds({ profile: input.profile });
   for (const [key, value] of Object.entries(creds))
     if (key.startsWith(AWS_CRED_KEY_PREFIX)) context.env[key] = value;
@@ -164,7 +164,7 @@ export const spliceAwsStaticCredsIntoEnv = (
 };
 
 /**
- * .what = read the sso profile from `env.AWS_PROFILE`, or throw a ConstraintError that NAMES the fix.
+ * .what = read the sso profile from `env.AWS_PROFILE`, or throw a ConstraintError that namesthe fix.
  * .why  = both aws jest envs need an sso profile, which keyrack.source sets from the consumer's
  *         `.agent/keyrack.yml`. when that manifest never declares AWS_PROFILE, keyrack sets no key
  *         and this guard fires — so the error must name the exact key to add, not blame
@@ -190,19 +190,36 @@ export const getOneAwsSsoProfileFromEnv = (
 };
 
 /**
+ * .what = cast an ACCESS value to a keyrack env, or throw a ConstraintError that names the fix
+ * .why  = an unknown access must stop at once, before keyrack sources it and ACCESS is pinned to it;
+ *         both resolvers in this file read an access through this one cast
+ */
+const asKeyrackEnv = (input: { access: string }): 'test' | 'prep' | 'prod' => {
+  if (input.access === 'test' || input.access === 'prep' || input.access === 'prod')
+    return input.access;
+  throw new ConstraintError(
+    `ACCESS=${input.access} is not a known access. set ACCESS=test|prep|prod.`,
+    { access: input.access },
+  );
+};
+
+/**
  * .what = source aws credentials from keyrack for the run's access and export them to `process.env`
- *         in ONE call — the single entrypoint both jest envs use for credential setup.
- * .why  = a jest env must not hand-roll the keyrack.source -> set ACCESS -> static-cred export
- *         sequence inline; that spreads one concern across every env and drifts between them. this is
- *         the org `useKeyrack` convention (svc-jobs / svc-notifications), so a consumer reads one
- *         line rather than re-derives the sequence. it composes the injectable leaves above, so this
- *         repo's test-coverage standard holds — the failure + all-clear paths stay clamped, unlike a
- *         verbatim inline port.
+ *         in one call — the single entrypoint the jest prepares, the schema connection config, and
+ *         each operator command use for credential setup.
+ * .why  = a caller must not hand-roll the keyrack.source -> set ACCESS -> static-cred export
+ *         sequence inline; that spreads one concern across every caller and drifts between them. one
+ *         shared orchestrator over the injectable leaves lets a caller read one line rather than
+ *         re-derive the sequence. it composes the injectable leaves above, so each leaf stays
+ *         testable without the orchestrator.
+ * .note = a bare call with `ACCESS` unset sources `test` and pins `ACCESS=test`. a command that
+ *         needs prep or prod access runs with `ACCESS=prep` (or `prod`), or calls
+ *         `useKeyrack({ env: 'prep' })`. an `ACCESS` outside test|prep|prod throws a ConstraintError.
  * .how  =
  *   1. skip in CI (credentials arrive from secrets, not keyrack)
  *   2. skip if the consumer declares no `.agent/keyrack.yml`
  *   3. keyrack.source for the access (sets AWS_PROFILE)
- *   4. set ACCESS for sdk-environment when the access is not `test`
+ *   4. pin ACCESS for sdk-environment, `test` included
  *   5. if static creds are already present, clear AWS_PROFILE so the sdk prefers them, and return
  *   6. else, when the consumer requires aws auth, export the sso profile's static creds via the
  *      shared static-cred guard
@@ -211,10 +228,14 @@ export const getOneAwsSsoProfileFromEnv = (
  * .note = when the repo declares aws auth, the ec2 metadata service is barred
  *         (`AWS_EC2_METADATA_DISABLED=true`), so the sdk credential chain can never fall through to a
  *         dev box's instance role and pass against resources the test never meant to touch.
- *         the bar lands AFTER keyrack.source, so keyrack's own vault read is untouched; it lands
- *         BEFORE the static-creds return, so every aws path carries it.
+ *         the bar lands after keyrack.source, so keyrack's own vault read is untouched; it lands
+ *         before the static-creds return, so every aws path carries it.
  * .note = called once per run from the `jest.*.prepare.ts` globalSetup; jest workers fork
- *         after globalSetup, so they inherit the env it sets.
+ *         after globalSetup, so they inherit the env it sets. `provision/schema/connection.config.js`
+ *         and each operator command call it too, so it lives in `src/utils/`, and the build excludes it.
+ *         local-only: `tsconfig.build.json` excludes it, so it never reaches `dist/` beside the
+ *         `rhachet` devDependency it imports. never import it from a deployed handler or from code
+ *         a package publishes.
  * .note = every boundary (env, cwd, keyrack, file reads, the cred export) is injectable via
  *         `context`, so each gate is clamped without a real process.env edit or fs read.
  */
@@ -242,8 +263,6 @@ export const useKeyrack = (
   const cwd = context.cwd ?? process.cwd();
   const keyrackSdk = context.keyrack ?? keyrack;
   const readText = context.readText ?? readTextOrNull;
-  const env =
-    input?.env ?? ((processEnv.ACCESS ?? 'test') as 'test' | 'prep' | 'prod');
   const owner = input?.owner ?? 'ehmpath';
 
   // skip in CI — credentials arrive from secrets, not from a local keyrack
@@ -251,6 +270,9 @@ export const useKeyrack = (
 
   // skip if the consumer declares no keyrack manifest
   if (readText({ path: join(cwd, '.agent/keyrack.yml') }) === null) return;
+
+  // read the access only once keyrack will source it, so a skipped run never reads ACCESS
+  const env = input?.env ?? asKeyrackEnv({ access: processEnv.ACCESS ?? 'test' });
 
   // only aws consumers need the metadata bar, strict mode, and the static-cred export
   const requiresAwsAuth = isAwsAuthDeclared({
@@ -261,8 +283,9 @@ export const useKeyrack = (
   const mode = requiresAwsAuth ? 'strict' : (input?.mode ?? 'lenient');
   keyrackSdk.source({ env, owner, mode });
 
-  // set ACCESS for sdk-environment when the access is not the default `test`
-  if (env !== 'test') processEnv.ACCESS = env;
+  // pin ACCESS for sdk-environment on every access, `test` included, so it never falls to the aws
+  // account alias, which reads a test account shared with prep as `prep`
+  processEnv.ACCESS = env;
   if (!requiresAwsAuth) return;
 
   // bar the ec2 metadata service, so the instance role can never stand in for keyrack creds
@@ -276,7 +299,7 @@ export const useKeyrack = (
     return;
   }
 
-  // read the sso profile keyrack.source set (throws an error that NAMES the keyrack fix if absent),
+  // read the sso profile keyrack.source set (throws an error that namesthe keyrack fix if absent),
   // then splice its static creds into the env for every aws caller in the suite
   const awsSsoProfile = getOneAwsSsoProfileFromEnv({}, { env: processEnv });
   spliceAwsStaticCredsIntoEnv(
@@ -358,7 +381,7 @@ const readTextOrNull = (input: { path: string }): string | null => {
  * .what = decide which keyrack env an acceptance run sources: ACCESS when set, `test` for an
  *         in-process run (LOCALLY=true) or a ci runner, else throw.
  * .why  = a cloud acceptance run acts with prep or prod access. a silent `ACCESS ?? 'test'` fallback
- *         sourced the TEST keyrack over a prep target, and the run hung rather than failed.
+ *         sourced test credentials for a run that needs prep access, and the run hung rather than failed.
  *         the run must name its target, so the error names the fix.
  * .note = pure: the env is injected, so every branch is clamped with no process.env read.
  */
@@ -368,12 +391,7 @@ export const getOneKeyrackEnvForAcceptance = (input: {
   const access = input.env.ACCESS;
 
   // an explicit access wins, once it names a real access
-  if (access === 'test' || access === 'prep' || access === 'prod') return access;
-  if (access)
-    throw new ConstraintError(
-      `ACCESS=${access} is not a known access. set ACCESS=test|prep|prod.`,
-      { access },
-    );
+  if (access) return asKeyrackEnv({ access });
 
   // an in-process run, or a ci runner (keyrack skips there), holds the test access
   if (input.env.LOCALLY === 'true' || input.env.CI) return 'test';

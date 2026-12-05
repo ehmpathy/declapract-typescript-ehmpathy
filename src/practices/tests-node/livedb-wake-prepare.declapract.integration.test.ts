@@ -101,7 +101,7 @@ describe('#598 livedb-wake composite globalSetup', () => {
 
         if (keyrack)
           then('it sources keyrack once, after the wake and before autoprune (#623)', () => {
-            expect(setupContents).toContain("from './src/.test/useKeyrack'");
+            expect(setupContents).toContain("from './src/utils/useKeyrack'");
             const wakeAt = setupContents.indexOf('await useWakeOfLivedb(');
             const keyrackAt = setupContents.indexOf('useKeyrack(');
             const pruneAt = setupContents.indexOf('await autopruneSetup(');

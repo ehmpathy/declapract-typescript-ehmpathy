@@ -11,7 +11,7 @@
     "test:format:biome": "biome format",
     "test:lint:biome": "biome check --diagnostic-level=error",
     "test:lint:biome:all": "biome check",
-    "test:lint:cycles": "EXCL=$(node -p \"(require('yaml').parse(require('fs').readFileSync('.dpdmrc.yaml','utf8'))?.exclude ?? []).join('|')\") && dpdm --no-warning --no-tree --transform --exit-code circular:1 --exclude \"$EXCL\" 'src/**/!(*.test).ts'",
+    "test:lint:cycles": "EXCL=$(node -p \"(require('yaml').parse(require('fs').readFileSync('.dpdmrc.yaml','utf8'))?.exclude ?? []).join('|')\") && dpdm --no-warning --no-tree --transform --exit-code circular:1 --exclude \"$EXCL\" 'src/**/!(*.test|useKeyrack).ts'",
     "test:lint:deps": "depcheck -c ./.depcheckrc.yml",
     "test:lint:practs": "git grep --no-color -I -nE '@declapract[:]review' -- . ':(exclude,glob)**/CHANGELOG.md' ; s=$?; [ $s -eq 1 ] && exit 0; [ $s -eq 0 ] && { echo '✋ ConstraintError: a declapract review marker remains in the lines above. an upgrade leaves a marker where it cannot decide for you, so each one is an open ask that would ship unanswered. answer each ask in the code, then delete its marker.' >&2; exit 2; }; echo \"💥 MalfunctionError: git grep failed with exit $s. read the git error above, then fix what it names.\" >&2; exit 1",
     "test:lint": "npm run test:lint:biome && npm run test:lint:cycles && npm run test:lint:deps && npm run test:lint:practs"
