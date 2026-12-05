@@ -5,9 +5,13 @@ import { executePlan } from 'declapract';
  * .why  = `executePlan` prints its result and returns naught, so the printed plan is the contract an
  *         adopter reads; a manual-fix notice rides stderr beside it. the log spy passes each line
  *         through to the real console, so the run log keeps the plan
+ * .note = `practice` narrows the plan to one practice, as `executePlan` does at its own boundary; a
+ *         caller that clamps one practice names it, since a plan over every practice scans the whole
+ *         repo and costs a minute
  */
 export const getPlanOutputFromDeclapract = async (input: {
   config: string;
+  practice?: string;
 }): Promise<{ lines: string[]; stderr: string }> => {
   const logOriginal = console.log;
   const spyLog = jest.spyOn(console, 'log').mockImplementation((...args) => logOriginal(...args));
@@ -18,7 +22,7 @@ export const getPlanOutputFromDeclapract = async (input: {
   });
 
   // each spy records every call; read them once the plan ends, before the restore clears them
-  const calls = await executePlan({ config: input.config })
+  const calls = await executePlan({ config: input.config, practice: input.practice })
     .then(() => spyLog.mock.calls.map((args) => args.map(String).join(' ')))
     .finally(() => {
       spyLog.mockRestore();

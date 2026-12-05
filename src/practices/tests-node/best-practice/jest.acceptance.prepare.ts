@@ -1,6 +1,6 @@
 import autopruneSetup from 'test-fns/autoprune.setup.jest';
 
-import { getOneKeyrackEnvForAcceptance, useKeyrack } from './src/.test/useKeyrack';
+import { getOneKeyrackEnvForAcceptance, useKeyrack } from './src/utils/useKeyrack';
 import { useWakeOfLivedb } from './src/.test/useWakeOfLivedb';
 
 /**
@@ -18,8 +18,9 @@ import { useWakeOfLivedb } from './src/.test/useWakeOfLivedb';
  *   - the acceptance suites invoke deployed lambdas that proxy to peers which query the shared
  *     cluster; a paused cluster cold-starts past the timeout and flakes the quote suites. wake
  *     it once here (not per-file — env setup runs per worker), so the first real query lands warm.
- *   - the target access is named FIRST: a cloud run with no ACCESS and no LOCALLY=true stops at
- *     once with the fix, rather than source the test keyrack over a prep target and hang.
+ *   - the run's access is named first: a cloud run with no ACCESS and no LOCALLY=true stops at
+ *     once with the fix, rather than source test credentials for a run that needs prep access
+ *     and hang.
  *   - then the wake (best-effort, self-gated on a declared db tunnel), THEN keyrack, THEN autoprune
  *     mints the run id. keyrack after the wake, so the run's access creds never leak into the
  *     `rhx use.rds.capacity --env prep` call the wake makes.
@@ -39,8 +40,8 @@ export default async (globalConfig: { globalTeardown?: string | null }): Promise
   const access = getOneKeyrackEnvForAcceptance({ env: process.env });
 
   // the wake TARGET is always the prep cluster: a test-access AND a prep-access suite both fan out
-  // to the shared prep peer fleet, so 'prep' is
-  // the one cluster either access reaches; only prod is self-contained and never woken.
+  // to the shared prep peer fleet, so 'prep' is the one cluster either access reaches; only prod
+  // is self-contained and never woken.
   await useWakeOfLivedb({ env: 'prep', reaches: 'via-tunnel' });
 
   // source the credentials for the run's access once for the run; `strict` fails fast if keyrack

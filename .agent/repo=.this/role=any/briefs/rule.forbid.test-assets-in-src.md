@@ -12,7 +12,7 @@ every test asset stays under `src/`. the one exception is `blackbox/` — the ac
 suite, which sits outside `src/` by design. a repo-root `.test/` dir, or any test asset placed
 outside `src/` (blackbox excepted), is forbidden.
 
-test-only assets this rule governs: a keyrack-source util, an aws-credential export shim, an
+test-only assets this rule governs: a keyrack-source util only the jest env imports, an aws-credential export shim, an
 livedb-wake setup, a testdb preflight probe — anything a `jest.*.env.ts` / `jest.*.prepare.ts` /
 `*.test.ts` imports and the lambda handler does not.
 
@@ -39,6 +39,26 @@ livedb-wake setup, a testdb preflight probe — anything a `jest.*.env.ts` / `je
 - the artifact (a handler, a domain.operation, a contract) → prod asset → a prod path under `src/`
 - only a `jest.*.env.ts` / `jest.*.prepare.ts` / `*.test.ts` → **test asset → `src/.test/assets/`**
   (never a prod path, never outside `src/` — `blackbox/` excepted)
+- the test harness **and** a local tool a human runs (`provision/schema/connection.config.js`, an
+  operator command under `src/contract/commands/`), never the artifact → **local-only util** → see
+  `.the third class`
+
+## .the third class — a local-only util
+
+a util that the jest harness and a human's local tools both import, and the deployed artifact never
+does, is neither a prod asset nor a test asset. `useKeyrack` is the case: the jest prepares source
+creds with it, and so do the schema connection config and each operator command.
+
+- it can not live at `src/.test/assets/`: an operator command is a non-dot `src/**` path, and the
+  last enforcement line below forbids it to import a test asset
+- so it lives at a prod path, `src/utils/`, under two guards that cover what this rule protects:
+  - `tsconfig.build.json` excludes it by path, so the build drops it while no built file imports it
+  - its header names it local-only, so no reader takes it for prod code
+- the exclude drops a root; a built file that imports the util still compiles it in. the review of
+  that import is a reader's, until a lint rule on deployed code lands (the open dream
+  `forbid-usekeyrack-from-deployed-handlers`)
+- the test does not change: ask who imports it. the artifact, ever → it is a prod asset, and a
+  local-only util it must not be
 
 ## .where a test asset goes instead
 
@@ -52,7 +72,6 @@ livedb-wake setup, a testdb preflight probe — anything a `jest.*.env.ts` / `je
 ### 👎 bad — a test-only util in a prod path
 
 ```
-best-practice/src/utils/useKeyrack.ts        # imported ONLY by jest.acceptance.env.ts
 best-practice/src/utils/useWakeOfLivedb.ts   # imported ONLY by jest.acceptance.prepare.ts
 best-practice/src/utils/probeTestDb.ts       # imported ONLY by jest.integration.env.db.ts
 ```
@@ -69,16 +88,22 @@ best-practice/.test/useKeyrack.ts            # outside src/ — the test surface
 
 ```
 best-practice/jest.acceptance.env.ts
-best-practice/src/.test/assets/useKeyrack.ts        # only the jest env imports it
-best-practice/src/.test/assets/useWakeOfLivedb.ts
+best-practice/src/.test/assets/useWakeOfLivedb.ts   # only the jest prepare imports it
 best-practice/src/.test/assets/probeTestDb.ts
 ```
 
-### the precedent this rule refuses to follow
+### 👍 good — a local-only util at a prod path, excluded from the build
 
-a peer repo (`ahbode/svc-notifications`) places `useKeyrack` at `src/utils/useKeyrack.ts`. that is
-the exact mis-file this rule forbids — a precedent is a reason to look, never a reason to conform.
-ship the util at `src/.test/assets/` instead.
+```
+best-practice/src/utils/useKeyrack.ts   # jest prepares, connection config, and commands import it
+best-practice/tsconfig.build.json       # "exclude": [..., "src/utils/useKeyrack.ts"]
+```
+
+### the precedent to look at, never conform to
+
+a peer repo may place a util at `src/utils/` that only its jest env imports. that is the mis-file
+this rule forbids, even where the practice ships a local-only util of the same name there: the test
+is who imports it, never what it is called or where a peer put it.
 
 ## .enforcement
 
@@ -88,6 +113,10 @@ ship the util at `src/.test/assets/` instead.
   (relocate to `src/.test/assets/`)
 - a prod path (`src/**`, non-dot) that imports a test-only asset = **blocker** (the dependency the
   mis-file invites)
+- a local-only util at a prod path with no `tsconfig.build.json` exclude = **blocker** (it ships in
+  the artifact)
+- a local-only util that the artifact imports = **blocker**, found by review (it is a prod asset; it
+  must not import local-only machinery such as keyrack)
 
 ## .see also
 

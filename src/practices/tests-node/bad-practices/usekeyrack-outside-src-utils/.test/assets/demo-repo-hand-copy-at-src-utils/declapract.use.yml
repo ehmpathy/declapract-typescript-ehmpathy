@@ -1,0 +1,7 @@
+declarations: './'
+useCase: npm-package
+# executeApply({ practice: 'tests-node' }) evaluates the whole tests-node practice; these are the
+# usecase's baseline variables, so a template that names one does not break the apply
+variables:
+  projectName: svc-example
+  organizationName: ehmpathy

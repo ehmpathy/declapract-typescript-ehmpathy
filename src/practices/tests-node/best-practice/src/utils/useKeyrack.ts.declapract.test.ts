@@ -13,19 +13,19 @@ import {
 } from './useKeyrack';
 
 /**
- * .what = clamps the two user-faced paths of the useKeyrack aws credential export: the FAILURE
- *         path a consumer on a stale/absent sso login actually reads, and the ALL-CLEAR path.
+ * .what = clamps the two human-faced paths of the useKeyrack aws credential export: the failure
+ *         path a consumer on a stale/absent sso login actually reads, and the all-clear path.
  * .why  = the export runs at jest-setup load (via useKeyrack) in every consumer, so its error is
  *         the first output a surfer on a dead login reads. per `rule.forbid.friction-hazards` the
- *         user-faced error path must be snapped, so a regression of the message (or of the profile
+ *         human-faced error path must be snapped, so a regression of the message (or of the profile
  *         interpolation) reddens.
  * .teeth = the failure case asserts a ConstraintError (exit 2, caller-must-fix), the fix named, and
  *          the real cause preserved on the chain. revert the helper's throw to a bare `Error` and the
  *          `instanceof ConstraintError` assertion reddens (r2.n1). the all-clear case proves only the
  *          `export KEY=VALUE` lines parse, so a garbled line cannot silently seed a wrong cred.
- * .note = the `.declapract.test.ts` suffix is this repo's UNIT-test marker (jest.unit.config's
- *         testMatch is `**\/*.declapract.test.ts`), NOT a claim that a `useKeyrack.declapract.ts`
- *         DECLARATION exists. the subject is the collocated TEMPLATE util (`./useKeyrack.ts`), the
+ * .note = the `.declapract.test.ts` suffix is this repo's unit-test marker (jest.unit.config's
+ *         testMatch is `**\/*.declapract.test.ts`), not a claim that a `useKeyrack.declapract.ts`
+ *         declaration exists. the subject is the collocated template util (`./useKeyrack.ts`), the
  *         injectable leaves the one-line `useKeyrack` orchestrator composes; declapract's compile
  *         step strips `.declapract.test.ts` (+ `.snap`) before publish, so this file is neither
  *         shipped nor applied to a consumer even though it sits inside `best-practice/`.
@@ -83,7 +83,8 @@ describe('exportAwsCredentialsFromSsoProfile', () => {
         );
       });
 
-      then('the user-faced message matches snapshot', () => {
+      then('the human-faced message matches snapshot', () => {
+        expect(error).toBeInstanceOf(ConstraintError);
         expect(error.message).toMatchSnapshot('credential-export failure message');
       });
     });
@@ -115,6 +116,7 @@ describe('exportAwsCredentialsFromSsoProfile', () => {
       });
 
       then('the parsed record matches snapshot', () => {
+        expect(Object.keys(creds).length).toBeGreaterThan(0);
         expect(creds).toMatchSnapshot('credential-export all-clear record');
       });
     });
@@ -147,7 +149,8 @@ describe('exportAwsCredentialsFromSsoProfile', () => {
         expect(error.message).toContain('aws sts get-caller-identity --profile my-sso-profile');
       });
 
-      then('the user-faced message matches snapshot', () => {
+      then('the human-faced message matches snapshot', () => {
+        expect(error).toBeInstanceOf(MalfunctionError);
         expect(error.message).toMatchSnapshot('credential-export stall message');
       });
     });
@@ -204,9 +207,9 @@ describe('exportAwsCredentialsFromSsoProfile', () => {
 });
 
 /**
- * .what = clamps the shared aws-sdk-v2 auth guard: after a splice, the static creds are in env AND
+ * .what = clamps the shared aws-sdk-v2 auth guard: after a splice, the static creds are in env and
  *         AWS_PROFILE is removed.
- * .why  = aws-sdk v2 prefers AWS_PROFILE over static creds when both are set, so a splice that LEFT
+ * .why  = aws-sdk v2 prefers AWS_PROFILE over static creds when both are set, so a splice that left
  *         AWS_PROFILE in place would auth against no target -- the exact #586 gap. both jest envs
  *         share this one guard (via useKeyrack), so the clamp protects every consumer that invokes
  *         lambdas in tests.
@@ -281,11 +284,11 @@ describe('spliceAwsStaticCredsIntoEnv', () => {
 });
 
 /**
- * .what = clamps the #564 guard: the sso-profile reader throws a ConstraintError that NAMES the
+ * .what = clamps the #564 guard: the sso-profile reader throws a ConstraintError that names the
  *         keyrack fix, so a consumer whose `.agent/keyrack.yml` never declares AWS_PROFILE is told
  *         exactly what to add, not blamed on keyrack.source.
  * .why  = the practice cannot ship the consumer's keyrack.yml (gitignored, consumer-local), so the
- *         guard's error IS the fix-forward (`rule.require.errors-name-the-fix`). the guard runs at
+ *         guard's error is the fix-forward (`rule.require.errors-name-the-fix`). the guard runs at
  *         jest-setup load (via useKeyrack) in every aws consumer, so its error is the first output a
  *         consumer on an undeclared manifest reads.
  * .teeth = revert the throw to the bare `'AWS_PROFILE not set. keyrack.source() should have set it.'`
@@ -305,8 +308,9 @@ describe('getOneAwsSsoProfileFromEnv', () => {
         expect(error.message).toContain('.agent/keyrack.yml');
       });
 
-      then('the user-faced message, context block included, matches snapshot', () => {
+      then('the human-faced message, context block included, matches snapshot', () => {
         // the first output a consumer on an undeclared manifest reads, so a reword must show in review
+        expect(error).toBeInstanceOf(ConstraintError);
         expect(error.message).toMatchSnapshot('AWS_PROFILE absent message');
       });
     });
@@ -385,9 +389,13 @@ describe('isAwsAuthDeclared', () => {
     },
   ];
 
-  TEST_CASES.map((thisCase) =>
-    test(thisCase.description, () => {
-      expect(isAwsAuthDeclared(thisCase.given)).toEqual(thisCase.expect.output);
+  TEST_CASES.forEach((thisCase) =>
+    given(`[case] ${thisCase.description}`, () => {
+      when('[t0] the use file is read for an aws account', () => {
+        then('it answers whether aws auth is declared', () => {
+          expect(isAwsAuthDeclared(thisCase.given)).toEqual(thisCase.expect.output);
+        });
+      });
     }),
   );
 });
@@ -568,48 +576,264 @@ describe('useKeyrack', () => {
 });
 
 /**
+ * .what = clamps #917: useKeyrack pins ACCESS on every access, `test` included.
+ * .why  = with ACCESS unset, sdk-environment falls to the aws account alias, which reads a test
+ *         account shared with prep as `prep`; test creds then aim at prep config. an operator command
+ *         that calls useKeyrack bare must read test config, never prep.
+ * .teeth = restore `if (env !== 'test')` before the pin and [case1] and [case2] redden.
+ */
+describe('useKeyrack, the ACCESS pin', () => {
+  const asReadText =
+    (files: Record<string, string>) =>
+    (input: { path: string }): string | null =>
+      files[input.path] ?? null;
+  const KEYRACK_YML = '/repo/.agent/keyrack.yml';
+  const USE_YML = '/repo/declapract.use.yml';
+  const keyrackStub = { source: () => undefined };
+
+  given('[case1] a bare call with ACCESS unset', () => {
+    when('[t0] useKeyrack runs', () => {
+      const env: NodeJS.ProcessEnv = {};
+      useKeyrack(undefined, {
+        env,
+        cwd: '/repo',
+        keyrack: keyrackStub,
+        readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'useCase: npm-package' }),
+      });
+
+      then('ACCESS is pinned to test', () => {
+        expect(env.ACCESS).toEqual('test');
+      });
+    });
+  });
+
+  given('[case2] an explicit test access', () => {
+    when('[t0] useKeyrack runs with env test', () => {
+      const env: NodeJS.ProcessEnv = {};
+      useKeyrack(
+        { env: 'test' },
+        {
+          env,
+          cwd: '/repo',
+          keyrack: keyrackStub,
+          readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'useCase: npm-package' }),
+        },
+      );
+
+      then('ACCESS is pinned to test', () => {
+        expect(env.ACCESS).toEqual('test');
+      });
+    });
+  });
+
+  given('[case3] ACCESS=prep in the env', () => {
+    when('[t0] a bare call runs', () => {
+      const env: NodeJS.ProcessEnv = { ACCESS: 'prep' };
+      const envsSourced: string[] = [];
+      useKeyrack(undefined, {
+        env,
+        cwd: '/repo',
+        keyrack: { source: (input) => void envsSourced.push(input.env) },
+        readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'useCase: npm-package' }),
+      });
+
+      then('keyrack sources prep and ACCESS stays prep', () => {
+        expect(envsSourced).toEqual(['prep']);
+        expect(env.ACCESS).toEqual('prep');
+      });
+    });
+  });
+
+  given('[case4] a repo that declares no keyrack manifest', () => {
+    when('[t0] a bare call runs', () => {
+      const env: NodeJS.ProcessEnv = {};
+      useKeyrack(undefined, {
+        env,
+        cwd: '/repo',
+        keyrack: keyrackStub,
+        readText: asReadText({ [USE_YML]: 'useCase: npm-package' }),
+      });
+
+      then('ACCESS is left unset: no keyrack creds were sourced, so no access is claimed', () => {
+        expect(env.ACCESS).toBeUndefined();
+      });
+    });
+  });
+
+  given('[case5] an unattended ci runner, as a ci schema provision runs the connection config', () => {
+    when('[t0] a bare call runs with the workflow ACCESS=prep', () => {
+      const env: NodeJS.ProcessEnv = { CI: 'true', ACCESS: 'prep' };
+      useKeyrack(undefined, {
+        env,
+        cwd: '/repo',
+        keyrack: keyrackStub,
+        readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'awsAccountId: 123' }),
+      });
+
+      then('ACCESS stays what the workflow set', () => {
+        expect(env.ACCESS).toEqual('prep');
+      });
+    });
+
+    when('[t1] a bare call runs with no ACCESS', () => {
+      const env: NodeJS.ProcessEnv = { CI: 'true' };
+      useKeyrack(undefined, {
+        env,
+        cwd: '/repo',
+        keyrack: keyrackStub,
+        readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'useCase: npm-package' }),
+      });
+
+      then('ACCESS is left unset, for the workflow to own', () => {
+        expect(env.ACCESS).toBeUndefined();
+      });
+    });
+  });
+
+  given('[case6] strict keyrack refuses: a key is unfilled under declared aws auth', () => {
+    when('[t0] a bare call runs', () => {
+      const env: NodeJS.ProcessEnv = {};
+      const refusal = new Error('some keys were not granted, yet are strictly required');
+      const modesSourced: Array<string | undefined> = [];
+      const error = getError(() =>
+        useKeyrack(undefined, {
+          env,
+          cwd: '/repo',
+          keyrack: {
+            source: (input) => {
+              modesSourced.push(input.mode);
+              throw refusal;
+            },
+          },
+          readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'awsAccountId: 123' }),
+        }),
+      );
+
+      then('keyrack was sourced strict', () => {
+        expect(modesSourced).toEqual(['strict']);
+      });
+
+      then("keyrack's refusal reaches the caller unchanged, before any access is pinned", () => {
+        expect(error).toBe(refusal);
+        expect(env.ACCESS).toBeUndefined();
+        expect(env.AWS_EC2_METADATA_DISABLED).toBeUndefined();
+      });
+    });
+  });
+
+  given('[case7] ACCESS names no known access', () => {
+    when('[t0] a bare call runs with ACCESS=dev', () => {
+      const env: NodeJS.ProcessEnv = { ACCESS: 'dev' };
+      const envsSourced: string[] = [];
+      const error = getError(() =>
+        useKeyrack(undefined, {
+          env,
+          cwd: '/repo',
+          keyrack: { source: (input) => void envsSourced.push(input.env) },
+          readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'useCase: npm-package' }),
+        }),
+      );
+
+      then('it throws a ConstraintError that names the value and the valid ones', () => {
+        expect(error).toBeInstanceOf(ConstraintError);
+        expect(error.message).toContain('ACCESS=dev is not a known access');
+        expect(error.message).toContain('set ACCESS=test|prep|prod');
+        expect(error.message).toMatchSnapshot('useKeyrack unknown access message');
+      });
+
+      then('keyrack is never sourced, and ACCESS is not re-pinned', () => {
+        expect(envsSourced).toEqual([]);
+        expect(env.ACCESS).toEqual('dev');
+      });
+    });
+
+    when('[t1] a bare call runs on a ci runner with ACCESS=dev', () => {
+      const env: NodeJS.ProcessEnv = { CI: 'true', ACCESS: 'dev' };
+
+      then('it skips as ci always does, and does not throw', () => {
+        expect(() =>
+          useKeyrack(undefined, {
+            env,
+            cwd: '/repo',
+            keyrack: keyrackStub,
+            readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'useCase: npm-package' }),
+          }),
+        ).not.toThrow();
+        expect(env.ACCESS).toEqual('dev');
+      });
+    });
+
+    when('[t2] a bare call runs in a repo with no keyrack manifest and ACCESS=dev', () => {
+      const env: NodeJS.ProcessEnv = { ACCESS: 'dev' };
+
+      then('it skips as before, and does not throw', () => {
+        expect(() =>
+          useKeyrack(undefined, {
+            env,
+            cwd: '/repo',
+            keyrack: keyrackStub,
+            readText: asReadText({ [USE_YML]: 'useCase: npm-package' }),
+          }),
+        ).not.toThrow();
+        expect(env.ACCESS).toEqual('dev');
+      });
+    });
+  });
+});
+
+/**
  * .what = clamps #651: a cloud acceptance run names the access it targets, or stops at once.
- * .why  = the silent `ACCESS ?? 'test'` fallback sourced the test keyrack over a prep target, and the
- *         run hung rather than failed.
+ * .why  = the silent `ACCESS ?? 'test'` fallback pulled test-access credentials for a run that acts on
+ *         prep resources, and the run hung rather than failed.
  * .teeth = restore the silent fallback and [case3] reddens (no throw).
  */
 describe('getOneKeyrackEnvForAcceptance', () => {
   given('[case1] ACCESS=prep', () => {
-    then('it returns prep', () => {
-      expect(getOneKeyrackEnvForAcceptance({ env: { ACCESS: 'prep' } })).toEqual('prep');
+    when('[t0] the env is derived', () => {
+      then('it returns prep', () => {
+        expect(getOneKeyrackEnvForAcceptance({ env: { ACCESS: 'prep' } })).toEqual('prep');
+      });
     });
   });
 
   given('[case2] LOCALLY=true and no ACCESS (an in-process run)', () => {
-    then('it returns test', () => {
-      expect(getOneKeyrackEnvForAcceptance({ env: { LOCALLY: 'true' } })).toEqual('test');
+    when('[t0] the env is derived', () => {
+      then('it returns test', () => {
+        expect(getOneKeyrackEnvForAcceptance({ env: { LOCALLY: 'true' } })).toEqual('test');
+      });
     });
   });
 
   given('[case3] neither ACCESS nor LOCALLY, outside ci', () => {
-    const error = getError(() => getOneKeyrackEnvForAcceptance({ env: {} }));
+    when('[t0] the env is derived', () => {
+      const error = getError(() => getOneKeyrackEnvForAcceptance({ env: {} }));
 
-    then('it throws a ConstraintError', () => {
-      expect(error).toBeInstanceOf(ConstraintError);
-    });
+      then('it throws a ConstraintError', () => {
+        expect(error).toBeInstanceOf(ConstraintError);
+      });
 
-    then('the message names the fix', () => {
-      expect(error.message).toContain('set ACCESS=prep|prod');
-      expect(error.message).toMatchSnapshot('acceptance access absent message');
+      then('the message names the fix', () => {
+        expect(error.message).toContain('set ACCESS=prep|prod');
+        expect(error.message).toMatchSnapshot('acceptance access absent message');
+      });
     });
   });
 
-  given('[case4] ACCESS holds a value outside test|prep|prod', () => {
-    then('it throws a ConstraintError that names the value and the valid ones', () => {
-      const error = getError(() => getOneKeyrackEnvForAcceptance({ env: { ACCESS: 'dev' } }));
-      expect(error).toBeInstanceOf(ConstraintError);
-      expect(error.message).toMatchSnapshot('acceptance access invalid message');
+  given('[case4] ACCESS names a value outside test|prep|prod', () => {
+    when('[t0] the env is derived', () => {
+      then('it throws a ConstraintError that names the value and the valid ones', () => {
+        const error = getError(() => getOneKeyrackEnvForAcceptance({ env: { ACCESS: 'dev' } }));
+        expect(error).toBeInstanceOf(ConstraintError);
+        expect(error.message).toMatchSnapshot('acceptance access invalid message');
+      });
     });
   });
 
   given('[case5] a ci runner with no ACCESS', () => {
-    then('it returns test, as before (ci short-circuits)', () => {
-      expect(getOneKeyrackEnvForAcceptance({ env: { CI: 'true' } })).toEqual('test');
+    when('[t0] the env is derived', () => {
+      then('it returns test, as before (ci short-circuits)', () => {
+        expect(getOneKeyrackEnvForAcceptance({ env: { CI: 'true' } })).toEqual('test');
+      });
     });
   });
 });

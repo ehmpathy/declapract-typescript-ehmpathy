@@ -1,6 +1,6 @@
 import autopruneSetup from 'test-fns/autoprune.setup.jest';
 
-import { useKeyrack } from './src/.test/useKeyrack';
+import { useKeyrack } from './src/utils/useKeyrack';
 import { useWakeOfLivedb } from './src/.test/useWakeOfLivedb';
 
 /**
@@ -32,8 +32,8 @@ import { useWakeOfLivedb } from './src/.test/useWakeOfLivedb';
 // biome-ignore lint/style/noDefaultExport: jest globalSetup api requires default export
 export default async (globalConfig: { globalTeardown?: string | null }): Promise<void> => {
   // the wake TARGET is always the prep cluster: a test-access AND a prep-access suite both fan out
-  // to the shared prep peer fleet, so 'prep' is
-  // the one cluster either access reaches; only prod is self-contained and never woken.
+  // to the shared prep peer fleet, so 'prep' is the one cluster either access reaches; only prod
+  // is self-contained and never woken.
   await useWakeOfLivedb({ env: 'prep', reaches: 'via-tunnel' });
 
   // source the test-access credentials once for the run; useKeyrack bars the ec2 metadata
