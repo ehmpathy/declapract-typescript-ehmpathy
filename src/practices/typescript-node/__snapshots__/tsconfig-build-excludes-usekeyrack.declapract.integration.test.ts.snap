@@ -1,0 +1,27 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`tsconfig.build.json keeps useKeyrack out of dist given: [case1] the shipped build config when: [t0] its exclude list is read then: the shipped build config matches snapshot 1`] = `
+"{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "incremental": false,
+    "paths": {
+      "@/src/*": ["./src/*"] // the \`@/\` alias, narrowed to a target inside rootDir, so tsc-alias rewrites it in dist
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "nontyped_modules/**/*.d.ts"
+  ],
+  "exclude": [
+    "**/*.test.ts", // all explicitly .test files are dev only assets too
+    "**/*.test.js",
+    "**/.test/**/*",
+    "src/utils/useKeyrack.ts", // local-only: imports the rhachet devDependency
+    "**/.scratch/**/*",
+    "**/__test*__/**/*" // legacy dunder test dirs; new test assets live under .test
+  ]
+}
+"
+`;

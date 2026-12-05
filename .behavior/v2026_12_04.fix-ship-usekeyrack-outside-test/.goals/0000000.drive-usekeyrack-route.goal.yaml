@@ -1,0 +1,14 @@
+slug: 'drive-usekeyrack-route'
+source: 'peer:human'
+status:
+  choice: 'inflight'
+  reason: 'started at 1.vision'
+why:
+  ask: 'hi, please drive'
+  purpose: 'land the wish: the practice ships useKeyrack outside .test/ so no service hand-wires its own'
+  benefit: 'hand copies stop drift; each useKeyrack fix lands once and reaches jest, connection config, and operator commands'
+what:
+  outcome: 'route driven stone by stone: vision, execution, verification, each passed its guard'
+how:
+  task: 'drive 1.vision -> 5.1.execution -> 5.3.verification, one stone at a time'
+  gate: 'rhx route.drive reports no next stone'
