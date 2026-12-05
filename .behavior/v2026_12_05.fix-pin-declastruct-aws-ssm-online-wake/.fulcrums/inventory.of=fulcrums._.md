@@ -1,0 +1,5 @@
+# inventory.of=fulcrums
+
+| case | title | rework | status | confidence |
+|---|---|---|---|---|
+| F01-ghlitch-floor-out-of-this-pr | the ci tunnel path needs a ghlitch floor raise; keep it out of this pr | clean | ruled A (S01) | 60% |
