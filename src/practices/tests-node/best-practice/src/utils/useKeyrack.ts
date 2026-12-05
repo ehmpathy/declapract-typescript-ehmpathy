@@ -1,9 +1,9 @@
+import { ConstraintError, MalfunctionError } from 'helpful-errors';
+import { keyrack } from 'rhachet/keyrack';
+
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-
-import { ConstraintError, MalfunctionError } from 'helpful-errors';
-import { keyrack } from 'rhachet/keyrack';
 
 /**
  * .what = classify an execFileSync fault: the child exited non-zero, the child stalled past its
@@ -15,10 +15,16 @@ import { keyrack } from 'rhachet/keyrack';
  *         plain non-zero exit; a bare `signal` (an oom kill, a ctrl-c) is no timeout, so it reads
  *         as other. an `in` narrow reads each, never a cast
  */
-const asExecFaultKind = (input: { error: unknown }): 'exit' | 'stall' | 'other' => {
+const asExecFaultKind = (input: {
+  error: unknown;
+}): 'exit' | 'stall' | 'other' => {
   if (typeof input.error !== 'object' || input.error === null) return 'other';
   if ('code' in input.error && input.error.code === 'ETIMEDOUT') return 'stall';
-  if ('status' in input.error && typeof input.error.status === 'number' && input.error.status !== 0)
+  if (
+    'status' in input.error &&
+    typeof input.error.status === 'number' &&
+    input.error.status !== 0
+  )
     return 'exit';
   return 'other';
 };
@@ -195,7 +201,11 @@ export const getOneAwsSsoProfileFromEnv = (
  *         both resolvers in this file read an access through this one cast
  */
 const asKeyrackEnv = (input: { access: string }): 'test' | 'prep' | 'prod' => {
-  if (input.access === 'test' || input.access === 'prep' || input.access === 'prod')
+  if (
+    input.access === 'test' ||
+    input.access === 'prep' ||
+    input.access === 'prod'
+  )
     return input.access;
   throw new ConstraintError(
     `ACCESS=${input.access} is not a known access. set ACCESS=test|prep|prod.`,
@@ -272,7 +282,8 @@ export const useKeyrack = (
   if (readText({ path: join(cwd, '.agent/keyrack.yml') }) === null) return;
 
   // read the access only once keyrack will source it, so a skipped run never reads ACCESS
-  const env = input?.env ?? asKeyrackEnv({ access: processEnv.ACCESS ?? 'test' });
+  const env =
+    input?.env ?? asKeyrackEnv({ access: processEnv.ACCESS ?? 'test' });
 
   // only aws consumers need the metadata bar, strict mode, and the static-cred export
   const requiresAwsAuth = isAwsAuthDeclared({

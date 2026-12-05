@@ -4,9 +4,10 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 import { executeApply } from 'declapract';
-import { genTempDir, given, then, useThen, when } from 'test-fns';
+import { given, then, useThen, when } from 'test-fns';
 
 import { getPlanOutputFromDeclapract } from '../../../../.test/getPlanOutputFromDeclapract';
+import { genTempRepoWithDeclarationsOutside } from '../../../../utils/genTempRepoWithDeclarationsOutside';
 
 /**
  * .what = end-to-end proof of #734: an upgrade converges every `useKeyrack` copy onto the one the
@@ -39,10 +40,11 @@ const getAccessDefaultLines = (input: { contents: string }): string[] =>
  *         case sees another's apply
  */
 const useDemoRepo = (input: { demo: string }) => {
-  const tempDir = genTempDir({
+  const tempDir = genTempRepoWithDeclarationsOutside({
     slug: `declapract-usekeyrack-${input.demo}`,
     clone: `${ASSETS}/${input.demo}`,
-    symlink: [{ at: 'declarations', to: 'src' }],
+    declarations: './src/.test/assets/usekeyrack/declarations',
+    symlink: [],
   });
   const read = (relativePath: string) =>
     fs.readFile(path.join(tempDir, relativePath), 'utf-8');

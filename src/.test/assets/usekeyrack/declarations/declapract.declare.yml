@@ -1,0 +1,4 @@
+# the practices and use cases of this repo, mounted outside each demo repo so an apply never walks them
+declare:
+  practices: practices
+  use-cases: useCases.yml
