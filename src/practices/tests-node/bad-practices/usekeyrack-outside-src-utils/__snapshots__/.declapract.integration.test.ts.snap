@@ -230,7 +230,7 @@ exports[`tests-node useKeyrack converge (#734) given: [case3] a repo with a hand
 
 exports[`tests-node useKeyrack converge (#734) given: [case3] a repo with a hand copy at src/utils/ when: [t1] the tests-node practice is applied then: its bare-call access default matches snapshot: bare-call access default — after 1`] = `
 [
-  "  const env = input?.env ?? asKeyrackEnv({ access: processEnv.ACCESS ?? 'test' });",
+  "    input?.env ?? asKeyrackEnv({ access: processEnv.ACCESS ?? 'test' });",
 ]
 `;
 
@@ -355,7 +355,7 @@ exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both t
 
 exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both the practice copy at src/.test/ and a hand copy at src/utils/ when: [t1] the tests-node practice is applied then: the bare-call access default, which moves from prep to test, matches snapshot: bare-call access default — after 1`] = `
 [
-  "  const env = input?.env ?? asKeyrackEnv({ access: processEnv.ACCESS ?? 'test' });",
+  "    input?.env ?? asKeyrackEnv({ access: processEnv.ACCESS ?? 'test' });",
 ]
 `;
 
