@@ -3,7 +3,7 @@
 exports[`lint test:lint:practs fails ci on a declapract review marker (#924) given: [case1] the shipped command when: [t0] its text is read then: the commands match snapshot 1`] = `
 {
   "test:lint": "npm run test:lint:biome && npm run test:lint:cycles && npm run test:lint:deps && npm run test:lint:practs",
-  "test:lint:practs": "git grep --no-color -I -nE '@declapract[:]review' -- . ':(exclude,glob)**/CHANGELOG.md' ; s=$?; [ $s -eq 1 ] && exit 0; [ $s -eq 0 ] && { echo '✋ ConstraintError: a declapract review marker remains in the lines above. fix the code, then delete each marker. reword a line that only quotes the word.' >&2; exit 2; }; echo "💥 MalfunctionError: git grep failed with exit $s. read the git error above, then fix what it names." >&2; exit 1",
+  "test:lint:practs": "git grep --no-color -I -nE '@declapract[:]review' -- . ':(exclude,glob)**/CHANGELOG.md' ; s=$?; [ $s -eq 1 ] && exit 0; [ $s -eq 0 ] && { echo '✋ ConstraintError: a declapract review marker remains in the lines above. an upgrade leaves a marker where it cannot decide for you, so each one is an open ask that would ship unanswered. answer each ask in the code, then delete its marker.' >&2; exit 2; }; echo "💥 MalfunctionError: git grep failed with exit $s. read the git error above, then fix what it names." >&2; exit 1",
 }
 `;
 
@@ -18,7 +18,7 @@ exports[`lint test:lint:practs fails ci on a declapract review marker (#924) giv
 exports[`lint test:lint:practs fails ci on a declapract review marker (#924) given: [case2] a repo whose tracked files carry no marker when: [t1] a fix stamps a marker into a tracked file then: it exits 2, lists the file:line, and names the fix 1`] = `
 {
   "exitCode": 2,
-  "stderr": "✋ ConstraintError: a declapract review marker remains in the lines above. fix the code, then delete each marker. reword a line that only quotes the word.
+  "stderr": "✋ ConstraintError: a declapract review marker remains in the lines above. an upgrade leaves a marker where it cannot decide for you, so each one is an open ask that would ship unanswered. answer each ask in the code, then delete its marker.
 ",
   "stdout": "serverless.yml:2:# @declapract:review — could not auto-insert ACCESS
 ",
@@ -36,7 +36,7 @@ exports[`lint test:lint:practs fails ci on a declapract review marker (#924) giv
 exports[`lint test:lint:practs fails ci on a declapract review marker (#924) given: [case3] a repo with markers in two tracked files when: [t0] the gate runs then: it exits 2 and lists every line 1`] = `
 {
   "exitCode": 2,
-  "stderr": "✋ ConstraintError: a declapract review marker remains in the lines above. fix the code, then delete each marker. reword a line that only quotes the word.
+  "stderr": "✋ ConstraintError: a declapract review marker remains in the lines above. an upgrade leaves a marker where it cannot decide for you, so each one is an open ask that would ship unanswered. answer each ask in the code, then delete its marker.
 ",
   "stdout": "config/prep.json:2:  "@declapract:review": "copy each value to the derived name"
 src/getEnvironment.ts:1:// @declapract:review: pick by hand
@@ -50,7 +50,7 @@ exports[`lint test:lint:practs fails ci on a declapract review marker (#924) giv
   "stderr": "",
   "stdout": "config/prep.json:2:  "@declapract:review": "copy each value to the derived name"
 src/getEnvironment.ts:1:// @declapract:review: pick by hand
-✋ ConstraintError: a declapract review marker remains in the lines above. fix the code, then delete each marker. reword a line that only quotes the word.
+✋ ConstraintError: a declapract review marker remains in the lines above. an upgrade leaves a marker where it cannot decide for you, so each one is an open ask that would ship unanswered. answer each ask in the code, then delete its marker.
 ",
 }
 `;
@@ -73,17 +73,17 @@ exports[`lint test:lint:practs fails ci on a declapract review marker (#924) giv
 }
 `;
 
-exports[`lint test:lint:practs fails ci on a declapract review marker (#924) given: [case5b] a tracked doc that quotes the marker word, a misfire (cell c11) when: [t0] the gate runs then: it exits 2 and names the doc, so the author rewords the prose 1`] = `
+exports[`lint test:lint:practs fails ci on a declapract review marker (#924) given: [case5b] a tracked doc that quotes the marker word, a misfire (cell c11) when: [t0] the gate runs then: it exits 2, names the doc, and says why a marker fails ci 1`] = `
 {
   "exitCode": 2,
-  "stderr": "✋ ConstraintError: a declapract review marker remains in the lines above. fix the code, then delete each marker. reword a line that only quotes the word.
+  "stderr": "✋ ConstraintError: a declapract review marker remains in the lines above. an upgrade leaves a marker where it cannot decide for you, so each one is an open ask that would ship unanswered. answer each ask in the code, then delete its marker.
 ",
   "stdout": ".behavior/v1.demo/0.wish.md:1:the stamp a fix leaves reads @declapract:review, and ci must catch it
 ",
 }
 `;
 
-exports[`lint test:lint:practs fails ci on a declapract review marker (#924) given: [case5b] a tracked doc that quotes the marker word, a misfire (cell c11) when: [t1] the author rewords the doc, as the stderr names then: it exits 0, so the escape the message names works 1`] = `
+exports[`lint test:lint:practs fails ci on a declapract review marker (#924) given: [case5b] a tracked doc that quotes the marker word, a misfire (cell c11) when: [t1] the author rewords the doc then: it exits 0, since the doc no longer carries the marker word 1`] = `
 {
   "exitCode": 0,
   "stderr": "",
@@ -102,7 +102,7 @@ exports[`lint test:lint:practs fails ci on a declapract review marker (#924) giv
 exports[`lint test:lint:practs fails ci on a declapract review marker (#924) given: [case5d] the gate runs from a package dir inside a larger repo when: [t0] the gate runs with packages/app as its cwd, as npm does there then: it lists only the marker under that package 1`] = `
 {
   "exitCode": 2,
-  "stderr": "✋ ConstraintError: a declapract review marker remains in the lines above. fix the code, then delete each marker. reword a line that only quotes the word.
+  "stderr": "✋ ConstraintError: a declapract review marker remains in the lines above. an upgrade leaves a marker where it cannot decide for you, so each one is an open ask that would ship unanswered. answer each ask in the code, then delete its marker.
 ",
   "stdout": "src/a.ts:1:// @declapract:review: pick by hand
 ",
@@ -120,7 +120,7 @@ exports[`lint test:lint:practs fails ci on a declapract review marker (#924) giv
 exports[`lint test:lint:practs fails ci on a declapract review marker (#924) given: [case6] the chain, as ci runs it: npm run test:lint when: [t0] the earlier steps pass and a marker stands then: npm run test:lint exits 2, with the ConstraintError 1`] = `
 {
   "exitCode": 2,
-  "stderr": "✋ ConstraintError: a declapract review marker remains in the lines above. fix the code, then delete each marker. reword a line that only quotes the word.
+  "stderr": "✋ ConstraintError: a declapract review marker remains in the lines above. an upgrade leaves a marker where it cannot decide for you, so each one is an open ask that would ship unanswered. answer each ask in the code, then delete its marker.
 ",
   "stdout": "
 > test:lint
@@ -140,7 +140,7 @@ exports[`lint test:lint:practs fails ci on a declapract review marker (#924) giv
 
 
 > test:lint:practs
-> git grep --no-color -I -nE '@declapract[:]review' -- . ':(exclude,glob)**/CHANGELOG.md' ; s=$?; [ $s -eq 1 ] && exit 0; [ $s -eq 0 ] && { echo '✋ ConstraintError: a declapract review marker remains in the lines above. fix the code, then delete each marker. reword a line that only quotes the word.' >&2; exit 2; }; echo "💥 MalfunctionError: git grep failed with exit $s. read the git error above, then fix what it names." >&2; exit 1
+> git grep --no-color -I -nE '@declapract[:]review' -- . ':(exclude,glob)**/CHANGELOG.md' ; s=$?; [ $s -eq 1 ] && exit 0; [ $s -eq 0 ] && { echo '✋ ConstraintError: a declapract review marker remains in the lines above. an upgrade leaves a marker where it cannot decide for you, so each one is an open ask that would ship unanswered. answer each ask in the code, then delete its marker.' >&2; exit 2; }; echo "💥 MalfunctionError: git grep failed with exit $s. read the git error above, then fix what it names." >&2; exit 1
 
 src/a.ts:1:// @declapract:review: pick by hand
 ",
@@ -169,7 +169,7 @@ exports[`lint test:lint:practs fails ci on a declapract review marker (#924) giv
 
 
 > test:lint:practs
-> git grep --no-color -I -nE '@declapract[:]review' -- . ':(exclude,glob)**/CHANGELOG.md' ; s=$?; [ $s -eq 1 ] && exit 0; [ $s -eq 0 ] && { echo '✋ ConstraintError: a declapract review marker remains in the lines above. fix the code, then delete each marker. reword a line that only quotes the word.' >&2; exit 2; }; echo "💥 MalfunctionError: git grep failed with exit $s. read the git error above, then fix what it names." >&2; exit 1
+> git grep --no-color -I -nE '@declapract[:]review' -- . ':(exclude,glob)**/CHANGELOG.md' ; s=$?; [ $s -eq 1 ] && exit 0; [ $s -eq 0 ] && { echo '✋ ConstraintError: a declapract review marker remains in the lines above. an upgrade leaves a marker where it cannot decide for you, so each one is an open ask that would ship unanswered. answer each ask in the code, then delete its marker.' >&2; exit 2; }; echo "💥 MalfunctionError: git grep failed with exit $s. read the git error above, then fix what it names." >&2; exit 1
 
 ",
 }
@@ -205,7 +205,7 @@ exports[`lint test:lint:practs fails ci on a declapract review marker (#924) giv
     "test:lint:biome:all": "biome check",
     "test:lint:cycles": "EXCL=$(node -p \\"(require('yaml').parse(require('fs').readFileSync('.dpdmrc.yaml','utf8'))?.exclude ?? []).join('|')\\") && dpdm --no-warning --no-tree --transform --exit-code circular:1 --exclude \\"$EXCL\\" 'src/**/!(*.test).ts'",
     "test:lint:deps": "depcheck -c ./.depcheckrc.yml",
-    "test:lint:practs": "git grep --no-color -I -nE '@declapract[:]review' -- . ':(exclude,glob)**/CHANGELOG.md' ; s=$?; [ $s -eq 1 ] && exit 0; [ $s -eq 0 ] && { echo '✋ ConstraintError: a declapract review marker remains in the lines above. fix the code, then delete each marker. reword a line that only quotes the word.' >&2; exit 2; }; echo \\"💥 MalfunctionError: git grep failed with exit $s. read the git error above, then fix what it names.\\" >&2; exit 1"
+    "test:lint:practs": "git grep --no-color -I -nE '@declapract[:]review' -- . ':(exclude,glob)**/CHANGELOG.md' ; s=$?; [ $s -eq 1 ] && exit 0; [ $s -eq 0 ] && { echo '✋ ConstraintError: a declapract review marker remains in the lines above. an upgrade leaves a marker where it cannot decide for you, so each one is an open ask that would ship unanswered. answer each ask in the code, then delete its marker.' >&2; exit 2; }; echo \\"💥 MalfunctionError: git grep failed with exit $s. read the git error above, then fix what it names.\\" >&2; exit 1"
   },
   "devDependencies": {
     "depcheck": "1.4.3",
@@ -244,7 +244,7 @@ exports[`lint test:lint:practs fails ci on a declapract review marker (#924) giv
     "test:lint:biome:all": "biome check",
     "test:lint:cycles": "EXCL=$(node -p \\"(require('yaml').parse(require('fs').readFileSync('.dpdmrc.yaml','utf8'))?.exclude ?? []).join('|')\\") && dpdm --no-warning --no-tree --transform --exit-code circular:1 --exclude \\"$EXCL\\" 'src/**/!(*.test).ts'",
     "test:lint:deps": "depcheck -c ./.depcheckrc.yml",
-    "test:lint:practs": "git grep --no-color -I -nE '@declapract[:]review' -- . ':(exclude,glob)**/CHANGELOG.md' ; s=$?; [ $s -eq 1 ] && exit 0; [ $s -eq 0 ] && { echo '✋ ConstraintError: a declapract review marker remains in the lines above. fix the code, then delete each marker. reword a line that only quotes the word.' >&2; exit 2; }; echo \\"💥 MalfunctionError: git grep failed with exit $s. read the git error above, then fix what it names.\\" >&2; exit 1",
+    "test:lint:practs": "git grep --no-color -I -nE '@declapract[:]review' -- . ':(exclude,glob)**/CHANGELOG.md' ; s=$?; [ $s -eq 1 ] && exit 0; [ $s -eq 0 ] && { echo '✋ ConstraintError: a declapract review marker remains in the lines above. an upgrade leaves a marker where it cannot decide for you, so each one is an open ask that would ship unanswered. answer each ask in the code, then delete its marker.' >&2; exit 2; }; echo \\"💥 MalfunctionError: git grep failed with exit $s. read the git error above, then fix what it names.\\" >&2; exit 1",
     "test:lint": "npm run test:lint:biome && npm run test:lint:cycles && npm run test:lint:deps && npm run test:lint:practs"
   }
 }
@@ -267,7 +267,7 @@ exports[`lint test:lint:practs fails ci on a declapract review marker (#924) giv
 exports[`lint test:lint:practs fails ci on a declapract review marker (#924) given: [case7] declapract apply installs the gate into an adopter package.json when: [t2] the adopter carries markers, then the apply lands the gate (vision case 4) then: the command the apply wrote surfaces the whole backlog at once, exit 2 1`] = `
 {
   "exitCode": 2,
-  "stderr": "✋ ConstraintError: a declapract review marker remains in the lines above. fix the code, then delete each marker. reword a line that only quotes the word.
+  "stderr": "✋ ConstraintError: a declapract review marker remains in the lines above. an upgrade leaves a marker where it cannot decide for you, so each one is an open ask that would ship unanswered. answer each ask in the code, then delete its marker.
 ",
   "stdout": "config/prep.json:1:{ "@declapract:review": "copy each value to the derived name" }
 src/getEnvironment.ts:1:// @declapract:review: pick an access by hand

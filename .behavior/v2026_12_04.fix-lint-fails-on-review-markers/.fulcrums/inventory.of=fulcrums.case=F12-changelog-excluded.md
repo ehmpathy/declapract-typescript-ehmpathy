@@ -30,4 +30,4 @@ clean: drop the pathspec, or restore the clause, then resnap.
 
 ## .verdict
 
-best-guessed; awaits review.
+split by the commander on pr #952 (seed S01). the `CHANGELOG.md` exclude stands. the reword clause is overruled: the stderr now says why a marker fails ci (each is an open ask an upgrade left, and it would ship unanswered) and recommends no reword.

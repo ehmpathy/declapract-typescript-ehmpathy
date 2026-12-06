@@ -12,7 +12,7 @@
 | F08-chain-snapshots-pin-npm-banners | the case6 chain snapshots keep npm's `>` step banners unmasked, since they prove which steps ran | clean | best-guessed | 85% |
 | F09-colon-bracket-kept | the gate's self-match break stays `@declapract[:]review`, not `@declapract:revie[w]` | clean | best-guessed | 90% |
 | F10-stamper-work-deferred | the marker word's single source and the re-stamp ack path ride as dreams, outside this patch | clean | best-guessed | 85% |
-| F12-changelog-excluded | the gate skips a root `CHANGELOG.md`, the one tracked file no human can reword; the stderr names reword as the misfire close | clean | best-guessed | 85% |
+| F12-changelog-excluded | the gate skips a root `CHANGELOG.md`, the one tracked file no human can reword; the stderr names reword as the misfire close | clean | exclude accepted; reword clause overruled by the commander (S01) | 85% |
 | F13-integration-suite-speed-deferred | the full integration suite passes its 420s bound only in slices; the speed work for two suites rides as a dream, outside this patch | clean | best-guessed | 80% |
 | F14-gate-suite-is-integration-grain | the gate's suite stays a `.integration.test.ts`, with no `.acceptance.test.ts` beside it | clean | best-guessed | 80% |
 | F15-walk-step-8-failure-scene-deferred | a shim scene where the walk's step 8 meets a gate that exits a wrong code is written in this patch, one scene per gate step | clean | best-guessed | 90% |

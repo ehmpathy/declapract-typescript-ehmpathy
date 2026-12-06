@@ -389,17 +389,18 @@ describe('lint test:lint:practs fails ci on a declapract review marker (#924)', 
     });
 
     when('[t0] the gate runs', () => {
-      then('it exits 2 and names the doc, so the author rewords the prose', () => {
+      then('it exits 2, names the doc, and says why a marker fails ci', () => {
         const result = runGate({ dir });
         expect(result.exitCode).toEqual(2);
         expect(result.stdout).toContain('.behavior/v1.demo/0.wish.md:1:');
-        expect(result.stderr).toContain('reword a line that only quotes the word');
+        expect(result.stderr).toContain('each one is an open ask that would ship unanswered');
+        expect(result.stderr).not.toContain('reword');
         expect(asMaskedOutput({ repo: realpathSync(dir), result })).toMatchSnapshot();
       });
     });
 
-    when('[t1] the author rewords the doc, as the stderr names', () => {
-      then('it exits 0, so the escape the message names works', () => {
+    when('[t1] the author rewords the doc', () => {
+      then('it exits 0, since the doc no longer carries the marker word', () => {
         setFiles({
           dir,
           files: {
