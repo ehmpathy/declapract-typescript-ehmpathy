@@ -555,7 +555,12 @@ exports[`repo skills given: [case8] declapract.walk, from this repo when: [t0] i
 #     and, where pg-pool is installed, reports whether its
 #     \`require('pg')\` fallback is gone. both report, never gate
 #     (a bare repo still holds cycles in floor-version packages)
-#   - exit 0 = every gated step exited 0, the final plan holds no automatic
+#   - it seeds a marker a prior upgrade left, then walks the emitted
+#     \`test:lint:practs\` gate in the consumer repo: the backlog (exit 2), the
+#     marker cleared (exit 0), one injected (exit 2), cleared again (exit 0),
+#     and a dir with no git checkout (exit 1). it needs no install. a usecase
+#     that emits no gate skips it
+#   - exit 0 = every gated step exited as its contract names, the final plan holds no automatic
 #     fix, and tsc passed; 1 = a step failed or the apply did not
 #     converge (named); 2 = bad input
 "
@@ -638,7 +643,22 @@ exports[`repo skills given: [case8] declapract.walk, from this repo when: [t2] i
    ├─ 7.cycles (exit <n> · report only, never gates)
    │  └─ <tail>
    │
-   └─ ✨ every gated step exited 0, and the apply converged
+   ├─ 8.gate.backlog (exit 2 · a prior upgrade left a marker, expect exit 2)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.clean (exit 0 · the backlog cleared, expect exit 0)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.red (exit 2 · a marker injected, expect exit 2)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.green (exit 0 · the injected marker cleared, expect exit 0)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.nogit (exit 1 · no git checkout, expect exit 1)
+   │  └─ <tail>
+   │
+   └─ ✨ every gated step exited as its contract names, and the apply converged
 
 🐢 righteous!
 "
@@ -673,7 +693,22 @@ exports[`repo skills given: [case8] declapract.walk, from this repo when: [t4] i
    │  ├─ to author: 0 files a human writes (FIX_MANUAL)
    │  └─ to fix: 0 files an apply rewrites (FIX_AUTOMATIC)
    │
-   └─ ✨ every gated step exited 0, and the apply converged
+   ├─ 8.gate.backlog (exit 2 · a prior upgrade left a marker, expect exit 2)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.clean (exit 0 · the backlog cleared, expect exit 0)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.red (exit 2 · a marker injected, expect exit 2)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.green (exit 0 · the injected marker cleared, expect exit 0)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.nogit (exit 1 · no git checkout, expect exit 1)
+   │  └─ <tail>
+   │
+   └─ ✨ every gated step exited as its contract names, and the apply converged
 
 🐢 righteous!
 "
@@ -798,7 +833,9 @@ exports[`repo skills given: [case10] declapract.walk, in a scene whose declaprac
    │  ├─ install: pg-pool@3.7.0
    │  └─ require('pg') left in index.js: 1
    │
-   └─ ✨ every gated step exited 0, and the apply converged
+   ├─ 8.gate (skipped · this usecase emits no test:lint:practs)
+   │
+   └─ ✨ every gated step exited as its contract names, and the apply converged
 
 🐢 righteous!
 "
@@ -921,7 +958,9 @@ exports[`repo skills given: [case10] declapract.walk, in a scene whose declaprac
    ├─ 7.cycles (exit 1 · report only, never gates)
    │  └─ pnpm run test:lint:cycles ran
    │
-   └─ ✨ every gated step exited 0, and the apply converged
+   ├─ 8.gate (skipped · this usecase emits no test:lint:practs)
+   │
+   └─ ✨ every gated step exited as its contract names, and the apply converged
 
 🐢 righteous!
 "
@@ -1028,7 +1067,9 @@ exports[`repo skills given: [case10] declapract.walk, in a scene whose declaprac
    │  │  └─ docs/x.md
    │  └─ to fix: 0 files an apply rewrites (FIX_AUTOMATIC)
    │
-   └─ ✨ every gated step exited 0, and the apply converged; 2 files left for a human to author
+   ├─ 8.gate (skipped · this usecase emits no test:lint:practs)
+   │
+   └─ ✨ every gated step exited as its contract names, and the apply converged; 2 files left for a human to author
 
 🐢 righteous!
 "
@@ -1109,7 +1150,9 @@ exports[`repo skills given: [case10] declapract.walk, in a scene whose declaprac
    │  ├─ install: pg-pool@3.7.0_patch_hash=<hash>
    │  └─ require('pg') left in index.js: 0
    │
-   └─ ✨ every gated step exited 0, and the apply converged
+   ├─ 8.gate (skipped · this usecase emits no test:lint:practs)
+   │
+   └─ ✨ every gated step exited as its contract names, and the apply converged
 
 🐢 righteous!
 "
@@ -1165,6 +1208,240 @@ exports[`repo skills given: [case10] declapract.walk, in a scene whose declaprac
    │  └─ plan threw
    │
    └─ 💥 MalfunctionError: step 4.plan.final failed; read .log/declapract.walk/demo/4.plan.final.log
+
+🐢 bummer dude...
+"
+`;
+
+exports[`repo skills given: [case10] declapract.walk, in a scene whose declapract and pnpm are shims when: [t13] its apply installs a gate that exits as its contract names then: the report reads as snapped: declapract.walk — a gate that exits as named 1`] = `
+"🐢 lets ride...
+
+🐚 declapract.walk --usecase demo --compile skip --build skip
+   ├─ repo: <repo> (a fresh dir outside this repo)
+   ├─ logs: .log/declapract.walk/demo/
+   │
+   ├─ 0.build (skipped · --build skip reads the extant dist/)
+   │
+   ├─ 1.plan (exit 0)
+   │  ├─ to author: 0 files a human writes (FIX_MANUAL)
+   │  └─ to fix: 0 files an apply rewrites (FIX_AUTOMATIC)
+   │
+   ├─ 2.apply (exit 0)
+   │  └─ applied
+   │
+   ├─ 3.apply.again (exit 0)
+   │  └─ applied
+   │
+   ├─ 4.plan.final (exit 0)
+   │  ├─ to author: 0 files a human writes (FIX_MANUAL)
+   │  └─ to fix: 0 files an apply rewrites (FIX_AUTOMATIC)
+   │
+   ├─ 8.gate.backlog (exit 2 · a prior upgrade left a marker, expect exit 2)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.clean (exit 0 · the backlog cleared, expect exit 0)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.red (exit 2 · a marker injected, expect exit 2)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.green (exit 0 · the injected marker cleared, expect exit 0)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.nogit (exit 1 · no git checkout, expect exit 1)
+   │  └─ <tail>
+   │
+   └─ ✨ every gated step exited as its contract names, and the apply converged
+
+🐢 righteous!
+"
+`;
+
+exports[`repo skills given: [case10] declapract.walk, in a scene whose declapract and pnpm are shims when: [t14] its 8.gate.backlog step meets a gate that exits 3 then: the report reads as snapped: declapract.walk — a gate that exits 3 at 8.gate.backlog 1`] = `
+"🐢 lets ride...
+
+🐚 declapract.walk --usecase demo --compile skip --build skip
+   ├─ repo: <repo> (a fresh dir outside this repo)
+   ├─ logs: .log/declapract.walk/demo/
+   │
+   ├─ 0.build (skipped · --build skip reads the extant dist/)
+   │
+   ├─ 1.plan (exit 0)
+   │  ├─ to author: 0 files a human writes (FIX_MANUAL)
+   │  └─ to fix: 0 files an apply rewrites (FIX_AUTOMATIC)
+   │
+   ├─ 2.apply (exit 0)
+   │  └─ applied
+   │
+   ├─ 3.apply.again (exit 0)
+   │  └─ applied
+   │
+   ├─ 4.plan.final (exit 0)
+   │  ├─ to author: 0 files a human writes (FIX_MANUAL)
+   │  └─ to fix: 0 files an apply rewrites (FIX_AUTOMATIC)
+   │
+   ├─ 8.gate.backlog (exit 3 · a prior upgrade left a marker, expect exit 2)
+   │  └─ <tail>
+   │
+   └─ 💥 MalfunctionError: step 8.gate.backlog failed; read .log/declapract.walk/demo/8.gate.backlog.log
+
+🐢 bummer dude...
+"
+`;
+
+exports[`repo skills given: [case10] declapract.walk, in a scene whose declapract and pnpm are shims when: [t15] its 8.gate.clean step meets a gate that exits 3 then: the report reads as snapped: declapract.walk — a gate that exits 3 at 8.gate.clean 1`] = `
+"🐢 lets ride...
+
+🐚 declapract.walk --usecase demo --compile skip --build skip
+   ├─ repo: <repo> (a fresh dir outside this repo)
+   ├─ logs: .log/declapract.walk/demo/
+   │
+   ├─ 0.build (skipped · --build skip reads the extant dist/)
+   │
+   ├─ 1.plan (exit 0)
+   │  ├─ to author: 0 files a human writes (FIX_MANUAL)
+   │  └─ to fix: 0 files an apply rewrites (FIX_AUTOMATIC)
+   │
+   ├─ 2.apply (exit 0)
+   │  └─ applied
+   │
+   ├─ 3.apply.again (exit 0)
+   │  └─ applied
+   │
+   ├─ 4.plan.final (exit 0)
+   │  ├─ to author: 0 files a human writes (FIX_MANUAL)
+   │  └─ to fix: 0 files an apply rewrites (FIX_AUTOMATIC)
+   │
+   ├─ 8.gate.backlog (exit 2 · a prior upgrade left a marker, expect exit 2)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.clean (exit 3 · the backlog cleared, expect exit 0)
+   │  └─ <tail>
+   │
+   └─ 💥 MalfunctionError: step 8.gate.clean failed; read .log/declapract.walk/demo/8.gate.clean.log
+
+🐢 bummer dude...
+"
+`;
+
+exports[`repo skills given: [case10] declapract.walk, in a scene whose declapract and pnpm are shims when: [t16] its 8.gate.red step meets a gate that exits 3 then: the report reads as snapped: declapract.walk — a gate that exits 3 at 8.gate.red 1`] = `
+"🐢 lets ride...
+
+🐚 declapract.walk --usecase demo --compile skip --build skip
+   ├─ repo: <repo> (a fresh dir outside this repo)
+   ├─ logs: .log/declapract.walk/demo/
+   │
+   ├─ 0.build (skipped · --build skip reads the extant dist/)
+   │
+   ├─ 1.plan (exit 0)
+   │  ├─ to author: 0 files a human writes (FIX_MANUAL)
+   │  └─ to fix: 0 files an apply rewrites (FIX_AUTOMATIC)
+   │
+   ├─ 2.apply (exit 0)
+   │  └─ applied
+   │
+   ├─ 3.apply.again (exit 0)
+   │  └─ applied
+   │
+   ├─ 4.plan.final (exit 0)
+   │  ├─ to author: 0 files a human writes (FIX_MANUAL)
+   │  └─ to fix: 0 files an apply rewrites (FIX_AUTOMATIC)
+   │
+   ├─ 8.gate.backlog (exit 2 · a prior upgrade left a marker, expect exit 2)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.clean (exit 0 · the backlog cleared, expect exit 0)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.red (exit 3 · a marker injected, expect exit 2)
+   │  └─ <tail>
+   │
+   └─ 💥 MalfunctionError: step 8.gate.red failed; read .log/declapract.walk/demo/8.gate.red.log
+
+🐢 bummer dude...
+"
+`;
+
+exports[`repo skills given: [case10] declapract.walk, in a scene whose declapract and pnpm are shims when: [t17] its 8.gate.green step meets a gate that exits 3 then: the report reads as snapped: declapract.walk — a gate that exits 3 at 8.gate.green 1`] = `
+"🐢 lets ride...
+
+🐚 declapract.walk --usecase demo --compile skip --build skip
+   ├─ repo: <repo> (a fresh dir outside this repo)
+   ├─ logs: .log/declapract.walk/demo/
+   │
+   ├─ 0.build (skipped · --build skip reads the extant dist/)
+   │
+   ├─ 1.plan (exit 0)
+   │  ├─ to author: 0 files a human writes (FIX_MANUAL)
+   │  └─ to fix: 0 files an apply rewrites (FIX_AUTOMATIC)
+   │
+   ├─ 2.apply (exit 0)
+   │  └─ applied
+   │
+   ├─ 3.apply.again (exit 0)
+   │  └─ applied
+   │
+   ├─ 4.plan.final (exit 0)
+   │  ├─ to author: 0 files a human writes (FIX_MANUAL)
+   │  └─ to fix: 0 files an apply rewrites (FIX_AUTOMATIC)
+   │
+   ├─ 8.gate.backlog (exit 2 · a prior upgrade left a marker, expect exit 2)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.clean (exit 0 · the backlog cleared, expect exit 0)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.red (exit 2 · a marker injected, expect exit 2)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.green (exit 3 · the injected marker cleared, expect exit 0)
+   │  └─ <tail>
+   │
+   └─ 💥 MalfunctionError: step 8.gate.green failed; read .log/declapract.walk/demo/8.gate.green.log
+
+🐢 bummer dude...
+"
+`;
+
+exports[`repo skills given: [case10] declapract.walk, in a scene whose declapract and pnpm are shims when: [t18] its 8.gate.nogit step meets a gate that exits 3 then: the report reads as snapped: declapract.walk — a gate that exits 3 at 8.gate.nogit 1`] = `
+"🐢 lets ride...
+
+🐚 declapract.walk --usecase demo --compile skip --build skip
+   ├─ repo: <repo> (a fresh dir outside this repo)
+   ├─ logs: .log/declapract.walk/demo/
+   │
+   ├─ 0.build (skipped · --build skip reads the extant dist/)
+   │
+   ├─ 1.plan (exit 0)
+   │  ├─ to author: 0 files a human writes (FIX_MANUAL)
+   │  └─ to fix: 0 files an apply rewrites (FIX_AUTOMATIC)
+   │
+   ├─ 2.apply (exit 0)
+   │  └─ applied
+   │
+   ├─ 3.apply.again (exit 0)
+   │  └─ applied
+   │
+   ├─ 4.plan.final (exit 0)
+   │  ├─ to author: 0 files a human writes (FIX_MANUAL)
+   │  └─ to fix: 0 files an apply rewrites (FIX_AUTOMATIC)
+   │
+   ├─ 8.gate.backlog (exit 2 · a prior upgrade left a marker, expect exit 2)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.clean (exit 0 · the backlog cleared, expect exit 0)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.red (exit 2 · a marker injected, expect exit 2)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.green (exit 0 · the injected marker cleared, expect exit 0)
+   │  └─ <tail>
+   │
+   ├─ 8.gate.nogit (exit 3 · no git checkout, expect exit 1)
+   │  └─ <tail>
+   │
+   └─ 💥 MalfunctionError: step 8.gate.nogit failed; read .log/declapract.walk/demo/8.gate.nogit.log
 
 🐢 bummer dude...
 "

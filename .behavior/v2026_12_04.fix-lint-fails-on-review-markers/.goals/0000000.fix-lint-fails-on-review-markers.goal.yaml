@@ -1,0 +1,15 @@
+slug: 'fix-lint-fails-on-review-markers'
+source: 'peer:human'
+status:
+  choice: 'blocked'
+  reason: '1.vision reviewed clean (0 blockers, 3 rounds); awaits human approval: rhx route.stone.set --stone 1.vision --as approved'
+updatedAt: '2026-12-04'
+why:
+  ask: 'drive the route for task #924: test:lint fails while a @declapract:review marker stands'
+  purpose: 'upgrades ship review markers to main unseen; the commander wants ci to catch them'
+  benefit: 'every adopter''s ci turns red on an open upgrade ask, so no ask ships forgotten'
+what:
+  outcome: 'the lint practice ships test:lint:practs inside test:lint, proven green → red on an injected marker → green once removed, released as a patch'
+how:
+  task: 'drive the route: vision, execution, verification'
+  gate: 'route reaches its end; practice tests prove green/red/green; commander approves'
