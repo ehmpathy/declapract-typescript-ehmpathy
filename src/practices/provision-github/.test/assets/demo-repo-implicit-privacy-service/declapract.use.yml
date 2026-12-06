@@ -1,0 +1,13 @@
+declarations: './'
+useCase: lambda-service
+# a service repo: its use case carries cicd-service, the one signal that backfills private: true.
+# every @declapract{variable.*} a lambda-service package.json references must be defined here
+variables:
+  organizationName: 'test-org'
+  projectName: 'test-project'
+  infrastructureNamespaceId: 'testns'
+  databaseName: 'testdb'
+  slackWebhookUrl: 'https://hooks.slack.test/webhook'
+  awsAccountId:
+    prep: '000000000001'
+    prod: '000000000002'

@@ -142,6 +142,7 @@ jobs:
   # run tests in parallel
   test-commits:
     runs-on: ubuntu-24.04
+    timeout-minutes: 7 # a job that cannot answer in 7 min splits into more shards (raise dynamic.shards in its jest.*.shards.jsonc) or lanes, never a higher cap
     needs: [install, test-shards-omit]
     steps:
       - name: checkout
@@ -166,6 +167,7 @@ jobs:
 
   test-types:
     runs-on: ubuntu-24.04
+    timeout-minutes: 7 # a job that cannot answer in 7 min splits into more shards (raise dynamic.shards in its jest.*.shards.jsonc) or lanes, never a higher cap
     needs: [install, test-shards-omit]
     steps:
       - name: checkout
@@ -196,6 +198,7 @@ jobs:
 
   test-format:
     runs-on: ubuntu-24.04
+    timeout-minutes: 7 # a job that cannot answer in 7 min splits into more shards (raise dynamic.shards in its jest.*.shards.jsonc) or lanes, never a higher cap
     needs: [install, test-shards-omit]
     steps:
       - name: checkout
@@ -218,6 +221,7 @@ jobs:
 
   test-lint:
     runs-on: ubuntu-24.04
+    timeout-minutes: 7 # a job that cannot answer in 7 min splits into more shards (raise dynamic.shards in its jest.*.shards.jsonc) or lanes, never a higher cap
     needs: [install, test-shards-omit]
     steps:
       - name: checkout
@@ -244,6 +248,7 @@ jobs:
 
   test-unit:
     runs-on: ubuntu-24.04
+    timeout-minutes: 7 # a job that cannot answer in 7 min splits into more shards (raise dynamic.shards in its jest.*.shards.jsonc) or lanes, never a higher cap
     needs: [install, test-shards-omit]
     steps:
       - name: checkout
@@ -268,20 +273,30 @@ jobs:
   enshard:
     name: enshard
     runs-on: ubuntu-24.04
+    timeout-minutes: 7 # it lists the suite with jest; a hang there must go red as fast as a test shard
+    needs: [install]
     outputs:
       integration-matrix: \${{ steps.integration.outputs.matrix }}
       integration-patterns: \${{ steps.integration.outputs.patterns }}
       acceptance-matrix: \${{ steps.acceptance.outputs.matrix }}
       acceptance-patterns: \${{ steps.acceptance.outputs.patterns }}
     steps:
+      # .why = the full tree, node, and node_modules, so \`jest --listTests\` can prove that each
+      #        explicit shard pattern still matches a test file under its config's testMatch
       - name: checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: set node-version
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          sparse-checkout: |
-            jest.integration.shards.jsonc
-            jest.acceptance.shards.jsonc
-            .github/actions/test-shards-setup
-          sparse-checkout-cone-mode: false
+          node-version-file: ".nvmrc"
+
+      - name: get node-modules from cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ./node_modules
+          key: \${{ needs.install.outputs.node-modules-cache-key }}
+          fail-on-cache-miss: true
 
       - name: setup integration shards
         id: integration
@@ -302,6 +317,7 @@ jobs:
   #       this job pushes test-* jobs one column right to align with test-shards-* column
   test-shards-omit:
     runs-on: ubuntu-24.04
+    timeout-minutes: 7 # a job that cannot answer in 7 min splits into more shards (raise dynamic.shards in its jest.*.shards.jsonc) or lanes, never a higher cap
     needs: [install]
     steps:
       - run: echo "👌 placeholder for column alignment"
@@ -309,6 +325,7 @@ jobs:
   # shard runner jobs
   test-shards-integration:
     runs-on: ubuntu-24.04
+    timeout-minutes: 7 # a job that cannot answer in 7 min splits into more shards (raise dynamic.shards in its jest.*.shards.jsonc) or lanes, never a higher cap
     needs: [install, enshard]
     permissions:
       contents: read
@@ -390,6 +407,7 @@ jobs:
 
   test-shards-acceptance:
     runs-on: ubuntu-24.04
+    timeout-minutes: 7 # a job that cannot answer in 7 min splits into more shards (raise dynamic.shards in its jest.*.shards.jsonc) or lanes, never a higher cap
     needs: [install, enshard]
     permissions:
       contents: read
@@ -489,6 +507,7 @@ jobs:
   #        command, every step after the presence check is skipped, so the job costs one checkout
   test-evaluation:
     runs-on: ubuntu-24.04
+    timeout-minutes: 7 # a job that cannot answer in 7 min splits into more shards (raise dynamic.shards in its jest.*.shards.jsonc) or lanes, never a higher cap
     needs: [install]
     permissions:
       contents: read
@@ -547,6 +566,7 @@ jobs:
   # union job: aggregates shard results into single status for pr merge constraints
   test-integration:
     runs-on: ubuntu-24.04
+    timeout-minutes: 7 # a job that cannot answer in 7 min splits into more shards (raise dynamic.shards in its jest.*.shards.jsonc) or lanes, never a higher cap
     needs: [install, enshard, test-shards-integration]
     if: always() && needs.install.result == 'success' && needs.enshard.result == 'success'
     steps:
@@ -563,6 +583,7 @@ jobs:
   # union job: aggregates shard results into single status for pr merge constraints
   test-acceptance-locally:
     runs-on: ubuntu-24.04
+    timeout-minutes: 7 # a job that cannot answer in 7 min splits into more shards (raise dynamic.shards in its jest.*.shards.jsonc) or lanes, never a higher cap
     needs: [install, enshard, test-shards-acceptance]
     if: always() && needs.install.result == 'success' && needs.enshard.result == 'success'
     steps:

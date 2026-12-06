@@ -79,6 +79,33 @@ describe('tool swap removals', () => {
     });
   });
 
+  given('[#818][case3] a repo whose pragma configs sit beside pragma-less jest.*.env.ts setup files', () => {
+    const tempDir = genRepo({
+      fixture: 'repo-after-swaps-beside-env',
+      slug: 'declapract-tool-swaps-beside-env',
+    });
+
+    when('[t0] the removals are applied', () => {
+      const result = useThen('apply twice', async () =>
+        applyTwice({ tempDir, files: ['package.json'] }),
+      );
+
+      then('ts-node leaves, since a setup file is not a config', () => {
+        const pkg = JSON.parse(result.once[0]!);
+        expect(pkg.devDependencies['ts-node']).toBeUndefined();
+        expect(pkg.devDependencies['esbuild-register']).toEqual('3.6.0');
+      });
+
+      then('the settled package.json matches snapshot', () => {
+        expect(result.once[0]).toMatchSnapshot('package.json — after');
+      });
+
+      then('the second apply is a no-op', () => {
+        expect(result.twice).toEqual(result.once);
+      });
+    });
+  });
+
   given('[case2] a repo mid-swap: its tsconfig still extends the old base, its jest config has no loader pragma', () => {
     const tempDir = genRepo({ fixture: 'repo-mid-swaps', slug: 'declapract-tool-swaps-mid' });
 

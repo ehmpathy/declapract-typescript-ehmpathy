@@ -1,5 +1,18 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`tool swap removals given: [#818][case3] a repo whose pragma configs sit beside pragma-less jest.*.env.ts setup files when: [t0] the removals are applied then: the settled package.json matches snapshot: package.json — after 1`] = `
+"{
+  "name": "test-project",
+  "version": "1.0.0",
+  "devDependencies": {
+    "@swc/jest": "0.2.39",
+    "esbuild-register": "3.6.0",
+    "jest": "30.2.0"
+  }
+}
+"
+`;
+
 exports[`tool swap removals given: [case1] a repo past both swaps, with each old package still installed when: [t0] the removals are applied then: the legacy lib override gains ES2023 and keeps DOM and its comment (#517): tsconfig.json — after 1`] = `
 "{
   "extends": ["@tsconfig/strictest/tsconfig.json", "@tsconfig/node20/tsconfig.json"],

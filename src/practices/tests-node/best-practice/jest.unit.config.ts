@@ -21,7 +21,7 @@ const config: Config = {
     ['test-fns/slowtest.reporter.jest', { slow: '10s', output: '.log/slowtest/unit.report.json' }],
   ],
   testEnvironment: 'node',
-  moduleFileExtensions: ['js', 'ts'],
+  moduleFileExtensions: ['js', 'ts', 'tsx'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
   },
@@ -34,13 +34,13 @@ const config: Config = {
   ],
   testMatch: [
     // note: order matters
-    '**/*.test.ts', // also matches the `._.unit.test` kind seam
-    '!**/*.acceptance.test.ts',
-    '!**/*.integration.test.ts',
-    '!**/*.evaluation.test.ts',
-    '!**/*._.acpt.test.ts',
-    '!**/*._.intg.test.ts',
-    '!**/*._.eval.test.ts',
+    '**/*.test.{ts,tsx}', // also matches the `._.unit.test` kind seam; tsx so a react repo keeps its suites
+    '!**/*.acceptance.test.{ts,tsx}',
+    '!**/*.integration.test.{ts,tsx}',
+    '!**/*.evaluation.test.{ts,tsx}',
+    '!**/*._.acpt.test.{ts,tsx}',
+    '!**/*._.intg.test.{ts,tsx}',
+    '!**/*._.eval.test.{ts,tsx}',
     '!**/.agent/.actors/**', // rhachet host-local state; holds a scratch clone of this repo, whose suites are not ours
     '!**/.agent/.cache/**',
     '!**/.yalc/**',

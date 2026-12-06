@@ -57,6 +57,8 @@ briefs:
     - briefs/rule.require.entool-requests-as-practices.md
     # the timestamp hook takes zero exemptions, ever (privacy)
     - briefs/rule.forbid.timestamp-hook-exemptions.md
+    # an upgrade overwrites a repo's deviation; no seam keeps it, so it is never relitigated
+    - briefs/rule.forbid.local-deviation-seams.md
   # the deep glossary variants never boot; each term's say file names its `.reason`
   # path (the rhachet findsert declares these two globs — see boot.yml.declapract.ts).
   not:
@@ -72,6 +74,8 @@ skills:
   # - typescript.probe: a niche probe, owed only when a typescript major is weighed
   # - route.concerns.dispose: owed only on a route's peer-review loop, where `--help` names its flags
   # - check.timestamps.probe: the timestamp brief names it for any edit to the hook's pattern
+  # - usekeyrack.boot: a niche by-hand walk of the tests-node keyrack boot; the invariant
+  #   brief define.invariant.test-suites-demand-only-own-keys sits beside it
   ref:
     - skills/use.apikeys.*
     - skills/husky.lock.restamp.sh
@@ -80,3 +84,4 @@ skills:
     - skills/declapract.self.apply.sh
     - skills/typescript.probe.sh
     - skills/route.concerns.dispose.sh
+    - skills/usekeyrack.boot.sh

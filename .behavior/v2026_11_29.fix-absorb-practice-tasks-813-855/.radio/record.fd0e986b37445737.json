@@ -1,0 +1,19 @@
+{
+  "key": "fd0e986b37445737",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "declapract"
+  },
+  "exid": null,
+  "title": "fix(fix): a CONTAINS json fix writes the raw @declapract{...} value for an absent key",
+  "description": "found via ehmpathy/declapract-typescript-ehmpathy#816. in declapract@0.13.27, the CONTAINS json fix (dist/logic/.../fixMethods/fixContainsJSON...KeyValues.js:85-90) returns the raw desired value when a key is absent from the target, so a template entry such as \"rhachet-roles-ghlitch\": \"@declapract{check.minVersion('0.3.0')}\" lands in an adopter's package.json verbatim, and pnpm install refuses the spec. the template is expanded only when the whole file is absent (:61, :141-147). outcome owed: an absent key gets the expanded value (the floor version, e.g. 0.3.0), the same as a whole-file write; a test fails before the fix and passes after. every CONTAINS package.json practice in declapract-typescript-ehmpathy meets this path, so the cure belongs here rather than in one practice there; once it ships, declapract-typescript-ehmpathy bumps its declapract floor.",
+  "status": null,
+  "via": "gh.issues",
+  "auth": "as-human",
+  "idem": "findsert",
+  "heldSeq": 8,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "118"
+}
