@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { given, then } from 'test-fns';
+import { given, then, when } from 'test-fns';
 
 /**
  * .what = the clamp on the `cont` type comment of the commitlint config template
@@ -10,13 +10,15 @@ import { given, then } from 'test-fns';
  */
 describe('commitlint config comments', () => {
   given('[#826] the commitlint.config.js template', () => {
-    const template = readFileSync(
-      join(__dirname, 'best-practice/commitlint.config.js'),
-      'utf8',
-    );
+    when('[t0] the template is read', () => {
+      const template = readFileSync(
+        join(__dirname, 'best-practice/commitlint.config.js'),
+        'utf8',
+      );
 
-    then('the cont comment reads `continue progress within a pr`', () => {
-      expect(template).toMatch(/'cont',\s*\/\/ continue progress within a pr\n/);
+      then('the cont comment reads `continue progress within a pr`', () => {
+        expect(template).toMatch(/'cont',\s*\/\/ continue progress within a pr\n/);
+      });
     });
   });
 });

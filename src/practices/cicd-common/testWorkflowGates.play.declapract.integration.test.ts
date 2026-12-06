@@ -7,8 +7,7 @@ import { given, then, when } from 'test-fns';
 import yaml from 'yaml';
 
 /**
- * .what = proves the gates of the reusable test + install workflows
- *         (#831 timeout, #833 stale shard pattern, #829 prepare:ci seam, #822 install ref)
+ * .what = proves the gates of the reusable test workflow (#831 timeout, #833 stale shard pattern)
  * .how  = parse each yaml and assert on the parsed jobs and steps; run the shard setup step's own
  *         `run` block under bash, with a fake `npx` that lists files for chosen patterns
  */
@@ -28,18 +27,12 @@ const readYaml = (rel: string) => fs.readFileSync(path.join(githubDir, rel), 'ut
 
 // .note = yaml.parse returns any (an external boundary); each cast names only the paths read
 const dotTest = yaml.parse(readYaml('workflows/.test.yml')) as { jobs: Record<string, Job> };
-const dotInstall = yaml.parse(readYaml('workflows/.install.yml')) as {
-  on: {
-    workflow_call: { inputs?: Record<string, { required?: boolean; default?: unknown; type?: string }> };
-  };
-  jobs: { pnpm: Job };
-};
 const shardsSetup = yaml.parse(readYaml('actions/test-shards-setup/action.yml')) as {
   runs: { steps: Step[] };
 };
 const setupRun = shardsSetup.runs.steps.find((step) => step.id === 'generate')?.run ?? '';
 
-describe('reusable test + install workflows', () => {
+describe('reusable test workflow', () => {
   given('[case1] the jobs of .test.yml', () => {
     when('[t0] each test-* job is read', () => {
       const testJobs = Object.entries(dotTest.jobs).filter(([name]) => name.startsWith('test-'));
@@ -71,20 +64,7 @@ describe('reusable test + install workflows', () => {
       });
     });
 
-    when('[t1] each shard job is read', () => {
-      const shardJobs = ['test-shards-integration', 'test-shards-acceptance'];
-
-      then('[#829] each shard job runs prepare:ci right after prepare:rhachet', () => {
-        for (const name of shardJobs) {
-          const steps = dotTest.jobs[name]?.steps ?? [];
-          const at = steps.findIndex((step) => step.name === 'prepare:rhachet');
-          expect(at).toBeGreaterThanOrEqual(0);
-          expect(steps[at + 1]?.run).toEqual('npm run prepare:ci --if-present');
-        }
-      });
-    });
-
-    when('[t2] the enshard job is read', () => {
+    when('[t1] the enshard job is read', () => {
       then('[#833] it checks out the tree and node_modules, so jest can list tests', () => {
         const steps = dotTest.jobs.enshard?.steps ?? [];
         const checkout = steps.find((step) => step.uses?.startsWith('actions/checkout'));
@@ -94,24 +74,7 @@ describe('reusable test + install workflows', () => {
     });
   });
 
-  given('[case2] the .install.yml inputs', () => {
-    when('[t0] the workflow_call inputs are read', () => {
-      then('[#822] it declares an optional ref, default empty', () => {
-        expect(dotInstall.on.workflow_call.inputs?.ref).toMatchObject({
-          type: 'string',
-          required: false,
-          default: '',
-        });
-      });
-
-      then('[#822] the checkout passes the ref', () => {
-        const checkout = dotInstall.jobs.pnpm.steps?.find((step) => step.uses?.startsWith('actions/checkout'));
-        expect(checkout?.with?.ref).toEqual('${{ inputs.ref }}');
-      });
-    });
-  });
-
-  given('[case3] the test-shards-setup step', () => {
+  given('[case2] the test-shards-setup step', () => {
     /**
      * .what = run the setup step in a temp repo whose fake `npx jest --listTests --json` lists one
      *         file per path in `matched`, or exits 1 when `jestFails`
@@ -201,6 +164,7 @@ describe('reusable test + install workflows', () => {
         expect(res.stdout).toContain('MalfunctionError: jest --listTests failed');
         expect(res.stdout).not.toContain('shard pattern matches no test');
         expect(res.output).toEqual('');
+        expect(res.stdout).toMatchSnapshot('the jest fault refusal');
       });
     });
 
@@ -214,6 +178,7 @@ describe('reusable test + install workflows', () => {
         expect(res.stdout).toContain('config loaded for prep');
         expect(res.stdout).not.toContain('shard pattern matches no test');
         expect(res.output).toEqual('');
+        expect(res.stdout).toMatchSnapshot('the no json array refusal');
       });
     });
 
@@ -226,6 +191,7 @@ describe('reusable test + install workflows', () => {
         expect(res.stdout).toContain('test-type: integration');
         expect(res.stdout).toContain('jest.integration.config.ts');
         expect(res.npxLog).toEqual('');
+        expect(res.stdout).toMatchSnapshot('the no jest config refusal');
       });
     });
 

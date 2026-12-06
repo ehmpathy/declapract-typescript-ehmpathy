@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { given, then, when } from 'test-fns';
+import { given, then, useThen, when } from 'test-fns';
 
 /**
  * .what = integration test for the check.secrets husky guard (#514)
@@ -124,13 +124,16 @@ describe('check.secrets guard', () => {
   // #819: a blob grep calls binary (a nul byte) hid its key from a scan that skipped binary
   given('[case1b] a key in a blob grep calls binary (#819)', () => {
     const key = asFakeKey({ prefix: 'fw_', tail: 'aB3', length: 10 });
-    const result = runGuard({
-      dir: genStagedRepo({
-        'blob.bin': Buffer.concat([Buffer.from([0, 1, 2, 0]), Buffer.from(`\nKEY='${key}'\n`)]),
-      }),
-    });
 
     when('[t0] the guard runs', () => {
+      const result = useThen('the guard scans the staged blob', async () =>
+        runGuard({
+          dir: genStagedRepo({
+            'blob.bin': Buffer.concat([Buffer.from([0, 1, 2, 0]), Buffer.from(`\nKEY='${key}'\n`)]),
+          }),
+        }),
+      );
+
       then('[#819] it halts with exit 2, names the shape and line, never the key', () => {
         expect(result.code).toEqual(2);
         expect(result.stderr).toContain('   ├─ shape: fireworks key');
