@@ -81,9 +81,9 @@ describe('rhachet prod-deps bad practice package.json', () => {
         },
       });
 
-      expect(() => check(contents, {} as any)).toThrow(
-        'the repo is rhachet itself',
-      );
+      const { message } = getError(() => check(contents, {} as any));
+      expect(message).toContain('the repo is rhachet itself');
+      expect(message).toMatchSnapshot('the FULL skip message, for the rhachet repo');
     });
 
     it('[#851][#853] should still match a repo of another name that has rhachet-<family>-* prod deps', () => {

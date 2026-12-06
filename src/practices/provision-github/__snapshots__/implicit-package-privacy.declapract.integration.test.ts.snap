@@ -61,3 +61,12 @@ exports[`provision-github implicit-package-privacy given: [case2] a repo whose p
   * [NO_CHANGE] package.json.declapract.integration.test.ts
   * [NO_CHANGE] package.json.declapract.test.ts"
 `;
+
+exports[`provision-github implicit-package-privacy given: [case3] a service repo (its use case carries cicd-service) whose package.json omits private when: [t1] apply runs, scoped by file alone then: [#814][#817] the head of the file after apply matches snapshot: package.json — after, head 1`] = `
+"{
+  "name": "test-project",
+  "author": "test-org",
+  "description": "a demo service repo whose visibility is implicit",
+  "private": true,
+  "version": "1.0.0","
+`;

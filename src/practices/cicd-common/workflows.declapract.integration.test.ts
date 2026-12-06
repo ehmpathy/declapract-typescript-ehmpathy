@@ -206,6 +206,7 @@ describe('workflow templates', () => {
         });
         expect(res.code).not.toEqual(0);
         expect(res.out).toContain('unshown change: Widget a REPLACE');
+        expect(res.out).toMatchSnapshot('the replan halt, an update now a replace');
       });
 
       then('[#842] a gate create that returns as a replace halts', () => {
@@ -215,6 +216,7 @@ describe('workflow templates', () => {
         });
         expect(res.code).not.toEqual(0);
         expect(res.out).toContain('unshown change: Widget a REPLACE');
+        expect(res.out).toMatchSnapshot('the replan halt, a create now a replace');
       });
     });
   });

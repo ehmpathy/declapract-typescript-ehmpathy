@@ -17,4 +17,4 @@ clean: each seam is one line in one template.
 `tests-node/best-practice/jest.integration.config.ts:35-47`, `cicd-common/best-practice/.github/workflows/.test.yml:154,253,334,434`, `tests-any/best-practice/package.json:16`, `cicd-common/best-practice/.github/workflows/.install.yml:3-17`.
 
 ## .verdict
-open.
+reversed by the commander on #904: no seam keeps a repo's deviation. the seams, the `globalSetup` refusal, and the `.install.yml` `ref` input are ripped out; each issue gets a general home or an antipattern note. enruled as `rule.forbid.local-deviation-seams`.

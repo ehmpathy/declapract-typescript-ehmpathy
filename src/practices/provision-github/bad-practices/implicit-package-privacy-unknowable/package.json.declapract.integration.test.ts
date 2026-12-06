@@ -22,36 +22,42 @@ describe('implicit-package-privacy-unknowable', () => {
   given('[#814][#817] a package with no private key and no signal', () => {
     const contents = asJson({ name: 'pkg-x', version: '1.0.0' });
 
-    then('the check detects it', async () => {
-      await expect(
-        (async () => unknowable.check(contents, asContext(['node'])))(),
-      ).resolves.toBeUndefined();
+    when('[t0] the checks read it', () => {
+      then('the check detects it', async () => {
+        await expect(
+          (async () => unknowable.check(contents, asContext(['node'])))(),
+        ).resolves.toBeUndefined();
+      });
+
+      then('the fixable practice does not detect it', async () => {
+        const error = await getError(async () => fixable.check(contents, asContext(['node'])));
+        expect(error.message).toContain('no signal reads');
+      });
     });
 
-    then('the readme an adopter reads beside the [FIX_MANUAL] flag names the key and both choices', () => {
-      // declapract carries no message from a check that detects; the readme is the remedy the human reads
-      const readme = readFileSync(join(__dirname, '.declapract.readme.md'), 'utf-8');
-      expect(readme).toContain('"private": false` keeps the repo public');
-      expect(readme).toContain('"private": true` makes the repo private');
-      expect(readme).toMatchSnapshot();
-    });
+    when('[t1] the plan flags it', () => {
+      then('the readme an adopter reads beside the [FIX_MANUAL] flag names the key and both choices', () => {
+        // declapract carries no message from a check that detects; the readme is the remedy the human reads
+        const readme = readFileSync(join(__dirname, '.declapract.readme.md'), 'utf-8');
+        expect(readme).toContain('"private": false` keeps the repo public');
+        expect(readme).toContain('"private": true` makes the repo private');
+        expect(readme).toMatchSnapshot();
+      });
 
-    then('it exports no fix, so declapract plans FIX_MANUAL', () => {
-      expect('fix' in unknowable).toBe(false);
-    });
-
-    then('the fixable practice does not detect it', async () => {
-      const error = await getError(async () => fixable.check(contents, asContext(['node'])));
-      expect(error.message).toContain('no signal reads');
+      then('it exports no fix, so declapract plans FIX_MANUAL', () => {
+        expect('fix' in unknowable).toBe(false);
+      });
     });
   });
 
   given('[#814][#817] a package with a non-boolean private and no signal', () => {
-    then('the check detects it', async () => {
-      const contents = asJson({ name: 'pkg-x', private: 'false' });
-      await expect(
-        (async () => unknowable.check(contents, asContext([])))(),
-      ).resolves.toBeUndefined();
+    when('[t0] the check reads it', () => {
+      then('the check detects it', async () => {
+        const contents = asJson({ name: 'pkg-x', private: 'false' });
+        await expect(
+          (async () => unknowable.check(contents, asContext([])))(),
+        ).resolves.toBeUndefined();
+      });
     });
   });
 
@@ -113,9 +119,11 @@ describe('implicit-package-privacy-unknowable', () => {
   });
 
   given('no package.json', () => {
-    then('the check skips it', async () => {
-      const error = await getError(async () => unknowable.check(null, asContext([])));
-      expect(error.message).toContain('no package.json');
+    when('[t0] the check reads it', () => {
+      then('the check skips it', async () => {
+        const error = await getError(async () => unknowable.check(null, asContext([])));
+        expect(error.message).toContain('no package.json');
+      });
     });
   });
 });

@@ -1,4 +1,4 @@
-import { given, then, when } from 'test-fns';
+import { getError, given, then, useThen, when } from 'test-fns';
 
 import { check, fix } from './best-practice/package.json.declapract';
 
@@ -16,26 +16,31 @@ describe('domain best-practice package.json', () => {
     });
 
     when('the check reads it', () => {
-      then('it flags the absent runtime entry', () => {
-        expect(() => check(before, {} as any)).toThrow(/type-fns/);
+      then('it flags the absent runtime entry, with the fix named', async () => {
+        const error = await getError(async () => check(before, {} as any));
+        expect(error.message).toMatch(/type-fns/);
+        expect(error.message).toMatchSnapshot('the reason the plan prints');
       });
     });
 
     when('the fix runs', () => {
-      then('type-fns sits in dependencies alone, at the floor', async () => {
+      const result = useThen('the fix runs once, then over its own output', async () => {
         const { contents: once } = await fix(before, {} as any);
-        const pkg = JSON.parse(once!);
+        const { contents: twice } = await fix(once!, {} as any);
+        return { once: once!, twice };
+      });
+
+      then('type-fns sits in dependencies alone, at the floor', () => {
+        const pkg = JSON.parse(result.once);
         expect(pkg.dependencies['type-fns']).toEqual('1.21.4');
         expect(pkg.devDependencies['type-fns']).toBeUndefined();
         expect(pkg.devDependencies.jest).toEqual('29.0.0');
         expect(pkg.name).toEqual('svc-x');
       });
 
-      then('the check passes, and a rerun changes zero bytes', async () => {
-        const { contents: once } = await fix(before, {} as any);
-        expect(() => check(once!, {} as any)).not.toThrow();
-        const { contents: twice } = await fix(once!, {} as any);
-        expect(twice).toEqual(once);
+      then('the check passes, and a rerun changes zero bytes', () => {
+        expect(() => check(result.once, {} as any)).not.toThrow();
+        expect(result.twice).toEqual(result.once);
       });
     });
   });
@@ -50,8 +55,10 @@ describe('domain best-practice package.json', () => {
     });
 
     when('the check reads it', () => {
-      then('it flags the twin', () => {
-        expect(() => check(before, {} as any)).toThrow(/both dependencies and devDependencies/);
+      then('it flags the twin, with the fix named', async () => {
+        const error = await getError(async () => check(before, {} as any));
+        expect(error.message).toMatch(/both dependencies and devDependencies/);
+        expect(error.message).toMatchSnapshot('the reason the plan prints');
       });
     });
 

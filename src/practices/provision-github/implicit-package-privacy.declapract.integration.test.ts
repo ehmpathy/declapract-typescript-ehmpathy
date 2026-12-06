@@ -21,6 +21,25 @@ import { getPlanOutputFromDeclapract } from '../../.test/getPlanOutputFromDeclap
  */
 jest.setTimeout(5 * 60 * 1000);
 
+/**
+ * .what = a package.json with each dependency's version replaced by a marker
+ * .why = a file-scoped apply writes an absent dep's raw `@declapract{check.minVersion(…)}` on the
+ *        first pass and pins it on the second (#816, ehmpathy/declapract#118); only the version
+ *        values churn, so the rest of the file can be compared as a fixed point
+ */
+const asPackageJsonWithDepVersionsMasked = (input: { contents: string }) => {
+  const pkg = JSON.parse(input.contents) as Record<string, unknown>;
+  const asMasked = (deps: unknown) =>
+    deps && typeof deps === 'object'
+      ? Object.fromEntries(Array.from(Object.keys(deps), (name) => [name, '<version>']))
+      : deps;
+  return {
+    ...pkg,
+    dependencies: asMasked(pkg.dependencies),
+    devDependencies: asMasked(pkg.devDependencies),
+  };
+};
+
 describe('provision-github implicit-package-privacy', () => {
   const genRepo = (input: {
     fixture: string;
@@ -150,6 +169,20 @@ describe('provision-github implicit-package-privacy', () => {
         expect(JSON.parse(scene.after)).toHaveProperty('private', true);
       });
 
+      then('[#814][#817] private sits directly before version, and the file ends in a newline', () => {
+        const keys = Object.keys(JSON.parse(scene.after));
+        expect(keys[keys.indexOf('version') - 1]).toEqual('private');
+        expect(scene.after.endsWith('}\n')).toBe(true);
+      });
+
+      // the head alone, `{` through `version`: the rest is what other practices write, and would churn
+      // this snap on each unrelated template bump
+      then('[#814][#817] the head of the file after apply matches snapshot', () => {
+        const lines = scene.after.split('\n');
+        const head = lines.slice(0, lines.findIndex((line) => line.includes('"version":')) + 1);
+        expect(head.join('\n')).toMatchSnapshot('package.json — after, head');
+      });
+
       // .note = this pins the extant upstream defect so the path stays visible: it reddens once
       //         declapract's CONTAINS fix writes the floor version (ehmpathy/declapract#118). on red,
       //         retire this then and lean on vision case=2 [t2], the cured path (fulcrum F1)
@@ -159,17 +192,33 @@ describe('provision-github implicit-package-privacy', () => {
       });
     });
 
-    // the whole-file bytes are not compared: a file-scoped apply runs every practice that declares
-    // package.json, and the first pass writes each absent dep's raw `@declapract{check.minVersion(…)}`,
-    // which the second pins (#816, ehmpathy/declapract#118). this asserts what the privacy fix owns
+    // the whole-file bytes are not compared across passes: a file-scoped apply runs every practice that
+    // declares package.json, and the first pass writes each absent dep's raw `@declapract{check.minVersion(…)}`,
+    // which the second pins (#816, ehmpathy/declapract#118). this asserts the shape the privacy fix owns
     when('[t2] apply runs a second time', () => {
       const scene = useThen('a second apply over its own output', async () => {
+        const before = await read();
         await apply();
-        return { after: await read() };
+        return { before, after: await read() };
+      });
+
+      then('[#814][#817] the second pass is a fixed point: key order, scripts, and every value but dep versions', () => {
+        const before = asPackageJsonWithDepVersionsMasked({ contents: scene.before });
+        const after = asPackageJsonWithDepVersionsMasked({ contents: scene.after });
+        expect(Object.keys(after)).toEqual(Object.keys(before));
+        expect(after.scripts).toEqual(before.scripts);
+        expect(after).toEqual(before);
       });
 
       then('[#814][#817] private stays true: the backfill converges', () => {
         expect(JSON.parse(scene.after)).toHaveProperty('private', true);
+      });
+
+      then('[#814][#817] private still sits directly before version, once, and the file ends in a newline', () => {
+        const keys = Object.keys(JSON.parse(scene.after));
+        expect(keys[keys.indexOf('version') - 1]).toEqual('private');
+        expect(scene.after.match(/"private":/g)).toHaveLength(1);
+        expect(scene.after.endsWith('}\n')).toBe(true);
       });
     });
   });

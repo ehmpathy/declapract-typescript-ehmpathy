@@ -1,0 +1,25 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`domain best-practice package.json given: [#825] a repo with type-fns as a devDependency only when: the check reads it then: it flags the absent runtime entry, with the fix named: the reason the plan prints 1`] = `
+"✋ ConstraintError: [domain] dependencies must declare type-fns at or above the floor — run \`declapract apply\` to set them
+
+{
+  "keysBelow": [
+    "type-fns"
+  ],
+  "floors": {
+    "domain-objects": "0.34.0",
+    "type-fns": "1.21.4"
+  }
+}"
+`;
+
+exports[`domain best-practice package.json given: [#825] a repo with type-fns in both sections when: the check reads it then: it flags the twin, with the fix named: the reason the plan prints 1`] = `
+"✋ ConstraintError: [domain] type-fns sits in both dependencies and devDependencies — run \`declapract apply\` to drop the devDependencies twin
+
+{
+  "keysTwin": [
+    "type-fns"
+  ]
+}"
+`;

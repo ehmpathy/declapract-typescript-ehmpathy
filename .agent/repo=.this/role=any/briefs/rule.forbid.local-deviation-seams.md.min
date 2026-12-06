@@ -1,0 +1,15 @@
+# rule.forbid.local-deviation-seams
+
+never add a practice seam whose only job is to keep one repo's deviation alive across an upgrade: an optional file the template `require`s, an `--if-present` command slot, an optional input no practice caller passes, or a check that refuses to overwrite what a repo added.
+
+the overwrite is the feature. it forces the repo to either:
+1. **generalize** — solve the need once in the practice, for every repo
+2. **reject** — name the variant an antipattern, and the general solution, in the issue
+
+test: would every adopter want this hook filled? yes → build it into the template, unconditional · no → forbidden.
+
+not covered: a migration fix over code the repo wrote (`define.invariant.a-fix-never-drops-repo-owned-content`).
+
+blocker: a seam one repo fills · a check that refuses to overwrite a template-owned file · an issue closed with neither a general solution nor an antipattern note.
+
+full, with the #821 #822 #829 #849 worked cases: `rule.forbid.local-deviation-seams.md`.
