@@ -1,6 +1,6 @@
 import autopruneSetup from 'test-fns/autoprune.setup.jest';
 
-import { getOneKeyrackEnvForAcceptance, useKeyrack } from './src/utils/useKeyrack';
+import { getOneKeyrackEnvForAcceptance, useKeyrack } from './src/infra/useKeyrack.prep';
 import { useWakeOfLivedb } from './src/.test/useWakeOfLivedb';
 
 /**

@@ -5,7 +5,7 @@
 require('esbuild-register');
 const { getEnvironment } = require('sdk-environment');
 const { getConfig } = require('../../src/utils/config/getConfig');
-const { useKeyrack } = require('../../src/utils/useKeyrack');
+const { useKeyrack } = require('../../src/infra/useKeyrack.prep');
 const {
   getTestdbPort,
 } = require('../../src/.test/assets/database/getTestdbPort');

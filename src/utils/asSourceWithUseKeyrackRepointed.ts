@@ -115,10 +115,10 @@ const asSpecifierAtSrcUtils = (input: {
 }): string => {
   const extension = input.specifier.match(JS_EXTENSION)?.[0] ?? '';
   const alias = SRC_ALIAS_PREFIXES.find((prefix) => input.specifier.startsWith(prefix));
-  if (alias) return `${alias}utils/useKeyrack${extension}`;
+  if (alias) return `${alias}infra/useKeyrack.prep${extension}`;
   const relative = posix.relative(
     posix.dirname(input.relativeFilePath),
-    'src/utils/useKeyrack',
+    'src/infra/useKeyrack.prep',
   );
   return `${relative.startsWith('.') ? relative : `./${relative}`}${extension}`;
 };

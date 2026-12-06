@@ -6,8 +6,8 @@
 #
 # when an entry is allowed:
 # - a type-only cycle: never. --transform erases type imports before analysis, so none is owed
-# - a test file: never. the '!(*.test|useKeyrack).ts' glob already drops test files and the
-#   local-only useKeyrack util, whose rhachet/keyrack imports never ship
+# - a test file: never. the '!(*.test|*.prep).ts' glob already drops test files and the
+#   prep-time files, whose devDependency imports never ship
 # - a require cycle inside a third-party devDependency: allowed, one entry per package, each with
 #   a comment that cites the cycle and the upstream issue
 # - a require cycle inside a prod dependency: never. it ships to consumers — dispatch the fix

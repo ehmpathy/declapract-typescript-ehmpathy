@@ -15,7 +15,11 @@ const asContext = (input: { relativeFilePath: string }) => input as any;
  */
 describe('usekeyrack-outside-src-utils', () => {
   given('[case1] a useKeyrack copy outside src/utils/', () => {
-    const COPIES = ['src/.test/useKeyrack.ts', 'src/infra/useKeyrack.ts'];
+    const COPIES = [
+      'src/.test/useKeyrack.ts',
+      'src/infra/useKeyrack.ts',
+      'src/utils/useKeyrack.ts',
+    ];
 
     COPIES.forEach((relativeFilePath) =>
       when(`[t0] the copy is ${relativeFilePath}`, () => {
@@ -42,7 +46,9 @@ describe('usekeyrack-outside-src-utils', () => {
           relativeFilePath: 'src/contract/commands/setInvoiceIssued.ts',
           contents: "import { useKeyrack } from '../../infra/useKeyrack';\n",
         },
-        expect: { contents: "import { useKeyrack } from '../../utils/useKeyrack';\n" },
+        expect: {
+          contents: "import { useKeyrack } from '../../infra/useKeyrack.prep';\n",
+        },
       },
       {
         description: 'a consumer-local test beside the old practice copy',
@@ -50,7 +56,9 @@ describe('usekeyrack-outside-src-utils', () => {
           relativeFilePath: 'src/.test/useKeyrack.test.ts',
           contents: "import { useKeyrack } from './useKeyrack';\n",
         },
-        expect: { contents: "import { useKeyrack } from '../utils/useKeyrack';\n" },
+        expect: {
+          contents: "import { useKeyrack } from '../infra/useKeyrack.prep';\n",
+        },
       },
       {
         description: 'a test beside the hand copy at src/infra',
@@ -59,7 +67,7 @@ describe('usekeyrack-outside-src-utils', () => {
           contents: "import { type ExecUtf8, useKeyrack } from './useKeyrack';\n",
         },
         expect: {
-          contents: "import { type ExecUtf8, useKeyrack } from '../utils/useKeyrack';\n",
+          contents: "import { type ExecUtf8, useKeyrack } from './useKeyrack.prep';\n",
         },
       },
     ];
@@ -72,7 +80,7 @@ describe('usekeyrack-outside-src-utils', () => {
           expect(check(thisCase.given.contents, context)).toBeUndefined();
         });
 
-        then('fix repoints the import at src/utils/useKeyrack', () => {
+        then('fix repoints the import at src/infra/useKeyrack.prep', () => {
           expect(fix(thisCase.given.contents, context)).toEqual(thisCase.expect);
         });
 
@@ -88,12 +96,12 @@ describe('usekeyrack-outside-src-utils', () => {
       {
         description: 'the @/src/ alias',
         given: "import { useKeyrack } from '@/src/infra/useKeyrack';\n",
-        expect: "import { useKeyrack } from '@/src/utils/useKeyrack';\n",
+        expect: "import { useKeyrack } from '@/src/infra/useKeyrack.prep';\n",
       },
       {
         description: 'the legacy @src/ alias, keyrack path repointed, alias form kept',
         given: 'import { useKeyrack } from "@src/infra/useKeyrack";\n',
-        expect: 'import { useKeyrack } from "@src/utils/useKeyrack";\n',
+        expect: 'import { useKeyrack } from "@src/infra/useKeyrack.prep";\n',
       },
     ];
 
@@ -112,13 +120,13 @@ describe('usekeyrack-outside-src-utils', () => {
     const TEST_CASES = [
       {
         description: 'the practice copy itself',
-        relativeFilePath: 'src/utils/useKeyrack.ts',
+        relativeFilePath: 'src/infra/useKeyrack.prep.ts',
         contents: 'export const useKeyrack = () => {};\n',
       },
       {
         description: 'a command that imports the practice copy',
         relativeFilePath: 'src/contract/commands/setProspectsAsExpired.ts',
-        contents: "import { useKeyrack } from '@/src/utils/useKeyrack';\n",
+        contents: "import { useKeyrack } from '@/src/infra/useKeyrack.prep';\n",
       },
       {
         description: "rhachet's own util two dirs deep",

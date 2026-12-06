@@ -7,7 +7,7 @@ import { genTempDir, getError, given, then, useBeforeAll, when } from 'test-fns'
 import ts from '@typescript/typescript6';
 
 import { getAllDiagnosticsFromTscBinary } from '../../.test/getAllDiagnosticsFromTscBinary';
-import { exportAwsCredentialsFromSsoProfile } from './best-practice/src/utils/useKeyrack';
+import { exportAwsCredentialsFromSsoProfile } from './best-practice/src/infra/useKeyrack.prep';
 
 /**
  * .what = clamps #632: the tests-node templates that rethrow inside a `catch` hand `cause` an
@@ -29,7 +29,7 @@ import { exportAwsCredentialsFromSsoProfile } from './best-practice/src/utils/us
 const P = join(__dirname, 'best-practice');
 
 const SITES = [
-  { rel: 'src/utils/useKeyrack.ts', name: 'useKeyrack.ts' },
+  { rel: 'src/infra/useKeyrack.prep.ts', name: 'useKeyrack.prep.ts' },
   { rel: 'jest.integration.env.db.ts', name: 'jest.integration.env.db.ts' },
 ];
 

@@ -11,7 +11,7 @@ import { genTempRepoWithDeclarationsOutside } from '../../../../utils/genTempRep
 
 /**
  * .what = end-to-end proof of #734: an upgrade converges every `useKeyrack` copy onto the one the
- *   tests-node practice ships at `src/utils/useKeyrack.ts`, run through the real declapract apply
+ *   tests-node practice ships at `src/infra/useKeyrack.prep.ts`, run through the real declapract apply
  *   against a genTempDir clone of a consumer repo per adopter kind
  * .why  = the converge deletes files and rewrites imports in files other than the one it deletes.
  *   only the pipeline proves declapract matches `src/**` to each copy and caller, that the
@@ -22,7 +22,7 @@ import { genTempRepoWithDeclarationsOutside } from '../../../../utils/genTempRep
  */
 
 const ASSETS = './src/practices/tests-node/bad-practices/usekeyrack-outside-src-utils/.test/assets';
-const TEMPLATE = path.join(__dirname, '..', '..', 'best-practice', 'src', 'utils', 'useKeyrack.ts');
+const TEMPLATE = path.join(__dirname, '..', '..', 'best-practice', 'src', 'infra', 'useKeyrack.prep.ts');
 
 /**
  * .what = the lines of a `useKeyrack` copy that set the access a bare call sources when `ACCESS` is unset
@@ -65,7 +65,7 @@ const useDemoRepo = (input: { demo: string }) => {
     // keep the flag line of each useKeyrack file the plan flags, and the slug line beneath it when one follows
     return output.lines.flatMap((line, index) => {
       const isFlagged =
-        /^ {2}\* \[FIX_AUTOMATIC\] src\/(\.test|utils|infra)\/useKeyrack(\.test)?\.ts$/.test(line);
+        /^ {2}\* \[FIX_AUTOMATIC\] src\/(\.test|utils|infra)\/useKeyrack(\.prep)?(\.test)?\.ts$/.test(line);
       if (!isFlagged) return [];
       const lineNext = output.lines[index + 1] ?? '';
       return lineNext.startsWith('    ✕') ? [line, lineNext] : [line];
@@ -93,14 +93,14 @@ describe('tests-node useKeyrack converge (#734)', () => {
       const result = useThen('the apply succeeds', async () => {
         await repo.apply();
         return {
-          practiceCopy: await repo.read('src/utils/useKeyrack.ts'),
+          practiceCopy: await repo.read('src/infra/useKeyrack.prep.ts'),
           template: await fs.readFile(TEMPLATE, 'utf-8'),
           prepare: await repo.read('jest.integration.prepare.ts'),
           prepareAcceptance: await repo.read('jest.acceptance.prepare.ts'),
         };
       });
 
-      then('src/utils/useKeyrack.ts is the practice template, byte for byte', () => {
+      then('src/infra/useKeyrack.prep.ts is the practice template, byte for byte', () => {
         expect(result.practiceCopy).toEqual(result.template);
       });
 
@@ -109,8 +109,8 @@ describe('tests-node useKeyrack converge (#734)', () => {
       });
 
       then('both jest prepares import it from src/utils', () => {
-        expect(result.prepare).toContain("from './src/utils/useKeyrack'");
-        expect(result.prepareAcceptance).toContain("from './src/utils/useKeyrack'");
+        expect(result.prepare).toContain("from './src/infra/useKeyrack.prep'");
+        expect(result.prepareAcceptance).toContain("from './src/infra/useKeyrack.prep'");
       });
 
       then('the jest acceptance prepare matches snapshot', () => {
@@ -118,18 +118,18 @@ describe('tests-node useKeyrack converge (#734)', () => {
       });
 
       then('the jest integration prepare matches snapshot', () => {
-        expect(result.prepare).toContain("from './src/utils/useKeyrack'");
+        expect(result.prepare).toContain("from './src/infra/useKeyrack.prep'");
         expect(result.prepare).toMatchSnapshot('jest.integration.prepare.ts — after');
       });
     });
 
     when('[t1] the practice is applied a second time', () => {
       const result = useThen('the second apply succeeds', async () => {
-        const before = await repo.readAll(['src/utils/useKeyrack.ts', 'jest.integration.prepare.ts']);
+        const before = await repo.readAll(['src/infra/useKeyrack.prep.ts', 'jest.integration.prepare.ts']);
         await repo.apply();
         return {
           before,
-          after: await repo.readAll(['src/utils/useKeyrack.ts', 'jest.integration.prepare.ts']),
+          after: await repo.readAll(['src/infra/useKeyrack.prep.ts', 'jest.integration.prepare.ts']),
           planLinesAfter: await repo.plan(),
         };
       });
@@ -180,16 +180,16 @@ describe('tests-node useKeyrack converge (#734)', () => {
 
       then('the old copy is removed and the practice copy is added', () => {
         expect(repo.exists('src/.test/useKeyrack.ts')).toEqual(false);
-        expect(repo.exists('src/utils/useKeyrack.ts')).toEqual(true);
+        expect(repo.exists('src/infra/useKeyrack.prep.ts')).toEqual(true);
       });
 
       then('the consumer-local test imports the practice copy', () => {
-        expect(result.localTest).toContain("from '../utils/useKeyrack'");
+        expect(result.localTest).toContain("from '../infra/useKeyrack.prep'");
         expect(result.localTest).toMatchSnapshot('src/.test/useKeyrack.test.ts — after');
       });
 
       then('the jest prepare imports the practice copy', () => {
-        expect(result.prepare).toContain("from './src/utils/useKeyrack'");
+        expect(result.prepare).toContain("from './src/infra/useKeyrack.prep'");
         expect(result.prepare).toMatchSnapshot('jest.integration.prepare.ts — after');
       });
     });
@@ -242,14 +242,15 @@ describe('tests-node useKeyrack converge (#734)', () => {
         const commandBefore = await repo.read(COMMAND);
         await repo.apply();
         return {
-          practiceCopy: await repo.read('src/utils/useKeyrack.ts'),
+          practiceCopy: await repo.read('src/infra/useKeyrack.prep.ts'),
           template: await fs.readFile(TEMPLATE, 'utf-8'),
           commandBefore,
           commandAfter: await repo.read(COMMAND),
         };
       });
 
-      then('the hand copy is overwritten with the practice template', () => {
+      then('the hand copy is removed and the practice template is added', () => {
+        expect(repo.exists('src/utils/useKeyrack.ts')).toEqual(false);
         expect(result.practiceCopy).toEqual(result.template);
       });
 
@@ -263,16 +264,19 @@ describe('tests-node useKeyrack converge (#734)', () => {
         );
       });
 
-      then('the command that imports it is unchanged', () => {
-        expect(result.commandAfter).toEqual(result.commandBefore);
+      then('the command that imported the hand copy imports the practice copy', () => {
+        expect(result.commandBefore).toContain('utils/useKeyrack');
+        expect(result.commandAfter).toContain('infra/useKeyrack.prep');
+        expect(result.commandAfter).not.toContain('utils/useKeyrack');
+        expect(result.commandAfter).toMatchSnapshot('setProspectsAsExpired.ts — after');
       });
     });
 
     when('[t2] the practice is applied a second time', () => {
       const result = useThen('the second apply succeeds', async () => {
-        const before = await repo.readAll(['src/utils/useKeyrack.ts', COMMAND]);
+        const before = await repo.readAll(['src/infra/useKeyrack.prep.ts', COMMAND]);
         await repo.apply();
-        return { before, after: await repo.readAll(['src/utils/useKeyrack.ts', COMMAND]) };
+        return { before, after: await repo.readAll(['src/infra/useKeyrack.prep.ts', COMMAND]) };
       });
 
       then('it changes neither the practice copy nor the command', () => {
@@ -319,24 +323,24 @@ describe('tests-node useKeyrack converge (#734)', () => {
 
       then('the hand copy is removed and the practice copy is added', () => {
         expect(repo.exists('src/infra/useKeyrack.ts')).toEqual(false);
-        expect(repo.exists('src/utils/useKeyrack.ts')).toEqual(true);
+        expect(repo.exists('src/infra/useKeyrack.prep.ts')).toEqual(true);
       });
 
       then('the local test imports the practice copy by a relative path', () => {
-        expect(result.localTest).toContain("from '../utils/useKeyrack'");
+        expect(result.localTest).toContain("from './useKeyrack.prep'");
       });
 
       then('the alias importer keeps its alias form', () => {
-        expect(result.aliasImporter).toContain("from '@src/utils/useKeyrack'");
+        expect(result.aliasImporter).toContain("from '@src/infra/useKeyrack.prep'");
       });
 
       then('the relative importer keeps its relative form', () => {
-        expect(result.relativeImporter).toContain("from '../../utils/useKeyrack'");
+        expect(result.relativeImporter).toContain("from '../../infra/useKeyrack.prep'");
       });
 
       then('the importers match snapshot', () => {
         const importers = [result.localTest, result.aliasImporter, result.relativeImporter];
-        importers.forEach((importer) => expect(importer).toContain('utils/useKeyrack'));
+        importers.forEach((importer) => expect(importer).toContain('useKeyrack.prep'));
         expect(importers).toMatchSnapshot('importers — after');
       });
     });
@@ -400,7 +404,7 @@ describe('tests-node useKeyrack converge (#734)', () => {
         const commandBefore = await repo.read(COMMAND);
         await repo.apply();
         return {
-          practiceCopy: await repo.read('src/utils/useKeyrack.ts'),
+          practiceCopy: await repo.read('src/infra/useKeyrack.prep.ts'),
           template: await fs.readFile(TEMPLATE, 'utf-8'),
           localTest: await repo.read(LOCAL_TEST),
           prepare: await repo.read('jest.integration.prepare.ts'),
@@ -413,7 +417,8 @@ describe('tests-node useKeyrack converge (#734)', () => {
         expect(repo.exists('src/.test/useKeyrack.ts')).toEqual(false);
       });
 
-      then('the hand copy is overwritten with the practice template', () => {
+      then('the hand copy is removed and the practice template is added', () => {
+        expect(repo.exists('src/utils/useKeyrack.ts')).toEqual(false);
         expect(result.practiceCopy).toEqual(result.template);
         expect(result.practiceCopy).not.toContain("?? 'prep'");
       });
@@ -425,18 +430,20 @@ describe('tests-node useKeyrack converge (#734)', () => {
       });
 
       then('the local test and the jest prepare import the practice copy', () => {
-        expect(result.localTest).toContain("from '../utils/useKeyrack'");
-        expect(result.prepare).toContain("from './src/utils/useKeyrack'");
+        expect(result.localTest).toContain("from '../infra/useKeyrack.prep'");
+        expect(result.prepare).toContain("from './src/infra/useKeyrack.prep'");
       });
 
-      then('the command that imports the hand copy is unchanged', () => {
-        expect(result.commandAfter).toEqual(result.commandBefore);
-        expect(result.commandAfter).toMatchSnapshot('setProspectsAsExpired.ts — unchanged by the apply');
+      then('the command that imported the hand copy imports the practice copy', () => {
+        expect(result.commandBefore).toContain('utils/useKeyrack');
+        expect(result.commandAfter).toContain('infra/useKeyrack.prep');
+        expect(result.commandAfter).not.toContain('utils/useKeyrack');
+        expect(result.commandAfter).toMatchSnapshot('setProspectsAsExpired.ts — after');
       });
 
       then('the rewritten files match snapshot', () => {
-        expect(result.localTest).toContain("from '../utils/useKeyrack'");
-        expect(result.prepare).toContain("from './src/utils/useKeyrack'");
+        expect(result.localTest).toContain("from '../infra/useKeyrack.prep'");
+        expect(result.prepare).toContain("from './src/infra/useKeyrack.prep'");
         expect(result.localTest).toMatchSnapshot('src/.test/useKeyrack.test.ts — after');
         expect(result.prepare).toMatchSnapshot('jest.integration.prepare.ts — after');
       });
@@ -444,9 +451,9 @@ describe('tests-node useKeyrack converge (#734)', () => {
 
     when('[t2] the practice is applied a second time', () => {
       const result = useThen('the second apply succeeds', async () => {
-        const before = await repo.readAll([LOCAL_TEST, 'src/utils/useKeyrack.ts']);
+        const before = await repo.readAll([LOCAL_TEST, 'src/infra/useKeyrack.prep.ts']);
         await repo.apply();
-        return { before, after: await repo.readAll([LOCAL_TEST, 'src/utils/useKeyrack.ts']) };
+        return { before, after: await repo.readAll([LOCAL_TEST, 'src/infra/useKeyrack.prep.ts']) };
       });
 
       then('it changes neither the local test nor the practice copy', () => {

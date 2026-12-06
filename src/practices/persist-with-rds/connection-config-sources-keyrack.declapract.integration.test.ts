@@ -23,15 +23,16 @@ describe('connection.config.js sources keyrack before it reads config', () => {
     const contents = fs.readFileSync(CONNECTION_CONFIG, 'utf-8');
 
     when('[t0] its imports are read', () => {
-      then('it imports useKeyrack from the practice copy at src/utils', () => {
+      then('it imports useKeyrack from the practice copy at src/infra', () => {
         expect(contents).toContain(
-          "const { useKeyrack } = require('../../src/utils/useKeyrack');",
+          "const { useKeyrack } = require('../../src/infra/useKeyrack.prep');",
         );
       });
 
-      then('it imports no copy from src/.test or src/infra', () => {
+      then('it imports no copy from src/.test or src/utils, or a hand copy at src/infra', () => {
         expect(contents).not.toContain('.test/useKeyrack');
-        expect(contents).not.toContain('infra/useKeyrack');
+        expect(contents).not.toContain('utils/useKeyrack');
+        expect(contents).not.toContain("infra/useKeyrack')");
       });
     });
 

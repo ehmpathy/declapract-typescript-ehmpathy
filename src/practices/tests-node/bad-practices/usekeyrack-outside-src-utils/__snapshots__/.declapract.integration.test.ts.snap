@@ -3,7 +3,7 @@
 exports[`tests-node useKeyrack converge (#734) given: [case1] a fresh repo with no useKeyrack copy when: [t0] the tests-node practice is applied then: the jest acceptance prepare matches snapshot: jest.acceptance.prepare.ts — after 1`] = `
 "import autopruneSetup from 'test-fns/autoprune.setup.jest';
 
-import { getOneKeyrackEnvForAcceptance, useKeyrack } from './src/utils/useKeyrack';
+import { getOneKeyrackEnvForAcceptance, useKeyrack } from './src/infra/useKeyrack.prep';
 import { useWakeOfLivedb } from './src/.test/useWakeOfLivedb';
 
 /**
@@ -59,7 +59,7 @@ export default async (globalConfig: { globalTeardown?: string | null }): Promise
 exports[`tests-node useKeyrack converge (#734) given: [case1] a fresh repo with no useKeyrack copy when: [t0] the tests-node practice is applied then: the jest integration prepare matches snapshot: jest.integration.prepare.ts — after 1`] = `
 "import autopruneSetup from 'test-fns/autoprune.setup.jest';
 
-import { useKeyrack } from './src/utils/useKeyrack';
+import { useKeyrack } from './src/infra/useKeyrack.prep';
 import { useWakeOfLivedb } from './src/.test/useWakeOfLivedb';
 
 /**
@@ -106,7 +106,7 @@ export default async (globalConfig: { globalTeardown?: string | null }): Promise
 
 exports[`tests-node useKeyrack converge (#734) given: [case1] a fresh repo with no useKeyrack copy when: [t0b] the plan a crew reads at upgrade is printed then: the useKeyrack plan lines match snapshot: plan lines — before any fix 1`] = `
 [
-  "  * [FIX_AUTOMATIC] src/utils/useKeyrack.ts",
+  "  * [FIX_AUTOMATIC] src/infra/useKeyrack.prep.ts",
   "    ✕ practice:tests-node.best-practice (fix:appliable)",
 ]
 `;
@@ -137,13 +137,13 @@ exports[`tests-node useKeyrack converge (#734) given: [case2] a repo with the pr
   "    ✕ practice:tests-node.bad-practice.usekeyrack-outside-src-utils (fix:appliable)",
   "  * [FIX_AUTOMATIC] src/.test/useKeyrack.ts",
   "    ✕ practice:tests-node.bad-practice.usekeyrack-outside-src-utils (fix:appliable)",
-  "  * [FIX_AUTOMATIC] src/utils/useKeyrack.ts",
+  "  * [FIX_AUTOMATIC] src/infra/useKeyrack.prep.ts",
   "    ✕ practice:tests-node.best-practice (fix:appliable)",
 ]
 `;
 
 exports[`tests-node useKeyrack converge (#734) given: [case2] a repo with the practice copy at src/.test/ when: [t1] the tests-node practice is applied then: the consumer-local test imports the practice copy: src/.test/useKeyrack.test.ts — after 1`] = `
-"import { useKeyrack } from '../utils/useKeyrack';
+"import { useKeyrack } from '../infra/useKeyrack.prep';
 
 // a consumer-local test of the practice copy
 test('useKeyrack is a function', () => {
@@ -155,7 +155,7 @@ test('useKeyrack is a function', () => {
 exports[`tests-node useKeyrack converge (#734) given: [case2] a repo with the practice copy at src/.test/ when: [t1] the tests-node practice is applied then: the jest prepare imports the practice copy: jest.integration.prepare.ts — after 1`] = `
 "import autopruneSetup from 'test-fns/autoprune.setup.jest';
 
-import { useKeyrack } from './src/utils/useKeyrack';
+import { useKeyrack } from './src/infra/useKeyrack.prep';
 import { useWakeOfLivedb } from './src/.test/useWakeOfLivedb';
 
 /**
@@ -223,8 +223,10 @@ export const useKeyrack = (input?: {
 
 exports[`tests-node useKeyrack converge (#734) given: [case3] a repo with a hand copy at src/utils/ when: [t0b] the plan a crew reads at upgrade is printed then: the useKeyrack plan lines match snapshot: plan lines — before any fix 1`] = `
 [
-  "  * [FIX_AUTOMATIC] src/utils/useKeyrack.ts",
+  "  * [FIX_AUTOMATIC] src/infra/useKeyrack.prep.ts",
   "    ✕ practice:tests-node.best-practice (fix:appliable)",
+  "  * [FIX_AUTOMATIC] src/utils/useKeyrack.ts",
+  "    ✕ practice:tests-node.bad-practice.usekeyrack-outside-src-utils (fix:appliable)",
 ]
 `;
 
@@ -232,6 +234,16 @@ exports[`tests-node useKeyrack converge (#734) given: [case3] a repo with a hand
 [
   "    input?.env ?? asKeyrackEnv({ access: processEnv.ACCESS ?? 'test' });",
 ]
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case3] a repo with a hand copy at src/utils/ when: [t1] the tests-node practice is applied then: the command that imported the hand copy imports the practice copy: setProspectsAsExpired.ts — after 1`] = `
+"import { useKeyrack } from '@/src/infra/useKeyrack.prep';
+
+// an operator command that sources creds before it runs
+if (require.main === module) {
+  useKeyrack();
+}
+"
 `;
 
 exports[`tests-node useKeyrack converge (#734) given: [case4] a repo with a hand copy at src/infra/ when: [t0] the input (before any fix) then: the importers match snapshot: importers — before 1`] = `
@@ -273,32 +285,32 @@ export const useKeyrack = (input?: { env?: 'test' | 'prep' | 'prod' }): void => 
 
 exports[`tests-node useKeyrack converge (#734) given: [case4] a repo with a hand copy at src/infra/ when: [t0b] the plan a crew reads at upgrade is printed then: the useKeyrack plan lines match snapshot: plan lines — before any fix 1`] = `
 [
+  "  * [FIX_AUTOMATIC] src/infra/useKeyrack.prep.ts",
+  "    ✕ practice:tests-node.best-practice (fix:appliable)",
   "  * [FIX_AUTOMATIC] src/infra/useKeyrack.test.ts",
   "    ✕ practice:tests-node.bad-practice.usekeyrack-outside-src-utils (fix:appliable)",
   "  * [FIX_AUTOMATIC] src/infra/useKeyrack.ts",
   "    ✕ practice:tests-node.bad-practice.usekeyrack-outside-src-utils (fix:appliable)",
-  "  * [FIX_AUTOMATIC] src/utils/useKeyrack.ts",
-  "    ✕ practice:tests-node.best-practice (fix:appliable)",
 ]
 `;
 
 exports[`tests-node useKeyrack converge (#734) given: [case4] a repo with a hand copy at src/infra/ when: [t1] the tests-node practice is applied then: the importers match snapshot: importers — after 1`] = `
 [
-  "import { useKeyrack } from '../utils/useKeyrack';
+  "import { useKeyrack } from './useKeyrack.prep';
 
 // a consumer-local test of the hand copy
 test('useKeyrack is a function', () => {
   expect(typeof useKeyrack).toEqual('function');
 });
 ",
-  "import { useKeyrack } from '@src/utils/useKeyrack';
+  "import { useKeyrack } from '@src/infra/useKeyrack.prep';
 
 // an operator command that imports the hand copy by the legacy alias
 if (require.main === module) {
   useKeyrack();
 }
 ",
-  "import { useKeyrack } from '../../utils/useKeyrack';
+  "import { useKeyrack } from '../../infra/useKeyrack.prep';
 
 // an operator command that imports the hand copy by a relative path
 if (require.main === module) {
@@ -348,8 +360,10 @@ exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both t
   "    ✕ practice:tests-node.bad-practice.usekeyrack-outside-src-utils (fix:appliable)",
   "  * [FIX_AUTOMATIC] src/.test/useKeyrack.ts",
   "    ✕ practice:tests-node.bad-practice.usekeyrack-outside-src-utils (fix:appliable)",
-  "  * [FIX_AUTOMATIC] src/utils/useKeyrack.ts",
+  "  * [FIX_AUTOMATIC] src/infra/useKeyrack.prep.ts",
   "    ✕ practice:tests-node.best-practice (fix:appliable)",
+  "  * [FIX_AUTOMATIC] src/utils/useKeyrack.ts",
+  "    ✕ practice:tests-node.bad-practice.usekeyrack-outside-src-utils (fix:appliable)",
 ]
 `;
 
@@ -359,8 +373,8 @@ exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both t
 ]
 `;
 
-exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both the practice copy at src/.test/ and a hand copy at src/utils/ when: [t1] the tests-node practice is applied then: the command that imports the hand copy is unchanged: setProspectsAsExpired.ts — unchanged by the apply 1`] = `
-"import { useKeyrack } from '@/src/utils/useKeyrack';
+exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both the practice copy at src/.test/ and a hand copy at src/utils/ when: [t1] the tests-node practice is applied then: the command that imported the hand copy imports the practice copy: setProspectsAsExpired.ts — after 1`] = `
+"import { useKeyrack } from '@/src/infra/useKeyrack.prep';
 
 // an operator command that sources creds before it runs
 if (require.main === module) {
@@ -372,7 +386,7 @@ if (require.main === module) {
 exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both the practice copy at src/.test/ and a hand copy at src/utils/ when: [t1] the tests-node practice is applied then: the rewritten files match snapshot: jest.integration.prepare.ts — after 1`] = `
 "import autopruneSetup from 'test-fns/autoprune.setup.jest';
 
-import { useKeyrack } from './src/utils/useKeyrack';
+import { useKeyrack } from './src/infra/useKeyrack.prep';
 import { useWakeOfLivedb } from './src/.test/useWakeOfLivedb';
 
 /**
@@ -418,7 +432,7 @@ export default async (globalConfig: { globalTeardown?: string | null }): Promise
 `;
 
 exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both the practice copy at src/.test/ and a hand copy at src/utils/ when: [t1] the tests-node practice is applied then: the rewritten files match snapshot: src/.test/useKeyrack.test.ts — after 1`] = `
-"import { useKeyrack } from '../utils/useKeyrack';
+"import { useKeyrack } from '../infra/useKeyrack.prep';
 
 // a consumer-local test of the practice copy
 test('useKeyrack is a function', () => {

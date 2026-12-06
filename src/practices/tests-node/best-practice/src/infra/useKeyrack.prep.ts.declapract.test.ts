@@ -10,7 +10,7 @@ import {
   isAwsAuthDeclared,
   spliceAwsStaticCredsIntoEnv,
   useKeyrack,
-} from './useKeyrack';
+} from './useKeyrack.prep';
 
 /**
  * .what = clamps the two human-faced paths of the useKeyrack aws credential export: the failure
@@ -25,7 +25,7 @@ import {
  *          `export KEY=VALUE` lines parse, so a garbled line cannot silently seed a wrong cred.
  * .note = the `.declapract.test.ts` suffix is this repo's unit-test marker (jest.unit.config's
  *         testMatch is `**\/*.declapract.test.ts`), not a claim that a `useKeyrack.declapract.ts`
- *         declaration exists. the subject is the collocated template util (`./useKeyrack.ts`), the
+ *         declaration exists. the subject is the collocated template util (`./useKeyrack.prep.ts`), the
  *         injectable leaves the one-line `useKeyrack` orchestrator composes; declapract's compile
  *         step strips `.declapract.test.ts` (+ `.snap`) before publish, so this file is neither
  *         shipped nor applied to a consumer even though it sits inside `best-practice/`.

@@ -15,7 +15,7 @@
     "**/*.test.ts", // all explicitly .test files are dev only assets too
     "**/*.test.js",
     "**/.test/**/*",
-    "src/utils/useKeyrack.ts", // local-only: imports the rhachet devDependency
+    "**/*.prep.ts", // prep-time files are dev only assets too
     "**/.scratch/**/*",
     "**/__test*__/**/*" // legacy dunder test dirs; new test assets live under .test
   ]

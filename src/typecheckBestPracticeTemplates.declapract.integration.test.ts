@@ -46,7 +46,7 @@ const PNPM_VIA_NPX = (() => {
  *         never by this repo. only an APPLIED usecase is the tree an adopter compiles: templates
  *         import peer practices' files, and each usecase pins its own dep floors (F88).
  * .teeth = restore `cause: error` (an `unknown` catch var) into
- *          `tests-node/best-practice/src/utils/useKeyrack.ts` — every node usecase reddens with
+ *          `tests-node/best-practice/src/infra/useKeyrack.prep.ts` — every node usecase reddens with
  *          the TS2322 diagnostic in its failure message and snapshot.
  * .note = `typescript-project-core` is excluded: it is a base that every consumer extends, and it
  *         emits no tsconfig of its own (typescript-node / typescript-expo own the tsconfig), so a

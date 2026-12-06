@@ -9,7 +9,7 @@ const TEST_CASES = [
       relativeFilePath: 'src/.test/useKeyrack.test.ts',
       contents: `import { useKeyrack } from './useKeyrack';`,
     },
-    expect: { contents: `import { useKeyrack } from '../utils/useKeyrack';` },
+    expect: { contents: `import { useKeyrack } from '../infra/useKeyrack.prep';` },
   },
   {
     description: 'repoints a relative import of a hand copy from a command two dirs deep',
@@ -17,7 +17,7 @@ const TEST_CASES = [
       relativeFilePath: 'src/contract/commands/getInvoicesByProvider.ts',
       contents: `import { useKeyrack } from '../../infra/useKeyrack';`,
     },
-    expect: { contents: `import { useKeyrack } from '../../utils/useKeyrack';` },
+    expect: { contents: `import { useKeyrack } from '../../infra/useKeyrack.prep';` },
   },
   {
     description: 'repoints each alias in the form the file wrote, @/src/ and the legacy @src/',
@@ -30,8 +30,8 @@ const TEST_CASES = [
     },
     expect: {
       contents: [
-        `import { useKeyrack } from '@/src/utils/useKeyrack';`,
-        `import { useKeyrack as useKeyrackLegacy } from '@src/utils/useKeyrack';`,
+        `import { useKeyrack } from '@/src/infra/useKeyrack.prep';`,
+        `import { useKeyrack as useKeyrackLegacy } from '@src/infra/useKeyrack.prep';`,
       ].join('\n'),
     },
   },
@@ -46,8 +46,8 @@ const TEST_CASES = [
     },
     expect: {
       contents: [
-        `const { useKeyrack } = require("../utils/useKeyrack");`,
-        'jest.mock(`../utils/useKeyrack`);',
+        `const { useKeyrack } = require("./useKeyrack.prep");`,
+        'jest.mock(`./useKeyrack.prep`);',
       ].join('\n'),
     },
   },
@@ -59,8 +59,8 @@ const TEST_CASES = [
     },
     expect: {
       contents: [
-        `import '../utils/useKeyrack';`,
-        `export { useKeyrack } from '../utils/useKeyrack';`,
+        `import '../infra/useKeyrack.prep';`,
+        `export { useKeyrack } from '../infra/useKeyrack.prep';`,
       ].join('\n'),
     },
   },
@@ -94,9 +94,9 @@ const TEST_CASES = [
     },
     expect: {
       contents: [
-        `const mocked = jest.requireMock('../utils/useKeyrack');`,
-        `jest.setMock('../utils/useKeyrack', mocked);`,
-        `import { useKeyrack } from '../utils/useKeyrack.js';`,
+        `const mocked = jest.requireMock('../infra/useKeyrack.prep');`,
+        `jest.setMock('../infra/useKeyrack.prep', mocked);`,
+        `import { useKeyrack } from '../infra/useKeyrack.prep.js';`,
       ].join('\n'),
     },
   },
@@ -112,9 +112,9 @@ const TEST_CASES = [
     },
     expect: {
       contents: [
-        `import keyrackUtil = require('../utils/useKeyrack');`,
-        `type KeyrackUtil = typeof import('../utils/useKeyrack');`,
-        `type UseKeyrack = import('../utils/useKeyrack').UseKeyrackInput;`,
+        `import keyrackUtil = require('../infra/useKeyrack.prep');`,
+        `type KeyrackUtil = typeof import('../infra/useKeyrack.prep');`,
+        `type UseKeyrack = import('../infra/useKeyrack.prep').UseKeyrackInput;`,
       ].join('\n'),
     },
   },
@@ -132,23 +132,23 @@ const TEST_CASES = [
       contents: [
         `// copied from './useKeyrack'`,
         `const hint = "see from './useKeyrack'";`,
-        `import { useKeyrack } from '../utils/useKeyrack';`,
+        `import { useKeyrack } from '../infra/useKeyrack.prep';`,
       ].join('\n'),
     },
   },
   {
-    description: 'leaves an import of src/utils/useKeyrack as written, relative or alias',
+    description: 'leaves an import of src/infra/useKeyrack.prep as written, relative or alias',
     given: {
       relativeFilePath: 'src/contract/commands/setProspectsAsExpired.ts',
       contents: [
-        `import { useKeyrack } from '../../utils/useKeyrack';`,
-        `import { useKeyrack as again } from '@/src/utils/useKeyrack';`,
+        `import { useKeyrack } from '../../infra/useKeyrack.prep';`,
+        `import { useKeyrack as again } from '@/src/infra/useKeyrack.prep';`,
       ].join('\n'),
     },
     expect: {
       contents: [
-        `import { useKeyrack } from '../../utils/useKeyrack';`,
-        `import { useKeyrack as again } from '@/src/utils/useKeyrack';`,
+        `import { useKeyrack } from '../../infra/useKeyrack.prep';`,
+        `import { useKeyrack as again } from '@/src/infra/useKeyrack.prep';`,
       ].join('\n'),
     },
   },

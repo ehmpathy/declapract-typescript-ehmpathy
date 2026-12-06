@@ -242,8 +242,9 @@ const asKeyrackEnv = (input: { access: string }): 'test' | 'prep' | 'prod' => {
  *         before the static-creds return, so every aws path carries it.
  * .note = called once per run from the `jest.*.prepare.ts` globalSetup; jest workers fork
  *         after globalSetup, so they inherit the env it sets. `provision/schema/connection.config.js`
- *         and each operator command call it too, so it lives in `src/utils/`, and the build excludes it.
- *         local-only: `tsconfig.build.json` excludes it, so it never reaches `dist/` beside the
+ *         and each operator command call it too, so it lives in `src/infra/`.
+ *         the `.prep.ts` suffix marks a prep-time file: `tsconfig.build.json` excludes every
+ *         `*.prep.ts` the way it excludes `*.test.ts`, so it never reaches `dist/` beside the
  *         `rhachet` devDependency it imports. never import it from a deployed handler or from code
  *         a package publishes.
  * .note = every boundary (env, cwd, keyrack, file reads, the cred export) is injectable via
