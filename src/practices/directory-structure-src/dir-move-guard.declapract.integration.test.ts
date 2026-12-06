@@ -51,13 +51,17 @@ const asFixContext = (input: { relativeFilePath: string; projectRoot: string }):
 describe('dir movers guard a move onto another file', () => {
   const moverPaths = getAllDirMoverPaths();
 
-  then('the movers are found, so no case below passes vacuously', () => {
-    expect(moverPaths.length).toBeGreaterThanOrEqual(6);
+  given('[case0] the bad-practices dir of directory-structure-src', () => {
+    when('[t0] its movers are listed', () => {
+      then('the movers are found, so no case below passes vacuously', () => {
+        expect(moverPaths.length).toBeGreaterThanOrEqual(6);
+      });
+    });
   });
 
-  moverPaths.forEach((moverPath) => {
+  moverPaths.forEach((moverPath, index) => {
     const name = relative(BAD_PRACTICES, moverPath);
-    given(`[case1] the mover ${name}`, () => {
+    given(`[case${index + 1}] the mover ${name}`, () => {
       const relativeFilePath = asSampleRelativeFilePath({ moverPath });
       const contents = 'export const fromOldDir = 1;\n';
 

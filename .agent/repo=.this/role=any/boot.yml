@@ -57,6 +57,8 @@ briefs:
     - briefs/rule.require.entool-requests-as-practices.md
     # the timestamp hook takes zero exemptions, ever (privacy)
     - briefs/rule.forbid.timestamp-hook-exemptions.md
+    # an upgrade overwrites a repo's deviation; no seam keeps it, so it is never relitigated
+    - briefs/rule.forbid.local-deviation-seams.md
   # the deep glossary variants never boot; each term's say file names its `.reason`
   # path (the rhachet findsert declares these two globs — see boot.yml.declapract.ts).
   not:

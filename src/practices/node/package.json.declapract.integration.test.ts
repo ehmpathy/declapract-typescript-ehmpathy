@@ -20,8 +20,8 @@ describe('node package.json scoped name (#815)', () => {
       symlink: [{ at: 'declarations', to: 'src' }],
     });
 
-    const read = async () =>
-      JSON.parse(await fs.readFile(path.join(tempDir, 'package.json'), 'utf-8'));
+    const readText = () => fs.readFile(path.join(tempDir, 'package.json'), 'utf-8');
+    const read = async () => JSON.parse(await readText());
     const applyFix = () =>
       executeApply({
         config: path.join(tempDir, 'declapract.use.yml'),
@@ -31,8 +31,14 @@ describe('node package.json scoped name (#815)', () => {
 
     when('[t1] the fix is applied', () => {
       const result = useThen('the apply succeeds', async () => {
+        const textBefore = await readText();
         await applyFix();
-        return { pkg: await read() };
+        return { pkg: await read(), textBefore, textAfter: await readText() };
+      });
+
+      then('the package.json before and after apply matches snapshot', () => {
+        expect(result.textBefore).toMatchSnapshot('package.json — before');
+        expect(result.textAfter).toMatchSnapshot('package.json — after');
       });
 
       then('the scoped name is kept, with no rename', () => {

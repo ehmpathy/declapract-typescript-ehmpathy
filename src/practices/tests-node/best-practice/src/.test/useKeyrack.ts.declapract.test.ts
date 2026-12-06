@@ -414,6 +414,7 @@ describe('isAwsAuthDeclared', () => {
     })();
     expect(error?.constructor.name).toEqual('ConstraintError');
     expect(error?.message).toContain('declapract.use.yml has invalid yaml');
+    expect(error?.message).toMatchSnapshot('the refusal a consumer reads');
   });
 });
 

@@ -1,7 +1,3 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-
-import { ConstraintError } from 'helpful-errors';
 import autopruneSetup from 'test-fns/autoprune.setup.jest';
 
 import { useKeyrack } from './src/.test/useKeyrack';
@@ -20,8 +16,7 @@ import { useWakeOfLivedb } from './src/.test/useWakeOfLivedb';
  *     and a bare wake setup drops autoprune (every dir stamped, none reclaimed — the
  *     half-wired state).
  *   - the wake runs FIRST (best-effort, self-gated on a declared db tunnel — a no-op for a
- *     service that reaches no cluster), THEN keyrack, THEN the repo's own setup, if it has one,
- *     THEN autoprune mints the run id. keyrack
+ *     service that reaches no cluster), THEN keyrack, THEN autoprune mints the run id. keyrack
  *     after the wake, so the test-access creds never leak into the `rhx use.rds.capacity --env
  *     prep` call the wake makes.
  *   - keyrack is sourced ONCE per run here, not once per suite file in the env file (~25s each).
@@ -44,22 +39,6 @@ export default async (globalConfig: { globalTeardown?: string | null }): Promise
   // source the test-access credentials once for the run; useKeyrack bars the ec2 metadata
   // service under declared aws auth, so the instance role cannot stand in
   useKeyrack({ env: 'test' });
-
-  // the repo-local prepare seam: an optional `jest.integration.prepare.repo.ts` beside this file,
-  // which default-exports the repo's own async setup (a seed, a wake of its own). this template is
-  // rewritten on upgrade, so a repo keeps its setup in that file, which the practice never writes.
-  // it runs after keyrack, so it has the test-access creds. no-op when the file is absent
-  const repoPreparePath = join(__dirname, 'jest.integration.prepare.repo.ts');
-  if (existsSync(repoPreparePath)) {
-    const repoPrepareLoaded = require(repoPreparePath);
-    const repoPrepare: unknown = repoPrepareLoaded.default ?? repoPrepareLoaded;
-    if (typeof repoPrepare !== 'function')
-      throw new ConstraintError('jest.integration.prepare.repo.ts must default-export an async setup function', {
-        repoPreparePath,
-        hint: 'e.g. export default async (): Promise<void> => { await seedFixtures(); };',
-      });
-    await repoPrepare(globalConfig);
-  }
 
   await autopruneSetup(globalConfig);
 };

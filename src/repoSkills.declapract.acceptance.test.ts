@@ -1902,6 +1902,7 @@ describe('repo skills', () => {
     when('[t1] bad input is given', () => {
       const cases = [
         { slug: 'no args', args: [] as string[] },
+        { slug: '--dir with no value', args: ['--dir'] },
         { slug: 'a dir with no manifest', args: ['--dir', tempDirEmpty] },
         { slug: 'an access outside test, prep, prod', args: ['--dir', tempDir, '--access', 'qa'] },
         { slug: '--access with no value', args: ['--dir', tempDir, '--access'] },
@@ -1961,6 +1962,7 @@ describe('repo skills', () => {
       const cases = [
         // the own key is declared under env.test only, so prep access demands no key
         { slug: '--access prep', args: ['--dir', tempDir, '--access', 'prep'] },
+        { slug: '--access prod', args: ['--dir', tempDir, '--access', 'prod'] },
         // lenient never refuses on a key
         { slug: '--mode lenient', args: ['--dir', tempDir, '--mode', 'lenient'] },
       ];
@@ -1978,6 +1980,27 @@ describe('repo skills', () => {
           );
         }),
       );
+    });
+
+    when('[t5] two grants and an explicit --owner are given', () => {
+      then('each grant is listed by name, the last one closes the branch, and the boot runs clean', () => {
+        const result = run({
+          args: [
+            '--dir', tempDir,
+            '--owner', 'declapract-probe',
+            '--grant', 'DECLAPRACT_PROBE_OWN_KEY=probe-own-value',
+            '--grant', 'DECLAPRACT_PROBE_ROLE_KEY=probe-role-value',
+          ],
+        });
+        expect(result.status).toEqual(0);
+        expect(result.stdout).toContain('   ├─ owner: declapract-probe');
+        expect(result.stdout).toContain('   │  ├─ DECLAPRACT_PROBE_OWN_KEY\n   │  └─ DECLAPRACT_PROBE_ROLE_KEY');
+        expect(result.stdout).not.toContain('probe-own-value');
+        expect(result.stdout).not.toContain('probe-role-value');
+        expect(asReadable({ text: result.stdout })).toMatchSnapshot(
+          'usekeyrack.boot — two grants, explicit owner',
+        );
+      });
     });
   });
 

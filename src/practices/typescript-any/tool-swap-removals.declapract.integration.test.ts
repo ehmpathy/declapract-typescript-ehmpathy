@@ -96,6 +96,10 @@ describe('tool swap removals', () => {
         expect(pkg.devDependencies['esbuild-register']).toEqual('3.6.0');
       });
 
+      then('the settled package.json matches snapshot', () => {
+        expect(result.once[0]).toMatchSnapshot('package.json — after');
+      });
+
       then('the second apply is a no-op', () => {
         expect(result.twice).toEqual(result.once);
       });

@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`reusable test + install workflows given: [case1] the jobs of .test.yml when: [t0] each test-* job is read then: [#831] each test-* job declares timeout-minutes: 7: [#831] timeout of each test job 1`] = `
+exports[`reusable test workflow given: [case1] the jobs of .test.yml when: [t0] each test-* job is read then: [#831] each test-* job declares timeout-minutes: 7: [#831] timeout of each test job 1`] = `
 {
   "test-acceptance-locally": 7,
   "test-commits": 7,
@@ -16,7 +16,22 @@ exports[`reusable test + install workflows given: [case1] the jobs of .test.yml 
 }
 `;
 
-exports[`reusable test + install workflows given: [case3] the test-shards-setup step when: [t1] one explicit pattern matches no test then: [#833] it prints a github ::error:: that names the pattern and the config: the stale shard refusal 1`] = `
+exports[`reusable test workflow given: [case2] the test-shards-setup step when: [t1] one explicit pattern matches no test then: [#833] it prints a github ::error:: that names the pattern and the config: the stale shard refusal 1`] = `
 "::error::✋ ConstraintError: shard pattern matches no test (pattern: src/stale, config: jest.integration.config.ts, shards: jest.integration.shards.jsonc)
+"
+`;
+
+exports[`reusable test workflow given: [case2] the test-shards-setup step when: [t2.1] the jest config prints text to stdout beside the list then: [#833] the job fails on a named malfunction that quotes the first line: the no json array refusal 1`] = `
+"::error::💥 MalfunctionError: jest --listTests printed no json array, so no shard pattern was checked; does jest.integration.config.ts print to stdout? (first line: config loaded for prep)
+"
+`;
+
+exports[`reusable test workflow given: [case2] the test-shards-setup step when: [t2] jest --listTests itself fails then: [#833] the job fails on the jest fault, never blames the pattern: the jest fault refusal 1`] = `
+"::error::💥 MalfunctionError: jest --listTests failed, so no shard pattern was checked (config: jest.integration.config.ts)
+"
+`;
+
+exports[`reusable test workflow given: [case2] the test-shards-setup step when: [t3] the test-type names no jest config then: [#833] the job fails and names the test-type and the expected config: the no jest config refusal 1`] = `
+"::error::✋ ConstraintError: no jest config for this test-type (test-type: integration, expected: jest.integration.config.ts). set test-type to the suite name of a jest.<suite>.config.ts
 "
 `;

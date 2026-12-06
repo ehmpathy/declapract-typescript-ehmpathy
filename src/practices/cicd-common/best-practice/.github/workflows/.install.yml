@@ -2,12 +2,6 @@ name: .install
 
 on:
   workflow_call:
-    inputs:
-      ref:
-        description: the ref to install deps for (e.g., a release tag); empty means the run's own ref
-        type: string
-        required: false
-        default: ''
     outputs:
       node-modules-cache-key:
         description: a max(stable) cache key to the node modules of this commit's dependencies
@@ -21,8 +15,6 @@ jobs:
     steps:
       - name: checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ inputs.ref }}
 
       - name: node-modules deps hash
         id: deps-hash

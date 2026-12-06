@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`implicit-package-privacy-unknowable given: [#814][#817] a package with no private key and no signal then: the readme an adopter reads beside the [FIX_MANUAL] flag names the key and both choices 1`] = `
+exports[`implicit-package-privacy-unknowable given: [#814][#817] a package with no private key and no signal when: [t1] the plan flags it then: the readme an adopter reads beside the [FIX_MANUAL] flag names the key and both choices 1`] = `
 "A \`package.json\` with no \`private\` key, where the practice may not choose for the repo.
 
 the github wish reads \`private\` to set the repo's visibility, and \`"private": true\` blocks \`npm publish\`.

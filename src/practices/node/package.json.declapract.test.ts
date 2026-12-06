@@ -14,6 +14,7 @@ describe('node package.json extant name read', () => {
       );
       expect(error.constructor.name).toEqual('ConstraintError');
       expect(error.message).toContain('package.json could not be parsed as json');
+      expect(error.message).toMatchSnapshot('the refusal a consumer reads');
     });
   });
 

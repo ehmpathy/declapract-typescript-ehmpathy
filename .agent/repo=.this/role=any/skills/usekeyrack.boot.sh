@@ -37,13 +37,14 @@ set -euo pipefail
 
 # parse args first, so --help prints anywhere, even outside a repo
 DIR=""
+DIR_FLAGGED=false
 ACCESS="test"
 MODE="strict"
 OWNER="declapract-probe"
 GRANTS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --dir) DIR="${2:-}"; shift "$(( $# > 1 ? 2 : 1 ))" ;;
+    --dir) DIR="${2:-}"; DIR_FLAGGED=true; shift "$(( $# > 1 ? 2 : 1 ))" ;;
     --access) ACCESS="${2:-}"; shift "$(( $# > 1 ? 2 : 1 ))" ;;
     --mode) MODE="${2:-}"; shift "$(( $# > 1 ? 2 : 1 ))" ;;
     --owner) OWNER="${2:-}"; shift "$(( $# > 1 ? 2 : 1 ))" ;;
@@ -57,57 +58,56 @@ done
 # find this repo; outside one, the template path has no root, so refuse with the fix
 if ! ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"; then
   echo "✋ ConstraintError: not inside a git repo" >&2
-  echo "   └─ fix: run from within the declapract-typescript-ehmpathy repo, whose template the boot loads" >&2
+  echo "   └─ fix: cd <your declapract-typescript-ehmpathy clone> && rhx usekeyrack.boot --dir <dir>" >&2
   exit 2
 fi
 cd "$ROOT"
 
-# validate input
+# validate input; each fix is a whole command a human can paste
 if [[ -z "$DIR" ]]; then
-  echo "✋ ConstraintError: --dir is required" >&2
+  if [[ "$DIR_FLAGGED" == true ]]; then echo "✋ ConstraintError: --dir needs a value" >&2; else echo "✋ ConstraintError: --dir is required" >&2; fi
   echo "   └─ fix: rhx usekeyrack.boot --dir .temp/boot-walk/role-absent" >&2
   exit 2
 fi
 if [[ ! -f "$DIR/.agent/keyrack.yml" ]]; then
   echo "✋ ConstraintError: no .agent/keyrack.yml under --dir $DIR" >&2
-  echo "   ├─ write the manifest the boot should read at $DIR/.agent/keyrack.yml" >&2
   echo "   └─ fix: mkdir -p $DIR/.agent && printf 'org: ehmpathy\\nenv.test:\\n  - DECLAPRACT_PROBE_OWN_KEY\\n' > $DIR/.agent/keyrack.yml" >&2
   exit 2
 fi
 if [[ -z "$ACCESS" ]]; then
   echo "✋ ConstraintError: --access needs a value" >&2
-  echo "   └─ fix: --access prep" >&2
+  echo "   └─ fix: rhx usekeyrack.boot --dir $DIR --access prep" >&2
   exit 2
 fi
 case "$ACCESS" in test|prep|prod) ;; *)
   echo "✋ ConstraintError: --access must be test, prep, or prod; got $ACCESS" >&2
-  echo "   └─ fix: --access prep" >&2
+  echo "   └─ fix: rhx usekeyrack.boot --dir $DIR --access prep" >&2
   exit 2 ;;
 esac
 if [[ -z "$MODE" ]]; then
   echo "✋ ConstraintError: --mode needs a value" >&2
-  echo "   └─ fix: --mode lenient" >&2
+  echo "   └─ fix: rhx usekeyrack.boot --dir $DIR --mode lenient" >&2
   exit 2
 fi
 case "$MODE" in strict|lenient) ;; *)
   echo "✋ ConstraintError: --mode must be strict or lenient; got $MODE" >&2
-  echo "   └─ fix: --mode lenient" >&2
+  echo "   └─ fix: rhx usekeyrack.boot --dir $DIR --mode lenient" >&2
   exit 2 ;;
 esac
 if [[ -z "$OWNER" ]]; then
   echo "✋ ConstraintError: --owner needs a value" >&2
-  echo "   └─ fix: --owner declapract-probe, or omit --owner for that default" >&2
+  echo "   └─ fix: rhx usekeyrack.boot --dir $DIR --owner declapract-probe" >&2
   exit 2
 fi
 for GRANT in "${GRANTS[@]+"${GRANTS[@]}"}"; do
   if [[ -z "$GRANT" ]]; then
     echo "✋ ConstraintError: --grant needs a value" >&2
-    echo "   └─ fix: --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value" >&2
+    echo "   └─ fix: rhx usekeyrack.boot --dir $DIR --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value" >&2
     exit 2
   fi
   if [[ "$GRANT" != *=* ]]; then
     echo "✋ ConstraintError: --grant must be NAME=VALUE; got $GRANT" >&2
-    echo "   └─ fix: --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value" >&2
+    echo "   └─ fix: rhx usekeyrack.boot --dir $DIR --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value" >&2
     exit 2
   fi
 done
@@ -125,8 +125,9 @@ echo "🐚 usekeyrack.boot --dir $DIR --access $ACCESS --mode $MODE"
 echo "   ├─ owner: $OWNER"
 echo "   ├─ grants"
 if [[ ${#GRANTS[@]} -eq 0 ]]; then echo "   │  └─ (naught)"; fi
-for GRANT in "${GRANTS[@]+"${GRANTS[@]}"}"; do
-  echo "   │  └─ ${GRANT%%=*}"
+for INDEX in "${!GRANTS[@]}"; do
+  GLYPH="├─"; if [[ "$INDEX" -eq $(( ${#GRANTS[@]} - 1 )) ]]; then GLYPH="└─"; fi
+  echo "   │  $GLYPH ${GRANTS[$INDEX]%%=*}"
 done
 
 # make the scratch dir its own git repo, so keyrack reads its manifest, never this repo's

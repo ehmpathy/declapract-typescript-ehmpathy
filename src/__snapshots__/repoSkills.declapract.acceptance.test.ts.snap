@@ -1208,50 +1208,55 @@ guarantee:
 
 exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: --access with no value: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — --access with no value 1`] = `
 "✋ ConstraintError: --access needs a value
-   └─ fix: --access prep
+   └─ fix: rhx usekeyrack.boot --dir [tempdir] --access prep
+"
+`;
+
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: --dir with no value: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — --dir with no value 1`] = `
+"✋ ConstraintError: --dir needs a value
+   └─ fix: rhx usekeyrack.boot --dir .temp/boot-walk/role-absent
 "
 `;
 
 exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: --grant with no value: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — --grant with no value 1`] = `
 "✋ ConstraintError: --grant needs a value
-   └─ fix: --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value
+   └─ fix: rhx usekeyrack.boot --dir [tempdir] --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value
 "
 `;
 
 exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: --mode with no value: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — --mode with no value 1`] = `
 "✋ ConstraintError: --mode needs a value
-   └─ fix: --mode lenient
+   └─ fix: rhx usekeyrack.boot --dir [tempdir] --mode lenient
 "
 `;
 
 exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: --owner with no value: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — --owner with no value 1`] = `
 "✋ ConstraintError: --owner needs a value
-   └─ fix: --owner declapract-probe, or omit --owner for that default
+   └─ fix: rhx usekeyrack.boot --dir [tempdir] --owner declapract-probe
 "
 `;
 
 exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: a dir with no manifest: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — a dir with no manifest 1`] = `
 "✋ ConstraintError: no .agent/keyrack.yml under --dir [tempdir]
-   ├─ write the manifest the boot should read at [tempdir]/.agent/keyrack.yml
    └─ fix: mkdir -p [tempdir]/.agent && printf 'org: ehmpathy\\nenv.test:\\n  - DECLAPRACT_PROBE_OWN_KEY\\n' > [tempdir]/.agent/keyrack.yml
 "
 `;
 
 exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: a grant with no equals: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — a grant with no equals 1`] = `
 "✋ ConstraintError: --grant must be NAME=VALUE; got NOEQUALS
-   └─ fix: --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value
+   └─ fix: rhx usekeyrack.boot --dir [tempdir] --grant DECLAPRACT_PROBE_OWN_KEY=probe-own-value
 "
 `;
 
 exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: a mode outside strict, lenient: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — a mode outside strict, lenient 1`] = `
 "✋ ConstraintError: --mode must be strict or lenient; got loose
-   └─ fix: --mode lenient
+   └─ fix: rhx usekeyrack.boot --dir [tempdir] --mode lenient
 "
 `;
 
 exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t1] bad input is given then: an access outside test, prep, prod: a ConstraintError on stderr, exit 2, stdout empty: usekeyrack.boot — an access outside test, prep, prod 1`] = `
 "✋ ConstraintError: --access must be test, prep, or prod; got qa
-   └─ fix: --access prep
+   └─ fix: rhx usekeyrack.boot --dir [tempdir] --access prep
 "
 `;
 
@@ -1330,6 +1335,23 @@ exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with a
 "
 `;
 
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t4] --access or --mode moves the boot off the strict test gate that [t2] refuses then: --access prod, no key granted: the boot runs clean, exit 0: usekeyrack.boot — --access prod 1`] = `
+"🐢 lets ride...
+
+🐚 usekeyrack.boot --dir [tempdir] --access prod --mode strict
+   ├─ owner: declapract-probe
+   ├─ grants
+   │  └─ (naught)
+   ├─ stdout
+   │  └─ (naught)
+   ├─ stderr
+   │  └─ (naught)
+   └─ boot exit: 0
+
+🐢 righteous!
+"
+`;
+
 exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t4] --access or --mode moves the boot off the strict test gate that [t2] refuses then: --mode lenient, no key granted: the boot runs clean, exit 0: usekeyrack.boot — --mode lenient 1`] = `
 "🐢 lets ride...
 
@@ -1347,8 +1369,26 @@ exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with a
 "
 `;
 
+exports[`repo skills given: [case11] usekeyrack.boot, over a scratch repo with an own key and a role key when: [t5] two grants and an explicit --owner are given then: each grant is listed by name, the last one closes the branch, and the boot runs clean: usekeyrack.boot — two grants, explicit owner 1`] = `
+"🐢 lets ride...
+
+🐚 usekeyrack.boot --dir [tempdir] --access test --mode strict
+   ├─ owner: declapract-probe
+   ├─ grants
+   │  ├─ DECLAPRACT_PROBE_OWN_KEY
+   │  └─ DECLAPRACT_PROBE_ROLE_KEY
+   ├─ stdout
+   │  └─ (naught)
+   ├─ stderr
+   │  └─ (naught)
+   └─ boot exit: 0
+
+🐢 righteous!
+"
+`;
+
 exports[`repo skills given: [case12] usekeyrack.boot, outside any git repo when: [t0] a valid call is made then: a ConstraintError names the fix, not a raw git fatal, exit 2: usekeyrack.boot — outside a repo 1`] = `
 "✋ ConstraintError: not inside a git repo
-   └─ fix: run from within the declapract-typescript-ehmpathy repo, whose template the boot loads
+   └─ fix: cd <your declapract-typescript-ehmpathy clone> && rhx usekeyrack.boot --dir <dir>
 "
 `;

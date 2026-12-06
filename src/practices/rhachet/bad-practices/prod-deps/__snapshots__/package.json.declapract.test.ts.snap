@@ -1,5 +1,7 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`rhachet prod-deps bad practice package.json check [#851][#853] should not match the repo whose package name is rhachet: the FULL skip message, for the rhachet repo 1`] = `"does not match bad practice: the repo is rhachet itself, whose prod code imports these packages at runtime"`;
+
 exports[`rhachet prod-deps bad practice package.json check snaps the FULL skip message so the family detail cannot silently drift: check skip message — no rhachet dep 1`] = `"does not match bad practice: no rhachet(-<family>-*) package in dependencies"`;
 
 exports[`rhachet prod-deps bad practice package.json check states the practice + remediation when the manifest is malformed json: check malformed-json message (engine reason normalized) 1`] = `

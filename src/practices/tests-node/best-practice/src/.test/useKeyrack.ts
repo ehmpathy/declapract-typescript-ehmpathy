@@ -622,8 +622,8 @@ const readTextOrNull = (input: { path: string }): string | null => {
  * .what = decide which keyrack env an acceptance run sources: ACCESS when set, `test` for an
  *         in-process run (LOCALLY=true) or a ci runner, else throw.
  * .why  = a cloud acceptance run acts with prep or prod access. a silent `ACCESS ?? 'test'` fallback
- *         sourced the TEST keyrack over a prep target, and the run hung rather than failed.
- *         the run must name its target, so the error names the fix.
+ *         sourced the TEST keyrack when the run had prep access, and the run hung rather than failed.
+ *         the run must name the access it has, so the error names the fix.
  * .note = pure: the env is injected, so every branch is clamped with no process.env read.
  */
 export const getOneKeyrackEnvForAcceptance = (input: {
@@ -642,7 +642,7 @@ export const getOneKeyrackEnvForAcceptance = (input: {
   // an in-process run, or a ci runner (keyrack skips there), holds the test access
   if (input.env.LOCALLY === 'true' || input.env.CI) return 'test';
 
-  // a cloud run with no named target must not guess
+  // a cloud run with no named access must not guess
   throw new ConstraintError(
     'no ACCESS set for a cloud acceptance run. set ACCESS=prep|prod, or LOCALLY=true for an in-process run.',
     { access: null, locally: input.env.LOCALLY ?? null },

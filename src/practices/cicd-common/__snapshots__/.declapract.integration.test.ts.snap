@@ -355,11 +355,6 @@ jobs:
       - name: prepare:rhachet
         run: npm run prepare:rhachet --if-present
 
-      # .why = a named seam for repo-local runner setup (a tool install, a linked tree), so a repo
-      #        declares \`prepare:ci\` and the next apply keeps it, never a hand-patched step
-      - name: prepare:ci
-        run: npm run prepare:ci --if-present
-
       # .why = keyrack firewall translates and validates secrets before tests run
       #        - filters to declared keys in keyrack.yml
       #        - translates mechanisms (e.g., GitHub App → ghs_* token)
@@ -441,11 +436,6 @@ jobs:
       #        prepare:rhachet creates these symlinks so keyrack.source() can hydrate extended keys
       - name: prepare:rhachet
         run: npm run prepare:rhachet --if-present
-
-      # .why = a named seam for repo-local runner setup (a tool install, a linked tree), so a repo
-      #        declares \`prepare:ci\` and the next apply keeps it, never a hand-patched step
-      - name: prepare:ci
-        run: npm run prepare:ci --if-present
 
       # .why = keyrack firewall translates and validates secrets before tests run
       #        - filters to declared keys in keyrack.yml

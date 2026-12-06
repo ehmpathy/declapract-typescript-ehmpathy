@@ -103,6 +103,14 @@ exports[`getOneKeyrackEnvForAcceptance given: [case4] ACCESS holds a value outsi
 }"
 `;
 
+exports[`isAwsAuthDeclared an unparseable file refuses by name, rather than read as no account and drop the bar: the refusal a consumer reads 1`] = `
+"✋ ConstraintError: declapract.use.yml has invalid yaml, so whether it declares an aws account is unknown. fix the yaml, then rerun
+
+{
+  "path": "declapract.use.yml"
+}"
+`;
+
 exports[`useKeyrack given: [case10] a repo=.this manifest that extends another, which extends one more when: [t1] useKeyrack runs strict with test access, and the last extends the first back then: the refusal a human reads matches snapshot 1`] = `
 "✋ ConstraintError: circular extends in keyrack manifest: .agent/repo=.this/role=b/keyrack.yml extends .agent/repo=.this/role=a/keyrack.yml, already in the chain. drop that extend from .agent/repo=.this/role=b/keyrack.yml
 
