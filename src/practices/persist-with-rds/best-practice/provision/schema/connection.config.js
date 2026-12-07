@@ -5,11 +5,14 @@
 require('esbuild-register');
 const { getEnvironment } = require('sdk-environment');
 const { getConfig } = require('../../src/utils/config/getConfig');
+const { useKeyrack } = require('../../src/infra/useKeyrack.prep');
 const {
   getTestdbPort,
 } = require('../../src/.test/assets/database/getTestdbPort');
 
 const promiseSchemaControlCredentials = async () => {
+  // source keyrack creds for the access, so getConfig reads its ssm refs locally (a no-op in ci)
+  useKeyrack();
   const config = await getConfig();
 
   // select the cicd grant to connect as; default to for-apply (full/write access).

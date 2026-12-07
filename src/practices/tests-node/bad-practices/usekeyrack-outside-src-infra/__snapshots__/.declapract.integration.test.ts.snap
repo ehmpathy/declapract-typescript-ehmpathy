@@ -1,0 +1,366 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`tests-node useKeyrack converge (#734) given: [case1] a fresh repo with no useKeyrack copy when: [t0] the tests-node practice is applied then: the jest acceptance prepare matches snapshot: jest.acceptance.prepare.ts — after 1`] = `
+"import autopruneSetup from 'test-fns/autoprune.setup.jest';
+
+import { getOneKeyrackEnvForAcceptance, useKeyrack } from './src/infra/useKeyrack.prep';
+import { useWakeOfLivedb } from './src/.test/useWakeOfLivedb';
+
+/**
+ * .what = jest globalSetup for the acceptance suite; runs once, before jest forks its workers
+ * .why  = jest allows one globalSetup, so it composes all three, in order:
+ *         - name the run's access, or stop with the fix
+ *         - wake the shared livedb, so the first query does not cold-start past the timeout
+ *         - source keyrack once for the run, after the wake, so its creds never reach the wake
+ *         - autoprune, with \`globalConfig\` forwarded unchanged
+ * .note = imports are relative: a globalSetup loads before jest's \`@/\` alias exists
+ */
+// biome-ignore lint/style/noDefaultExport: jest globalSetup api requires default export
+export default async (globalConfig: { globalTeardown?: string | null }): Promise<void> => {
+  // name the target access, or stop with the fix
+  const access = getOneKeyrackEnvForAcceptance({ env: process.env });
+
+  // the wake TARGET is always the prep cluster: a test-access AND a prep-access suite both fan out
+  // to the shared prep peer fleet, so 'prep' is the one cluster either access reaches; only prod
+  // is self-contained and never woken.
+  await useWakeOfLivedb({ env: 'prep', reaches: 'via-tunnel' });
+
+  // source the credentials for the run's access once for the run; \`strict\` fails fast if keyrack
+  // is locked or a key is absent
+  useKeyrack({ env: access, mode: 'strict' });
+
+  await autopruneSetup(globalConfig);
+};
+"
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case1] a fresh repo with no useKeyrack copy when: [t0] the tests-node practice is applied then: the jest integration prepare matches snapshot: jest.integration.prepare.ts — after 1`] = `
+"import autopruneSetup from 'test-fns/autoprune.setup.jest';
+
+import { useKeyrack } from './src/infra/useKeyrack.prep';
+import { useWakeOfLivedb } from './src/.test/useWakeOfLivedb';
+
+/**
+ * .what = jest globalSetup for the integration suite; runs once, before jest forks its workers
+ * .why  = jest allows one globalSetup, so it composes all three, in order:
+ *         - wake the shared livedb, so the first query does not cold-start past the timeout
+ *         - source keyrack once for the run, after the wake, so its creds never reach the wake
+ *         - autoprune, with \`globalConfig\` forwarded unchanged
+ * .note = imports are relative: a globalSetup loads before jest's \`@/\` alias exists
+ */
+// biome-ignore lint/style/noDefaultExport: jest globalSetup api requires default export
+export default async (globalConfig: { globalTeardown?: string | null }): Promise<void> => {
+  // the wake TARGET is always the prep cluster: a test-access AND a prep-access suite both fan out
+  // to the shared prep peer fleet, so 'prep' is the one cluster either access reaches; only prod
+  // is self-contained and never woken.
+  await useWakeOfLivedb({ env: 'prep', reaches: 'via-tunnel' });
+
+  // source the test-access credentials once for the run; useKeyrack bars the ec2 metadata
+  // service under declared aws auth, so the instance role cannot stand in
+  useKeyrack({ env: 'test' });
+
+  await autopruneSetup(globalConfig);
+};
+"
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case1] a fresh repo with no useKeyrack copy when: [t0b] the plan a crew reads at upgrade is printed then: the useKeyrack plan lines match snapshot: plan lines — before any fix 1`] = `
+[
+  "  * [FIX_AUTOMATIC] src/infra/useKeyrack.prep.ts",
+  "    ✕ practice:tests-node.best-practice (fix:appliable)",
+]
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case2] a repo with the practice copy at src/.test/ when: [t0] the input (before any fix) then: the files that name the old copy match snapshot: jest.integration.prepare.ts — before 1`] = `
+"import { useKeyrack } from './src/.test/useKeyrack';
+
+// the prior practice prepare, which imports the copy under src/.test/
+export default async (): Promise<void> => {
+  useKeyrack({ env: 'test' });
+};
+"
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case2] a repo with the practice copy at src/.test/ when: [t0] the input (before any fix) then: the files that name the old copy match snapshot: src/.test/useKeyrack.test.ts — before 1`] = `
+"import { useKeyrack } from './useKeyrack';
+
+// a consumer-local test of the practice copy
+test('useKeyrack is a function', () => {
+  expect(typeof useKeyrack).toEqual('function');
+});
+"
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case2] a repo with the practice copy at src/.test/ when: [t0b] the plan a crew reads at upgrade is printed then: the useKeyrack plan lines match snapshot: plan lines — before any fix 1`] = `
+[
+  "  * [FIX_AUTOMATIC] src/.test/useKeyrack.test.ts",
+  "    ✕ practice:tests-node.bad-practice.usekeyrack-outside-src-infra (fix:appliable)",
+  "  * [FIX_AUTOMATIC] src/.test/useKeyrack.ts",
+  "    ✕ practice:tests-node.bad-practice.usekeyrack-outside-src-infra (fix:appliable)",
+  "  * [FIX_AUTOMATIC] src/infra/useKeyrack.prep.ts",
+  "    ✕ practice:tests-node.best-practice (fix:appliable)",
+]
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case2] a repo with the practice copy at src/.test/ when: [t1] the tests-node practice is applied then: the consumer-local test imports the practice copy: src/.test/useKeyrack.test.ts — after 1`] = `
+"import { useKeyrack } from '../infra/useKeyrack.prep';
+
+// a consumer-local test of the practice copy
+test('useKeyrack is a function', () => {
+  expect(typeof useKeyrack).toEqual('function');
+});
+"
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case2] a repo with the practice copy at src/.test/ when: [t1] the tests-node practice is applied then: the jest prepare imports the practice copy: jest.integration.prepare.ts — after 1`] = `
+"import autopruneSetup from 'test-fns/autoprune.setup.jest';
+
+import { useKeyrack } from './src/infra/useKeyrack.prep';
+import { useWakeOfLivedb } from './src/.test/useWakeOfLivedb';
+
+/**
+ * .what = jest globalSetup for the integration suite; runs once, before jest forks its workers
+ * .why  = jest allows one globalSetup, so it composes all three, in order:
+ *         - wake the shared livedb, so the first query does not cold-start past the timeout
+ *         - source keyrack once for the run, after the wake, so its creds never reach the wake
+ *         - autoprune, with \`globalConfig\` forwarded unchanged
+ * .note = imports are relative: a globalSetup loads before jest's \`@/\` alias exists
+ */
+// biome-ignore lint/style/noDefaultExport: jest globalSetup api requires default export
+export default async (globalConfig: { globalTeardown?: string | null }): Promise<void> => {
+  // the wake TARGET is always the prep cluster: a test-access AND a prep-access suite both fan out
+  // to the shared prep peer fleet, so 'prep' is the one cluster either access reaches; only prod
+  // is self-contained and never woken.
+  await useWakeOfLivedb({ env: 'prep', reaches: 'via-tunnel' });
+
+  // source the test-access credentials once for the run; useKeyrack bars the ec2 metadata
+  // service under declared aws auth, so the instance role cannot stand in
+  useKeyrack({ env: 'test' });
+
+  await autopruneSetup(globalConfig);
+};
+"
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case3] a repo with a hand copy at src/utils/ when: [t0] the input (before any fix) then: its bare-call access default matches snapshot: bare-call access default — before 1`] = `
+[
+  "  const env = input?.env ?? ((process.env.ACCESS ?? 'prep') as 'test' | 'prep' | 'prod');",
+]
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case3] a repo with a hand copy at src/utils/ when: [t0] the input (before any fix) then: the hand copy matches snapshot: src/utils/useKeyrack.ts — before 1`] = `
+"import { keyrack } from 'rhachet/keyrack';
+
+// a hand copy at the practice path, which defaults a bare call to prep
+export const useKeyrack = (input?: {
+  env?: 'test' | 'prep' | 'prod';
+  owner?: string;
+}): void => {
+  const env = input?.env ?? ((process.env.ACCESS ?? 'prep') as 'test' | 'prep' | 'prod');
+  keyrack.source({ env, owner: input?.owner ?? 'ehmpath', mode: 'lenient' });
+  process.env.ACCESS = env;
+};
+"
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case3] a repo with a hand copy at src/utils/ when: [t0b] the plan a crew reads at upgrade is printed then: the useKeyrack plan lines match snapshot: plan lines — before any fix 1`] = `
+[
+  "  * [FIX_AUTOMATIC] src/infra/useKeyrack.prep.ts",
+  "    ✕ practice:tests-node.best-practice (fix:appliable)",
+  "  * [FIX_AUTOMATIC] src/utils/useKeyrack.ts",
+  "    ✕ practice:tests-node.bad-practice.usekeyrack-outside-src-infra (fix:appliable)",
+]
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case3] a repo with a hand copy at src/utils/ when: [t1] the tests-node practice is applied then: its bare-call access default matches snapshot: bare-call access default — after 1`] = `
+[
+  "    input?.env ?? asKeyrackEnv({ access: processEnv.ACCESS ?? 'test' });",
+]
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case3] a repo with a hand copy at src/utils/ when: [t1] the tests-node practice is applied then: the command that imported the hand copy imports the practice copy: setProspectsAsExpired.ts — after 1`] = `
+"import { useKeyrack } from '@/src/infra/useKeyrack.prep';
+
+// an operator command that sources creds before it runs
+if (require.main === module) {
+  useKeyrack();
+}
+"
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case4] a repo with a hand copy at src/infra/ when: [t0] the input (before any fix) then: the importers match snapshot: importers — before 1`] = `
+[
+  "import { useKeyrack } from './useKeyrack';
+
+// a consumer-local test of the hand copy
+test('useKeyrack is a function', () => {
+  expect(typeof useKeyrack).toEqual('function');
+});
+",
+  "import { useKeyrack } from '@src/infra/useKeyrack';
+
+// an operator command that imports the hand copy by the legacy alias
+if (require.main === module) {
+  useKeyrack();
+}
+",
+  "import { useKeyrack } from '../../infra/useKeyrack';
+
+// an operator command that imports the hand copy by a relative path
+if (require.main === module) {
+  useKeyrack();
+}
+",
+]
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case4] a repo with a hand copy at src/infra/ when: [t0] the input (before any fix) then: the importers match snapshot: src/infra/useKeyrack.ts — before, removed by the apply 1`] = `
+"import { keyrack } from 'rhachet/keyrack';
+
+// a hand copy outside the practice path
+export const useKeyrack = (input?: { env?: 'test' | 'prep' | 'prod' }): void => {
+  const env = input?.env ?? ((process.env.ACCESS ?? 'test') as 'test' | 'prep' | 'prod');
+  keyrack.source({ env, owner: 'ehmpath', mode: 'lenient' });
+};
+"
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case4] a repo with a hand copy at src/infra/ when: [t0b] the plan a crew reads at upgrade is printed then: the useKeyrack plan lines match snapshot: plan lines — before any fix 1`] = `
+[
+  "  * [FIX_AUTOMATIC] src/infra/useKeyrack.prep.ts",
+  "    ✕ practice:tests-node.best-practice (fix:appliable)",
+  "  * [FIX_AUTOMATIC] src/infra/useKeyrack.test.ts",
+  "    ✕ practice:tests-node.bad-practice.usekeyrack-outside-src-infra (fix:appliable)",
+  "  * [FIX_AUTOMATIC] src/infra/useKeyrack.ts",
+  "    ✕ practice:tests-node.bad-practice.usekeyrack-outside-src-infra (fix:appliable)",
+]
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case4] a repo with a hand copy at src/infra/ when: [t1] the tests-node practice is applied then: the importers match snapshot: importers — after 1`] = `
+[
+  "import { useKeyrack } from './useKeyrack.prep';
+
+// a consumer-local test of the hand copy
+test('useKeyrack is a function', () => {
+  expect(typeof useKeyrack).toEqual('function');
+});
+",
+  "import { useKeyrack } from '@src/infra/useKeyrack.prep';
+
+// an operator command that imports the hand copy by the legacy alias
+if (require.main === module) {
+  useKeyrack();
+}
+",
+  "import { useKeyrack } from '../../infra/useKeyrack.prep';
+
+// an operator command that imports the hand copy by a relative path
+if (require.main === module) {
+  useKeyrack();
+}
+",
+]
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both the practice copy at src/.test/ and a hand copy at src/utils/ when: [t0] the input (before any fix) then: the files the apply rewrites, and the file it removes, match snapshot: jest.integration.prepare.ts — before 1`] = `
+"import { useKeyrack } from './src/.test/useKeyrack';
+
+// the prior practice prepare, which imports the copy under src/.test/
+export default async (): Promise<void> => {
+  useKeyrack({ env: 'test' });
+};
+"
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both the practice copy at src/.test/ and a hand copy at src/utils/ when: [t0] the input (before any fix) then: the files the apply rewrites, and the file it removes, match snapshot: src/.test/useKeyrack.test.ts — before 1`] = `
+"import { useKeyrack } from './useKeyrack';
+
+// a consumer-local test of the practice copy
+test('useKeyrack is a function', () => {
+  expect(typeof useKeyrack).toEqual('function');
+});
+"
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both the practice copy at src/.test/ and a hand copy at src/utils/ when: [t0] the input (before any fix) then: the files the apply rewrites, and the file it removes, match snapshot: src/.test/useKeyrack.ts — before, removed by the apply 1`] = `
+"// the prior practice copy, at the old path under src/.test/
+export const useKeyrack = (input?: { env?: 'test' | 'prep' | 'prod' }): void => {
+  if (input?.env !== 'test') process.env.ACCESS = input?.env;
+};
+"
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both the practice copy at src/.test/ and a hand copy at src/utils/ when: [t0] the input (before any fix) then: the hand copy bare-call access default matches snapshot: bare-call access default — before 1`] = `
+[
+  "  const env = input?.env ?? ((process.env.ACCESS ?? 'prep') as 'test' | 'prep' | 'prod');",
+]
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both the practice copy at src/.test/ and a hand copy at src/utils/ when: [t0b] the plan a crew reads at upgrade is printed then: the useKeyrack plan lines match snapshot: plan lines — before any fix 1`] = `
+[
+  "  * [FIX_AUTOMATIC] src/.test/useKeyrack.test.ts",
+  "    ✕ practice:tests-node.bad-practice.usekeyrack-outside-src-infra (fix:appliable)",
+  "  * [FIX_AUTOMATIC] src/.test/useKeyrack.ts",
+  "    ✕ practice:tests-node.bad-practice.usekeyrack-outside-src-infra (fix:appliable)",
+  "  * [FIX_AUTOMATIC] src/infra/useKeyrack.prep.ts",
+  "    ✕ practice:tests-node.best-practice (fix:appliable)",
+  "  * [FIX_AUTOMATIC] src/utils/useKeyrack.ts",
+  "    ✕ practice:tests-node.bad-practice.usekeyrack-outside-src-infra (fix:appliable)",
+]
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both the practice copy at src/.test/ and a hand copy at src/utils/ when: [t1] the tests-node practice is applied then: the bare-call access default, which moves from prep to test, matches snapshot: bare-call access default — after 1`] = `
+[
+  "    input?.env ?? asKeyrackEnv({ access: processEnv.ACCESS ?? 'test' });",
+]
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both the practice copy at src/.test/ and a hand copy at src/utils/ when: [t1] the tests-node practice is applied then: the command that imported the hand copy imports the practice copy: setProspectsAsExpired.ts — after 1`] = `
+"import { useKeyrack } from '@/src/infra/useKeyrack.prep';
+
+// an operator command that sources creds before it runs
+if (require.main === module) {
+  useKeyrack();
+}
+"
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both the practice copy at src/.test/ and a hand copy at src/utils/ when: [t1] the tests-node practice is applied then: the rewritten files match snapshot: jest.integration.prepare.ts — after 1`] = `
+"import autopruneSetup from 'test-fns/autoprune.setup.jest';
+
+import { useKeyrack } from './src/infra/useKeyrack.prep';
+import { useWakeOfLivedb } from './src/.test/useWakeOfLivedb';
+
+/**
+ * .what = jest globalSetup for the integration suite; runs once, before jest forks its workers
+ * .why  = jest allows one globalSetup, so it composes all three, in order:
+ *         - wake the shared livedb, so the first query does not cold-start past the timeout
+ *         - source keyrack once for the run, after the wake, so its creds never reach the wake
+ *         - autoprune, with \`globalConfig\` forwarded unchanged
+ * .note = imports are relative: a globalSetup loads before jest's \`@/\` alias exists
+ */
+// biome-ignore lint/style/noDefaultExport: jest globalSetup api requires default export
+export default async (globalConfig: { globalTeardown?: string | null }): Promise<void> => {
+  // the wake TARGET is always the prep cluster: a test-access AND a prep-access suite both fan out
+  // to the shared prep peer fleet, so 'prep' is the one cluster either access reaches; only prod
+  // is self-contained and never woken.
+  await useWakeOfLivedb({ env: 'prep', reaches: 'via-tunnel' });
+
+  // source the test-access credentials once for the run; useKeyrack bars the ec2 metadata
+  // service under declared aws auth, so the instance role cannot stand in
+  useKeyrack({ env: 'test' });
+
+  await autopruneSetup(globalConfig);
+};
+"
+`;
+
+exports[`tests-node useKeyrack converge (#734) given: [case5] a repo with both the practice copy at src/.test/ and a hand copy at src/utils/ when: [t1] the tests-node practice is applied then: the rewritten files match snapshot: src/.test/useKeyrack.test.ts — after 1`] = `
+"import { useKeyrack } from '../infra/useKeyrack.prep';
+
+// a consumer-local test of the practice copy
+test('useKeyrack is a function', () => {
+  expect(typeof useKeyrack).toEqual('function');
+});
+"
+`;

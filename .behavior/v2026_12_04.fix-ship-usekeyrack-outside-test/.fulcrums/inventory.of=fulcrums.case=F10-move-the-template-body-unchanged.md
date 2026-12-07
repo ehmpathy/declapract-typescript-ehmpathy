@@ -1,0 +1,21 @@
+# F10 · the template body moves unchanged; concerns about its pre-extant code ride the rhachet generic `useKeyrack`
+
+- fork, raised by five peer lanes on execution against code this fix moved but did not author:
+  - six exports in one file (`rule.require.single-responsibility`, `rule.require.sync-filename-opname`)
+  - `export*` / `splice*` / `has*` / `read*` verbs (`rule.require.get-set-gen-verbs`)
+  - the unvalidated `ACCESS` cast; `CI` read by truthiness
+  - inline decode in `spliceAwsStaticCredsIntoEnv`, the catch's error coercion, the `env` / `mode` resolution
+  - the `other` exec fault rethrown raw; every non-zero exit read as a stale sso login
+  - an orchestrator integration test against a real keyrack
+  - option a: split, rename, and add guards to the template in this patch
+  - option b: move the body unchanged, apart from the one `ACCESS` pin line (#917, F6), and route the rest to the change that replaces the body
+- taken: b
+  - `git show HEAD:…/src/.test/useKeyrack.ts` has all six exports, every verb, the cast, and the `CI` read. this fix authored none of them
+  - the wish bounds this work as a `fix(tests-node):` patch whose converge is "a path change, not a rewrite"; a split into six files multiplies the converge (six best-practice paths, six bad-practice targets) and renames exports other templates import (`exportAwsCredentialsFromSsoProfile` in `catch-cause-narrowed`)
+  - the wish's own contract names the successor: rhachet's generic `useKeyrack`, after which the practice imports it from rhachet rather than ship a copy. the split, the verbs, and the guards land once there; done here, they would be rewritten again at that import
+  - comment-only defects in the moved body (shouted words, repo names) were fixed in place: they change no behavior and no export
+- rework: clean — each concern is a later, independent change to one file
+- confidence 78%:
+  - the `ACCESS` cast is the one with a behavior edge: now that commands call it, `ACCESS=dev` would hand `dev` to `keyrack.source`. what keyrack does with an env its manifest lacks is not verified on this route; the dream asks for a loud error of our own, so the outcome never rests on keyrack
+- where: `src/practices/tests-node/best-practice/src/infra/useKeyrack.prep.ts`; caught as `.dream/v2026_12_04.feat.split-and-guard-the-usekeyrack-template.md`
+- verdict: _awaits the commander's pr review_
