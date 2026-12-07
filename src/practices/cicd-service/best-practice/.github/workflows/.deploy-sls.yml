@@ -113,6 +113,7 @@ jobs:
         run: npm run prepare:rhachet --if-present
 
       - name: vpc:tunnel:open
+        id: vpc-tunnel-open
         if: inputs.needs-vpn-for-acceptance
         run: npx rhx use.vpc.tunnel --env ${{ inputs.access }}
 
@@ -133,6 +134,15 @@ jobs:
         with:
           pagerduty-integration-key: "${{ secrets.pagerduty-integration-key }}"
           pagerduty-dedup-key: github_workflow_failed
+
+      # end the ssm session the open started. always() runs it on a cancel too; the gate skips it when the
+      # open never ran. continue-on-error + timeout keep a failed or hung close off the job's conclusion.
+      # the close needs a ghlitch and a declastruct-aws that support --close; below them the step fails visible.
+      - name: vpc:tunnel:close
+        if: always() && contains(fromJSON('["success","failure","cancelled"]'), steps.vpc-tunnel-open.outcome)
+        continue-on-error: true
+        timeout-minutes: 2
+        run: npx rhx use.vpc.tunnel --env ${{ inputs.access }} --close
 
   prune:
     runs-on: ubuntu-24.04

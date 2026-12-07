@@ -1,0 +1,14 @@
+slug: 'drive-close-vpc-tunnel-route'
+source: 'peer:human'
+status:
+  choice: 'inflight'
+  reason: 'drive started'
+why:
+  ask: 'hi, please drive'
+  purpose: 'deliver ehmpathy/declapract-typescript-ehmpathy#970: cicd jobs close their vpc tunnel ssm session when a job ends'
+  benefit: 'no ssm session leaks past a cicd job'
+what:
+  outcome: 'route complete; cicd practice templates close the tunnel in an always-run step; pr fix(practs) green'
+how:
+  task: 'drive stones 1.vision, 5.1.execution, 5.3.verification'
+  gate: 'rhx route.drive reports route complete; ci green'
