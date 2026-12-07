@@ -12,7 +12,8 @@
 
 - (b). no concern here ships a harm, each is graded `better`, and the repair stands in the code:
   - r2.1 — the yield labels now read `snapped` (current `5.3.verification.yield.md`)
-  - r5.1 — outside the wish's scope: the pr body flags the `.js`/`require()` scan to the commander
+  - r5.1 — outside the wish's scope: the commander ruled the `.js`/`require()` scan out of #999; it
+    is reverted and caught as a reseed dream
   - r7.1 — `[case${index + 1}]` in `practiceTemplateImportsDeclared`
   - r7.2 — the bare-call cases read `[case3]` then `[case4]`
   - r7.3 — the bare-call and case1 `then` blocks are split, one fact each
