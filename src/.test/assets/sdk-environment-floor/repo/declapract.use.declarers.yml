@@ -1,0 +1,11 @@
+# .note = the every-declarer cell symlinks `declarations` to ../../declarations, which
+#         carries only the practices that declare sdk-environment
+declarations: 'declarations/declapract.declare.yml'
+useCase: sdk-environment-declarers
+variables:
+  projectName: svc-example
+  organizationName: ehmpathy
+  infrastructureNamespaceId: 'testns'
+  awsAccountId:
+    prep: '123456789012'
+    prod: '123456789012'
