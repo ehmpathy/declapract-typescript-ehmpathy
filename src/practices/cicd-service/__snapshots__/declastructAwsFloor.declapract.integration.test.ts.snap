@@ -1,0 +1,65 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`cicd-service declastruct-aws floor, end to end given: [case1] a pin below the floor is lifted to the floor when: [t0] the cicd-service declaration is applied then: the three pins of the file are as snapped, before and after: pins after 1`] = `
+{
+  "declastruct": "1.9.2",
+  "declastruct-aws": "1.13.3",
+  "declastruct-unix-network": "1.1.0",
+}
+`;
+
+exports[`cicd-service declastruct-aws floor, end to end given: [case1] a pin below the floor is lifted to the floor when: [t0] the cicd-service declaration is applied then: the three pins of the file are as snapped, before and after: pins before 1`] = `
+{
+  "declastruct": "1.9.2",
+  "declastruct-aws": "1.11.0",
+  "declastruct-unix-network": "1.1.0",
+}
+`;
+
+exports[`cicd-service declastruct-aws floor, end to end given: [case2] a pin at the floor is kept when: [t0] the cicd-service declaration is applied then: the three pins of the file are as snapped, before and after: pins after 1`] = `
+{
+  "declastruct": "1.9.2",
+  "declastruct-aws": "1.13.3",
+  "declastruct-unix-network": "1.1.0",
+}
+`;
+
+exports[`cicd-service declastruct-aws floor, end to end given: [case2] a pin at the floor is kept when: [t0] the cicd-service declaration is applied then: the three pins of the file are as snapped, before and after: pins before 1`] = `
+{
+  "declastruct": "1.9.2",
+  "declastruct-aws": "1.13.3",
+  "declastruct-unix-network": "1.1.0",
+}
+`;
+
+exports[`cicd-service declastruct-aws floor, end to end given: [case3] a pin above the floor is kept when: [t0] the cicd-service declaration is applied then: the three pins of the file are as snapped, before and after: pins after 1`] = `
+{
+  "declastruct": "1.9.2",
+  "declastruct-aws": "1.14.0",
+  "declastruct-unix-network": "1.1.0",
+}
+`;
+
+exports[`cicd-service declastruct-aws floor, end to end given: [case3] a pin above the floor is kept when: [t0] the cicd-service declaration is applied then: the three pins of the file are as snapped, before and after: pins before 1`] = `
+{
+  "declastruct": "1.9.2",
+  "declastruct-aws": "1.14.0",
+  "declastruct-unix-network": "1.1.0",
+}
+`;
+
+exports[`cicd-service declastruct-aws floor, end to end given: [case4] a linked pin is kept when: [t0] the cicd-service declaration is applied then: the three pins of the file are as snapped, before and after: pins after 1`] = `
+{
+  "declastruct": "1.9.2",
+  "declastruct-aws": "link:../declastruct-aws",
+  "declastruct-unix-network": "1.1.0",
+}
+`;
+
+exports[`cicd-service declastruct-aws floor, end to end given: [case4] a linked pin is kept when: [t0] the cicd-service declaration is applied then: the three pins of the file are as snapped, before and after: pins before 1`] = `
+{
+  "declastruct": "1.9.2",
+  "declastruct-aws": "link:../declastruct-aws",
+  "declastruct-unix-network": "1.1.0",
+}
+`;
