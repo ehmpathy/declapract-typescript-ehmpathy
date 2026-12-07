@@ -2115,7 +2115,7 @@ describe('repo skills', () => {
 
       then('a ConstraintError names the flag, never a bare exit 1', () => {
         expect(result.status).toEqual(2);
-        expect(result.stderr).toContain('✋ ConstraintError: --from needs a value (see --help)');
+        expect(result.stderr).toContain('✋ ConstraintError: --from needs a value');
         expect(result.stdout).toEqual('');
         expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — a value flag with no value');
       });
@@ -2128,7 +2128,7 @@ describe('repo skills', () => {
 
       then('a ConstraintError names the flag that lacks its value, exit 2', () => {
         expect(result.status).toEqual(2);
-        expect(result.stderr).toContain('✋ ConstraintError: --from needs a value (see --help)');
+        expect(result.stderr).toContain('✋ ConstraintError: --from needs a value');
         expect(result.stdout).toEqual('');
         expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — a flag where a value belongs');
       });

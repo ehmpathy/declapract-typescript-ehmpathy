@@ -34,7 +34,8 @@ require_value() {
   local flag="${1#flag=}"
   local value="${2#value=}"
   if [[ -z "$value" || "$value" == --* ]]; then
-    echo "✋ ConstraintError: $flag needs a value (see --help)" >&2
+    echo "✋ ConstraintError: $flag needs a value" >&2
+    echo "   └─ fix: pass a value after $flag, or run with --help" >&2
     exit 2
   fi
 }
@@ -65,7 +66,7 @@ done
 # fail fast on bad input, each with its fix
 if [[ -z "$FROM" || -z "$DEP" ]]; then
   echo "✋ ConstraintError: --from and --dep are both required" >&2
-  echo "   └─ e.g. rhx dep.copy.get --from . --dep declastruct-aws" >&2
+  echo "   └─ fix: pass both, e.g. rhx dep.copy.get --from . --dep declastruct-aws" >&2
   exit 2
 fi
 if [[ ! -e "$FROM" ]]; then
