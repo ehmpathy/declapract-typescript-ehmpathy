@@ -67,8 +67,9 @@ describe('cicd-service declastruct-aws floor, end to end', () => {
         ],
       });
 
-      const emitted = useBeforeAll(async () => {
-        const pkgPath = path.join(tempDir, 'package.json');
+      // the scene: a consumer package.json that carries the pins of the case
+      const pkgPath = path.join(tempDir, 'package.json');
+      beforeAll(async () => {
         await fs.writeFile(
           pkgPath,
           JSON.stringify(
@@ -81,14 +82,17 @@ describe('cicd-service declastruct-aws floor, end to end', () => {
             2,
           ),
         );
-        await executeApply({
-          config: path.join(tempDir, 'declapract.use.rds.yml'),
-          file: 'package.json',
-        });
-        return JSON.parse(await fs.readFile(pkgPath, 'utf-8'));
-      }, 170_000);
+      });
 
       when('[t0] the cicd-service declaration is applied', () => {
+        const emitted = useBeforeAll(async () => {
+          await executeApply({
+            config: path.join(tempDir, 'declapract.use.rds.yml'),
+            file: 'package.json',
+          });
+          return JSON.parse(await fs.readFile(pkgPath, 'utf-8'));
+        }, 170_000);
+
         then(`declastruct-aws reads ${thisCase.expect.declastructAws}`, () => {
           expect(emitted.devDependencies['declastruct-aws']).toEqual(
             thisCase.expect.declastructAws,

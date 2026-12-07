@@ -2005,6 +2005,11 @@ describe('repo skills', () => {
         expect(result.stdout).toContain('pkgs/pkg-a/node_modules/fake-dep/package.json');
         expect(asMasked({ text: result.stdout })).toMatchSnapshot('dep.copy.get — the nested copy via a symlink, stdout');
       });
+
+      then('the banner names the symlinked --from, on stderr', () => {
+        expect(result.stdout).not.toContain('🐚');
+        expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — the nested copy via a symlink, stderr');
+      });
     });
 
     when('[t2] the dep is absent', () => {
@@ -2046,7 +2051,12 @@ describe('repo skills', () => {
         expect(result.stderr).not.toContain('is not reachable');
         expect(result.stdout).toEqual('');
         expect(result.stderr).toContain('Invalid package config'); // node's own error reaches stderr, above the fix line
-        expect(asMasked({ text: result.stderr }).split('\n').filter((line) => line.startsWith('💥') || line.includes('└─ fix:'))).toMatchSnapshot('dep.copy.get — a package.json that is not json');
+        // the full stderr, masked: the temp dir, the node version line, and the node stack frames vary per host
+        const stderrStable = asMasked({ text: result.stderr })
+          .split('\n')
+          .filter((line) => !/^\s+at /.test(line) && !/^Node\.js v/.test(line))
+          .join('\n');
+        expect(stderrStable).toMatchSnapshot('dep.copy.get — a package.json that is not json');
       });
     });
 
@@ -2065,6 +2075,11 @@ describe('repo skills', () => {
         expect(result.status).toEqual(0);
         expect(result.stdout).toContain('version: 2.0.0');
         expect(asMasked({ text: result.stdout })).toMatchSnapshot('dep.copy.get — rhx selectors forwarded, stdout');
+      });
+
+      then('the banner on stderr does not leak the forwarded selectors', () => {
+        expect(result.stderr).not.toContain('--repo');
+        expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — rhx selectors forwarded, stderr');
       });
     });
 
@@ -2129,6 +2144,76 @@ describe('repo skills', () => {
         expect(result.stderr).toContain("✋ ConstraintError: unknown arg '--frm'");
         expect(result.stdout).toEqual('');
         expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — an unknown arg');
+      });
+    });
+  });
+
+  given('[case12] dep.copy.get, in a git repo run from a subdir below the git root', () => {
+    /**
+     * .what = a git repo with one copy of `fake-dep` beside a skill file, run from a subdir of the repo
+     * .why  = the skill's contract trims a path of the git root, not of the cwd; only a run from a
+     *         subdir tells the two apart (a cwd-as-root trim would read `skills/use.ts`)
+     */
+    const scene = useBeforeAll(async () => {
+      const dir = genTempDir({ slug: 'skill-dep-copy-get-git', git: true });
+      const put = async (input: { rel: string; content: string }) => {
+        await fs.mkdir(path.dirname(path.join(dir, input.rel)), { recursive: true });
+        await fs.writeFile(path.join(dir, input.rel), input.content);
+      };
+      await put({ rel: 'pkgs/pkg-a/node_modules/fake-dep/package.json', content: JSON.stringify({ name: 'fake-dep', version: '1.0.0' }) });
+      await put({ rel: 'pkgs/pkg-a/skills/use.ts', content: '// a skill file\n' });
+      return { dir };
+    });
+
+    const asMasked = (input: { text: string }): string =>
+      stripVTControlCharacters(input.text)
+        .replaceAll(realpathSync(scene.dir), '<dir>')
+        .replaceAll(scene.dir, '<dir>');
+
+    when('[t0] the dep is asked from a subdir of the repo', () => {
+      const result = useBeforeAll(async () =>
+        runSkill({
+          skill: 'dep.copy.get',
+          args: ['--from', path.join(scene.dir, 'pkgs', 'pkg-a', 'skills', 'use.ts'), '--dep', 'fake-dep'],
+          cwd: path.join(realpathSync(scene.dir), 'pkgs'),
+          stdin: null,
+          env: {},
+        }),
+      );
+
+      then('the paths are trimmed of the git root, never of the cwd, exit 0', () => {
+        expect(result.status).toEqual(0);
+        expect(result.stdout).toContain('from: pkgs/pkg-a/skills/use.ts');
+        expect(result.stdout).toContain('loads: pkgs/pkg-a/node_modules/fake-dep/package.json');
+        expect(asMasked({ text: result.stdout })).toMatchSnapshot('dep.copy.get — git root, from a subdir, stdout');
+      });
+    });
+
+    when('[t1] git rev-parse fails for a reason other than "not a git repository"', () => {
+      /**
+       * .mock = `git rev-parse`, via a shim on PATH that fails it and passes every other call
+       * .why  = a broken git (a permission fault, a corrupt .git) cannot be made portably by real input
+       * .real = [t0] runs the real `git rev-parse --show-toplevel`
+       */
+      const result = useBeforeAll(async () => {
+        const shim = await genGitShim({
+          dir: path.join(scene.dir, '.shim-rev-parse'),
+          subcommand: 'rev-parse',
+        });
+        return runSkill({
+          skill: 'dep.copy.get',
+          args: ['--from', path.join(scene.dir, 'pkgs', 'pkg-a', 'skills', 'use.ts'), '--dep', 'fake-dep'],
+          cwd: realpathSync(scene.dir),
+          stdin: null,
+          env: { PATH: `${shim.dir}:${process.env.PATH}` },
+        });
+      });
+
+      then('a MalfunctionError names the git fault, exit 1, with stdout empty', () => {
+        expect(result.status).toEqual(1);
+        expect(result.stdout).toEqual('');
+        expect(result.stderr).toContain('💥 MalfunctionError: git rev-parse failed');
+        expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — git rev-parse failed');
       });
     });
   });
