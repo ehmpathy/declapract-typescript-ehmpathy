@@ -91,3 +91,8 @@
 {"stone":"5.1.execution.from_vision","status":"absorbed","reason":"absorbed review.peer: arch-hazards-behavior"}
 {"stone":"5.1.execution.from_vision","status":"absorbed","reason":"absorbed review.peer: behavior-intent-coverage"}
 {"stone":"5.1.execution.from_vision","status":"absorbed","reason":"absorbed review.peer: ergo-friction-hazards"}
+{"stone":"5.1.execution.from_vision","status":"arrived","reason":"entered guard reviews"}
+{"stone":"5.1.execution.from_vision","status":"blocked","blocker":"review.peer","reason":"blockers exceed threshold (1 > 0)"}
+{"stone":"5.1.execution.from_vision","status":"conceded","reviewer":"ergo-friction-hazards","about":"blocker.1","given":"5.1.execution.from_vision._.review.i002.198fd1abbf97a1ab8f.r009._.given.by_peer.ergo-friction-hazards.md","severity":"better","reason":"conceded review.peer: ergo-friction-hazards blocker.1 (better)"}
+{"stone":"5.1.execution.from_vision","status":"conceded","reviewer":"ergo-friction-hazards","about":"nitpick.1","given":"5.1.execution.from_vision._.review.i002.198fd1abbf97a1ab8f.r009._.given.by_peer.ergo-friction-hazards.md","severity":"better","reason":"conceded review.peer: ergo-friction-hazards nitpick.1 (better)"}
+{"stone":"5.1.execution.from_vision","status":"absorbed","reason":"absorbed review.peer: ergo-friction-hazards"}

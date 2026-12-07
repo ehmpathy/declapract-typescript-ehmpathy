@@ -18,8 +18,10 @@
 #   --dep    the package name to look up (required)
 #
 # guarantee:
-#   - stdout carries the answer alone: the realpath of --from, the dep's package.json
-#     realpath, and its version; the banner goes to stderr, so stdout pipes clean
+#   - stdout carries the answer alone: from, loads, and version; the banner goes to
+#     stderr, so stdout pipes clean
+#   - from and loads are the realpaths of --from and the dep's package.json, trimmed
+#     of the git root where they sit under it, so a path reads the same on any clone
 #   - exit 0 = found; 1 = malfunction, a fault other than an absent dep
 #     (node's own error is printed); 2 = bad input, or the dep is not reachable from --from
 ######################################################################
@@ -118,6 +120,6 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 } >&2
 
 # the answer, on stdout; the repo root is trimmed from paths for display only
-echo "from (realpath): $(asRepoRelative path="$FROM_REAL" root="$ROOT")"
+echo "from: $(asRepoRelative path="$FROM_REAL" root="$ROOT")"
 echo "loads: $(asRepoRelative path="$PKG_REAL" root="$ROOT")"
 echo "version: $VERSION"

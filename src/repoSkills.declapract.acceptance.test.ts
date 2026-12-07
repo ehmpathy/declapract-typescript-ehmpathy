@@ -2042,6 +2042,7 @@ describe('repo skills', () => {
         expect(result.status).toEqual(1);
         expect(result.stderr).toContain('💥 MalfunctionError');
         expect(result.stderr).not.toContain('is not reachable');
+        expect(result.stderr).toContain('Invalid package config'); // node's own error reaches stderr, above the fix line
         expect(asMasked({ text: result.stderr }).split('\n').filter((line) => line.startsWith('💥') || line.includes('└─ fix:'))).toMatchSnapshot('dep.copy.get — a package.json that is not json');
       });
     });
