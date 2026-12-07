@@ -19,7 +19,6 @@ clean. one more temp tree and one snapshot with a masked absolute path.
 
 65%. the residual doubt is a reviewer who wants every line of the helper under a test.
 
-## what the commander rules
+## verdict
 
-- keep B: no action
-- choose A: the driver builds the case with a second temp dir above the repo
+closed, option A. two reviewers showed that the realpath walk makes the case hermetic: a symlink inside the temp repo that points at a second temp tree. built as `[case12][t2]` of `src/repoSkills.declapract.acceptance.test.ts`, with stdout and stderr snapped and the second tree masked `<ext>`. the driver's first take was wrong.
