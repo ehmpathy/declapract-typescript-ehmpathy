@@ -17,5 +17,5 @@
 - rework: clean — each concern is a later, independent change to one file
 - confidence 78%:
   - the `ACCESS` cast is the one with a behavior edge: now that commands call it, `ACCESS=dev` would hand `dev` to `keyrack.source`. what keyrack does with an env its manifest lacks is not verified on this route; the dream asks for a loud error of our own, so the outcome never rests on keyrack
-- where: `src/practices/tests-node/best-practice/src/utils/useKeyrack.ts`; caught as `.dream/v2026_12_04.feat.split-and-guard-the-usekeyrack-template.md`
+- where: `src/practices/tests-node/best-practice/src/infra/useKeyrack.prep.ts`; caught as `.dream/v2026_12_04.feat.split-and-guard-the-usekeyrack-template.md`
 - verdict: _awaits the commander's pr review_

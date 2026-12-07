@@ -1,6 +1,6 @@
 import { given, then, when } from 'test-fns';
 
-import { isUseKeyrackOutsideSrcUtils } from './isUseKeyrackOutsideSrcUtils';
+import { isUseKeyrackOutsideSrcInfra } from './isUseKeyrackOutsideSrcInfra';
 
 const TEST_CASES = [
   { description: 'the old practice path, a file', given: 'src/.test/useKeyrack.ts', expect: true },
@@ -18,12 +18,12 @@ const TEST_CASES = [
   { description: 'the local test beside a copy', given: 'src/.test/useKeyrack.test.ts', expect: false },
 ];
 
-describe('isUseKeyrackOutsideSrcUtils', () => {
+describe('isUseKeyrackOutsideSrcInfra', () => {
   TEST_CASES.forEach((thisCase) =>
     given(`[case] ${thisCase.description}`, () => {
       when('[t0] the path is checked', () => {
         then(`it answers ${thisCase.expect}`, () => {
-          expect(isUseKeyrackOutsideSrcUtils({ path: thisCase.given })).toEqual(thisCase.expect);
+          expect(isUseKeyrackOutsideSrcInfra({ path: thisCase.given })).toEqual(thisCase.expect);
         });
       });
     }),

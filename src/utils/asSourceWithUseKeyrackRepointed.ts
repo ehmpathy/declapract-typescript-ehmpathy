@@ -2,7 +2,7 @@ import { posix } from 'node:path';
 
 import ts from '@typescript/typescript6';
 
-import { isUseKeyrackOutsideSrcUtils } from './isUseKeyrackOutsideSrcUtils';
+import { isUseKeyrackOutsideSrcInfra } from './isUseKeyrackOutsideSrcInfra';
 
 /**
  * .what = the `@/src/` and `@src/` aliases, each a root at `src/`
@@ -92,7 +92,7 @@ const getAllModuleSpecifiers = (input: {
  * .what = the repo-relative path a specifier names, from the file that imports it; null for a
  *         package specifier
  * .why  = alias and relative specifiers name one file in two shapes; resolved to one repo path,
- *         one predicate decides whether the import names a copy outside `src/utils/`
+ *         one predicate decides whether the import names a copy other than the practice copy
  */
 const asSpecifierTargetPath = (input: {
   specifier: string;
@@ -106,10 +106,11 @@ const asSpecifierTargetPath = (input: {
 };
 
 /**
- * .what = the specifier that names `src/utils/useKeyrack` from the file, in the form the file used
+ * .what = the specifier that names `src/infra/useKeyrack.prep` from the file, in the form the file
+ *         used
  * .why  = an alias import stays an alias import; a relative import stays relative
  */
-const asSpecifierAtSrcUtils = (input: {
+const asSpecifierOfPracticeCopy = (input: {
   specifier: string;
   relativeFilePath: string;
 }): string => {
@@ -124,18 +125,18 @@ const asSpecifierAtSrcUtils = (input: {
 };
 
 /**
- * .what = whether a specifier names a `useKeyrack` copy outside `src/utils/`, from the file
+ * .what = whether a specifier names a `useKeyrack` copy other than the practice copy, from the file
  */
-const isSpecifierOfCopyOutsideSrcUtils = (input: {
+const isSpecifierOfCopyOutsideSrcInfra = (input: {
   specifier: string;
   relativeFilePath: string;
 }): boolean => {
   const target = asSpecifierTargetPath(input);
-  return target !== null && isUseKeyrackOutsideSrcUtils({ path: target });
+  return target !== null && isUseKeyrackOutsideSrcInfra({ path: target });
 };
 
 /**
- * .what = the span inside a specifier's quotes, with the text that repoints it to `src/utils/`
+ * .what = the span inside a specifier's quotes, with the text that repoints it to the practice copy
  */
 const asSpanRepointed = (input: {
   literal: ts.StringLiteralLike;
@@ -144,20 +145,20 @@ const asSpanRepointed = (input: {
 }): { start: number; end: number; text: string } => ({
   start: input.literal.getStart(input.file) + 1,
   end: input.literal.getEnd() - 1,
-  text: asSpecifierAtSrcUtils({
+  text: asSpecifierOfPracticeCopy({
     specifier: input.literal.text,
     relativeFilePath: input.relativeFilePath,
   }),
 });
 
 /**
- * .what = every import of a `useKeyrack` copy outside `src/utils/`, repointed at
- *         `src/utils/useKeyrack`
- * .why  = the converge removes the copy at `src/.test/` or a hand copy such as `src/infra/`; each
+ * .what = every import of a `useKeyrack` copy other than the practice copy, repointed at
+ *         `src/infra/useKeyrack.prep`
+ * .why  = the converge removes the copy at `src/.test/` or a hand copy such as `src/utils/`; each
  *         file that imported it must then import the practice copy, or the repo fails `tsc`
  * .note = the parser finds each import position, so a comment or a string that names the same path
- *         is data and is never rewritten. a fixed point: the output names no copy outside
- *         `src/utils/`, so a second call changes naught
+ *         is data and is never rewritten. a fixed point: the output names only the practice copy,
+ *         so a second call changes naught
  */
 export const asSourceWithUseKeyrackRepointed = (input: {
   contents: string;
@@ -171,9 +172,9 @@ export const asSourceWithUseKeyrackRepointed = (input: {
     ts.ScriptKind.TS,
   );
 
-  // each import position that names a copy outside src/utils/
+  // each import position that names a copy other than the practice copy
   const literals = getAllModuleSpecifiers({ node: file, file }).filter((literal) =>
-    isSpecifierOfCopyOutsideSrcUtils({
+    isSpecifierOfCopyOutsideSrcInfra({
       specifier: literal.text,
       relativeFilePath: input.relativeFilePath,
     }),

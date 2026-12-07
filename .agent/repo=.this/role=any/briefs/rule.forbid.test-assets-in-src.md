@@ -51,8 +51,10 @@ creds with it, and so do the schema connection config and each operator command.
 
 - it can not live at `src/.test/assets/`: an operator command is a non-dot `src/**` path, and the
   last enforcement line below forbids it to import a test asset
-- so it lives at a prod path, `src/utils/`, under two guards that cover what this rule protects:
-  - `tsconfig.build.json` excludes it by path, so the build drops it while no built file imports it
+- so it lives at a prod path, `src/infra/useKeyrack.prep.ts` (an infra boundary: it reaches keyrack
+  and the aws cli), under two guards that cover what this rule protects:
+  - its `.prep.ts` suffix: `tsconfig.build.json` excludes every `**/*.prep.ts` the way it excludes
+    `**/*.test.ts`, so the build drops it with no per-file line
   - its header names it local-only, so no reader takes it for prod code
 - the exclude drops a root; a built file that imports the util still compiles it in. the review of
   that import is a reader's, until a lint rule on deployed code lands (the open dream
@@ -92,18 +94,26 @@ best-practice/src/.test/assets/useWakeOfLivedb.ts   # only the jest prepare impo
 best-practice/src/.test/assets/probeTestDb.ts
 ```
 
-### 👍 good — a local-only util at a prod path, excluded from the build
+### 👍 good — a local-only util at a prod path, excluded from the build by its suffix
 
 ```
-best-practice/src/utils/useKeyrack.ts   # jest prepares, connection config, and commands import it
+best-practice/src/infra/useKeyrack.prep.ts   # jest prepares, connection config, and commands import it
+best-practice/tsconfig.build.json            # "exclude": [..., "**/*.test.ts", "**/*.prep.ts"]
+```
+
+### 👎 bad — a local-only util excluded by its own path
+
+```
 best-practice/tsconfig.build.json       # "exclude": [..., "src/utils/useKeyrack.ts"]
 ```
+
+a per-file exclude must be added for each new local-only util, and is forgotten. the suffix covers
+the whole class.
 
 ### the precedent to look at, never conform to
 
 a peer repo may place a util at `src/utils/` that only its jest env imports. that is the mis-file
-this rule forbids, even where the practice ships a local-only util of the same name there: the test
-is who imports it, never what it is called or where a peer put it.
+this rule forbids: the test is who imports it, never what it is called or where a peer put it.
 
 ## .enforcement
 
@@ -113,8 +123,8 @@ is who imports it, never what it is called or where a peer put it.
   (relocate to `src/.test/assets/`)
 - a prod path (`src/**`, non-dot) that imports a test-only asset = **blocker** (the dependency the
   mis-file invites)
-- a local-only util at a prod path with no `tsconfig.build.json` exclude = **blocker** (it ships in
-  the artifact)
+- a local-only util at a prod path with no `.prep.ts` suffix = **blocker** (it ships in the
+  artifact); a per-file `tsconfig.build.json` exclude in place of the suffix = **nitpick**
 - a local-only util that the artifact imports = **blocker**, found by review (it is a prod asset; it
   must not import local-only machinery such as keyrack)
 

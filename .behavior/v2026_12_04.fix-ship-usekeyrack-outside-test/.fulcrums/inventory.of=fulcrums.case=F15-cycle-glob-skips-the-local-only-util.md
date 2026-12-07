@@ -9,4 +9,4 @@
 - rework: clean — the glob is one string in one package.json, with its snapshots
 - confidence 80%, low because the glob names one file; a second local-only util would extend it
 - where: `src/practices/lint/best-practice/package.json`
-- verdict: _awaits the commander's pr review_
+- verdict: overruled by the commander in PR #968 review — the cycle glob is `'src/**/!(*.test|*.prep).ts'`, which skips every `*.prep.ts` by suffix and names no file; the util ships at `src/infra/useKeyrack.prep.ts`

@@ -11,3 +11,4 @@
   - an `exclude` only drops a root; a handler that imports the file still compiles it in. this keeps the norm clean (0 of 20 handlers import it), not the edge — the edge is the dream's lint
   - `tsconfig.build.json` is an `EQUALS` template, so every adopter's file gains the line on its next upgrade
 - where: `src/practices/typescript-node/best-practice/tsconfig.build.json`
+- verdict: overruled by the commander in PR #968 review — the build drops every `*.prep.ts`; `tsconfig.build.json` excludes `"**/*.prep.ts"` the way it excludes `"**/*.test.ts"`, and no per-file line remains. the file ships at `src/infra/useKeyrack.prep.ts`

@@ -2,10 +2,11 @@ import type { FileCheckFunction, FileFixFunction } from 'declapract';
 
 import { asSourceWithUseKeyrackRepointed } from '../../../../../../utils/asSourceWithUseKeyrackRepointed';
 import { isDeferredToDeprecatedDirMove } from '../../../../../../utils/isDeferredToDeprecatedDirMove';
-import { isUseKeyrackOutsideSrcUtils } from '../../../../../../utils/isUseKeyrackOutsideSrcUtils';
+import { isUseKeyrackOutsideSrcInfra } from '../../../../../../utils/isUseKeyrackOutsideSrcInfra';
 
 /**
- * .what = flags a `useKeyrack` copy outside `src/utils/`, and each source file that imports one
+ * .what = flags a `useKeyrack` copy other than `src/infra/useKeyrack.prep.ts`, and each source file
+ *         that imports one
  * .why  = `tests-node` ships `useKeyrack` at `src/infra/useKeyrack.prep.ts`, so jest, the connection
  *         config, and every operator command share one copy, and each fix to it lands once (#734)
  * .note = the practice-owned jest prepares sit at the repo root, outside `src/**`, so this never
@@ -19,7 +20,7 @@ export const check: FileCheckFunction = (contents, context) => {
     throw new Error('deferred to peer dir-move this pass');
 
   // a copy outside src/infra/useKeyrack.prep is the bad practice itself
-  if (isUseKeyrackOutsideSrcUtils({ path: relativeFilePath })) return; // matches bad practice
+  if (isUseKeyrackOutsideSrcInfra({ path: relativeFilePath })) return; // matches bad practice
 
   // a file that imports a copy outside src/infra/useKeyrack.prep
   if (!contents) throw new Error('does not match bad practice');
@@ -33,7 +34,7 @@ export const check: FileCheckFunction = (contents, context) => {
 };
 
 /**
- * .what = removes a `useKeyrack` copy outside `src/utils/`, or repoints each import of one
+ * .what = removes a `useKeyrack` copy other than the practice copy, or repoints each import of one
  * .why  = the best-practice adds `src/infra/useKeyrack.prep.ts` in the same apply, so a removed copy is
  *         replaced and every importer names the copy that stays
  */
@@ -41,7 +42,7 @@ export const fix: FileFixFunction = (contents, context) => {
   const relativeFilePath = context?.relativeFilePath ?? '';
 
   // remove the copy; src/infra/useKeyrack.prep.ts, from the best-practice, takes its place
-  if (isUseKeyrackOutsideSrcUtils({ path: relativeFilePath }))
+  if (isUseKeyrackOutsideSrcInfra({ path: relativeFilePath }))
     return { contents: null };
 
   // repoint each import of a removed copy

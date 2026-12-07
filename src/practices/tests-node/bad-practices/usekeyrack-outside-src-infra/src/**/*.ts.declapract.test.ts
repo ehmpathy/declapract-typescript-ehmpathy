@@ -8,13 +8,14 @@ import { check, fix } from './*.ts.declapract';
 const asContext = (input: { relativeFilePath: string }) => input as any;
 
 /**
- * .what = clamps #734: the converge selects each `useKeyrack` copy outside `src/utils/` and each
+ * .what = clamps #734: the converge selects each `useKeyrack` copy other than
+ *         `src/infra/useKeyrack.prep.ts` and each
  *         import of one, and leaves all else as written
  * .teeth = widen the copy predicate past one dir and [case4] reddens; drop the repoint and
  *          [case2] reddens; drop the alias branch and [case3] reddens
  */
-describe('usekeyrack-outside-src-utils', () => {
-  given('[case1] a useKeyrack copy outside src/utils/', () => {
+describe('usekeyrack-outside-src-infra', () => {
+  given('[case1] a useKeyrack copy other than the practice copy', () => {
     const COPIES = [
       'src/.test/useKeyrack.ts',
       'src/infra/useKeyrack.ts',

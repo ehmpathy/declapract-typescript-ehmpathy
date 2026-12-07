@@ -21,7 +21,7 @@ import { genTempRepoWithDeclarationsOutside } from '../../../../utils/genTempRep
  *   tests-node templates too; the assertions target only the `useKeyrack` files and their importers
  */
 
-const ASSETS = './src/practices/tests-node/bad-practices/usekeyrack-outside-src-utils/.test/assets';
+const ASSETS = './src/practices/tests-node/bad-practices/usekeyrack-outside-src-infra/.test/assets';
 const TEMPLATE = path.join(__dirname, '..', '..', 'best-practice', 'src', 'infra', 'useKeyrack.prep.ts');
 
 /**
@@ -108,7 +108,7 @@ describe('tests-node useKeyrack converge (#734)', () => {
         expect(repo.exists('src/.test/useKeyrack.ts')).toEqual(false);
       });
 
-      then('both jest prepares import it from src/utils', () => {
+      then('both jest prepares import it from src/infra', () => {
         expect(result.prepare).toContain("from './src/infra/useKeyrack.prep'");
         expect(result.prepareAcceptance).toContain("from './src/infra/useKeyrack.prep'");
       });

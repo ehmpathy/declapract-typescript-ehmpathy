@@ -9,3 +9,4 @@
 - rework: clean — a path rename in one template plus the import strings that cite it
 - confidence 88%: `src/infra/` is the layer the dir-structure readme names for adapters, and a reviewer could read keyrack as one
 - where: `src/practices/tests-node/best-practice/src/utils/useKeyrack.ts`
+- verdict: overruled by the commander in PR #968 review — ships at `src/infra/useKeyrack.prep.ts`; `src/infra/` is a declared dir and `useKeyrack` is an infra boundary. the converge removes a hand copy at `src/utils/` or `src/infra/` and repoints its importers

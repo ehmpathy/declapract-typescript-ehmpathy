@@ -9,4 +9,4 @@
   - one line, one clamp, in the file this fix moves: safe and clean (`rule.always.fix-forward-under-scouts-honor`)
 - rework: clean — one line and its clamp
 - confidence 82%: checked — no open pr names #917 (#903 changes no `useKeyrack` file; #904 is the same 813–855 batch), and #917 has no assignee. the pr closes #917 by reference so no crew re-does it; the residual doubt is the commander's scope call
-- where: `src/utils/useKeyrack.ts`, the `env !== 'test'` guard on `ACCESS`
+- where: `src/infra/useKeyrack.prep.ts`, the `env !== 'test'` guard on `ACCESS`

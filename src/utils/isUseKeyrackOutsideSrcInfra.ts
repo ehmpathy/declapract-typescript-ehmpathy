@@ -16,7 +16,7 @@ const USE_KEYRACK_ONE_DIR_DEEP = /^src\/([^/]+)\/useKeyrack(\.prep)?(\.ts)?$/;
  * .note = reads a path with or without its `.ts` extension, so one predicate serves a file path
  *         and a resolved import specifier
  */
-export const isUseKeyrackOutsideSrcUtils = (input: {
+export const isUseKeyrackOutsideSrcInfra = (input: {
   path: string;
 }): boolean => {
   const match = USE_KEYRACK_ONE_DIR_DEEP.exec(input.path);

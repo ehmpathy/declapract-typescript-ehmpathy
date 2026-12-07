@@ -13,4 +13,4 @@
   - the rule author may prefer a dedicated dir name for local tools (e.g. `src/.local/`) over `src/utils/` + a build exclude; that is a rename of one path in three templates and the bad-practice regex
   - `src/utils/` also matches where 2 of 3 hand copies already sit, so it minimizes the converge
 - where: `.agent/repo=.this/role=any/briefs/rule.forbid.test-assets-in-src.md` (`.the third class`)
-- verdict: _awaits the commander's pr review_
+- verdict: option b overruled by the commander in PR #968 review — the util ships at `src/infra/useKeyrack.prep.ts` (F1), and the build drops every `*.prep.ts` (F8)

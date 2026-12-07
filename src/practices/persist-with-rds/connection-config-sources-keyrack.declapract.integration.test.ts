@@ -6,8 +6,8 @@ import { given, then, when } from 'test-fns';
  * .what = clamps the provision connection config's call of `useKeyrack`
  * .why  = schema control reads the config through `getConfig`, which resolves ssm refs; without a
  *         keyrack source first, a local provision reads no credentials. the call must sit before
- *         `getConfig`, and the config must import the one practice copy at `src/utils/`
- * .note = a ci run is a no-op in `useKeyrack`, clamped in `useKeyrack.ts.declapract.test.ts`
+ *         `getConfig`, and the config must import the one practice copy at `src/infra/`
+ * .note = a ci run is a no-op in `useKeyrack`, clamped in `useKeyrack.prep.ts.declapract.test.ts`
  *         (`useKeyrack, the ACCESS pin`); this clamp covers the wire that calls it
  */
 const CONNECTION_CONFIG = path.join(
