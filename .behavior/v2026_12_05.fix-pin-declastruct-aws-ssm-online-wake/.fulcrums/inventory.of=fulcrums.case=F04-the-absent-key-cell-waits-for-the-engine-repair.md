@@ -19,7 +19,6 @@ clean. once the engine is repaired, the cell is one entry in `TEST_CASES`.
 
 70%. the residual doubt is a reviewer who wants the cell present and red.
 
-## what the commander rules
+## verdict
 
-- keep B: no action
-- choose A: the pr ships a red test until the engine is repaired; the driver adds the cell
+ruled B, on the condition that the engine defect is dispatched as an issue. dispatched: https://github.com/ehmpathy/declapract/issues/121 (via `radio.task.push`, gh.issues, ehmpathy/declapract).

@@ -1,0 +1,19 @@
+{
+  "key": "aef233b0162d2d91",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "declapract"
+  },
+  "exid": null,
+  "title": "fix(apply): an absent dependency key gets the raw check.minVersion template text",
+  "description": "a consumer whose package.json lacks a dependency key, applied against a template `@declapract{check.minVersion(...)}`, gets the literal template text written in place of the version.\n\nrepro\n- practice template package.json holds `\"declastruct-aws\": \"@declapract{check.minVersion('1.13.3')}\"`\n- consumer package.json has no `declastruct-aws` key\n- `executeApply` writes `\"declastruct-aws\": \"@declapract{check.minVersion('1.13.3')}\"` as the value\n\nexpect\n- an absent key gets `1.13.3`, as a lower pin is lifted to `1.13.3`\n\nshape of the fix\n- derive the floor from `check.minVersion(...)` when the engine adds an absent key, or give the template an explicit `fix`\n\nfound by the pin test of ehmpathy/declapract-typescript-ehmpathy#972, which covers the four other cells: below, at, above, linked.",
+  "status": null,
+  "via": "gh.issues",
+  "auth": "as-human",
+  "idem": "findsert",
+  "heldSeq": 8,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "121"
+}

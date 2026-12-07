@@ -19,10 +19,9 @@ clean. the skill has no caller outside its own test and the boot list.
 
 55%. the wish bound reads as B; the commander's "prove it by a read" reads as a one-time act. a reviewer raised the split twice.
 
-## what the commander rules
+## verdict
 
-- keep A: no action
-- choose B: ask the driver to split; the pin pr becomes one line
+ruled B (split). `dep.copy.get` leaves this pr: the skill, the `[case11]` and `[case12]` blocks, their snapshots, and the boot entry are removed. the pin test and its snapshot stay. the skill rides its own tree, caught as the reseed dream `.dream/v2026_12_07.reseed.dep-copy-get-skill-in-its-own-tree.md`, owner this repo.
 
 ## the driver's read after round i004
 

@@ -19,7 +19,6 @@ clean. a test of the wake in this repo would be a new file; its absence is the p
 
 80%. the rule asks for a real call to the real service; the pin has no such service of its own. the residual doubt is a reader who counts the pin as an external contract of this repo.
 
-## what the commander rules
+## verdict
 
-- keep B: no action
-- choose A: name the aws account and credentials the test may use; the driver writes it
+ruled B. the wake and grant-error tests live in declastruct-aws.
