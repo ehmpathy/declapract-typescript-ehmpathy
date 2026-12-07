@@ -1,0 +1,32 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`vpc tunnel close — the maintainer upgrade path, end to end given: [case1] a repo whose tunnel workflows predate the close step when: [t2] the journey is read as a whole then: the before, first apply, and second apply of each workflow match snapshot: vpc tunnel close upgrade journey 1`] = `
+[
+  {
+    "afterFirstApply": {
+      "closes": true,
+      "equalsShipped": true,
+    },
+    "afterSecondApply": {
+      "unchangedFromFirst": true,
+    },
+    "before": {
+      "closes": false,
+    },
+    "name": ".deploy-sls.yml",
+  },
+  {
+    "afterFirstApply": {
+      "closes": true,
+      "equalsShipped": true,
+    },
+    "afterSecondApply": {
+      "unchangedFromFirst": true,
+    },
+    "before": {
+      "closes": false,
+    },
+    "name": ".sql-schema-control.yml",
+  },
+]
+`;
