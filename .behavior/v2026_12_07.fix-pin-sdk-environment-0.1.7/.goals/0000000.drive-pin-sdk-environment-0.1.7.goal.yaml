@@ -1,0 +1,15 @@
+slug: 'drive-pin-sdk-environment-0.1.7'
+source: 'peer:human'
+status:
+  choice: 'inflight'
+  reason: '5.3 verification self-reviews 1-7 promised; 8 (has-fixed-all-gaps) next'
+updatedAt: '2026-12-07'
+why:
+  ask: 'hi, please drive'
+  purpose: 'the commander wants the sdk-environment#18 fix to reach every consumer via the practice floor'
+  benefit: 'consumers that declapract-upgrade get the cold-process aws account fix from npm'
+what:
+  outcome: 'environments + logs practices pin sdk-environment minVersion 0.1.7, dupes closed, fix(practs) pr green'
+how:
+  task: 'drive the route: vision, execution, verification, close dupes, open pr'
+  gate: 'pr fix(practs) open, ci green, route complete; pr body first line links the triage and names the routine bumps and the five consumer lines (AccountClient stub env creds; sdk-aws-lambda nested 0.1.5; temp-key burst escape; an absent dep needs two applies only for one declarer alone; drop a devDependencies copy by hand); #838 #840 #841 each closed as a duplicate of #837 with a link'
