@@ -1,8 +1,8 @@
 slug: 'drive-pin-sdk-environment-0.1.7'
 source: 'peer:human'
 status:
-  choice: 'inflight'
-  reason: '5.3 verification self-reviews 1-7 promised; 8 (has-fixed-all-gaps) next'
+  choice: 'fulfilled'
+  reason: 'pr #999 opened, every ci check green (suite, guard, pullreq-title, provision plan). #838, #840, #841 are not yet closed as duplicates of #837: the human denied the gh close'
 updatedAt: '2026-12-07'
 why:
   ask: 'hi, please drive'

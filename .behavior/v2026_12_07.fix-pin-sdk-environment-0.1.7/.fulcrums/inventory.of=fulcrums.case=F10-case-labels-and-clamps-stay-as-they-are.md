@@ -36,4 +36,7 @@
 
 ## .verdict
 
-- awaits council
+- clamps, ruled by the commander: the #656 import scan (`.js` + `require()`) splits out of #999,
+  reverted here and caught as `.dream/v2026_12_07.reseed.template-import-clamp-scans-js-and-require.md`.
+  the #672 bare-call clamp stays
+- labels: awaits council

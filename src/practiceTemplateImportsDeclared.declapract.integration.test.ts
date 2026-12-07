@@ -8,7 +8,7 @@ import yaml from 'yaml';
 import { getAllPracticesForUsecase } from './utils/getAllPracticesForUsecase';
 
 /**
- * .what = clamps that, in every usecase, each bare package a best-practice `.ts` or `.js` template imports
+ * .what = clamps that, in every usecase, each bare package a best-practice `.ts` template imports
  *         is declared by a package.json of some practice in that same usecase.
  * .why  = a practice that ships `import … from 'simple-in-memory-cache'` while no practice in the
  *         usecase declares it emits a tree that does not compile for its adopter (#656: config's
@@ -28,16 +28,15 @@ const PRACTICES_DIR = join(__dirname, 'practices');
 const USECASES_YML_PATH = join(__dirname, 'useCases.yml');
 
 /**
- * .what = list every `.ts` and `.js` template under a best-practice dir (declarations excluded)
- * .why  = a `.declapract.ts` file is the declaration, never copied to an adopter; a `.js` template
- *         (e.g. persist-with-rds `connection.config.js`) ships to the adopter as surely as a `.ts` one
+ * .what = list every `.ts` template under a best-practice dir (declarations excluded)
+ * .why  = a `.declapract.ts` file is the declaration, never copied to an adopter
  */
 const getAllTemplatePaths = (input: { dir: string }): string[] => {
   if (!existsSync(input.dir)) return [];
   return readdirSync(input.dir).flatMap((name) => {
     const path = join(input.dir, name);
     if (statSync(path).isDirectory()) return getAllTemplatePaths({ dir: path });
-    if (!/\.[jt]sx?$/.test(name)) return [];
+    if (!/\.tsx?$/.test(name)) return [];
     if (name.includes('.declapract.')) return [];
     return [path];
   });
@@ -58,18 +57,16 @@ const asPackageName = (input: { specifier: string }): string | null => {
 };
 
 /**
- * .what = list the package names a template imports, from its import/export statements and its
- *         `require('<x>')` calls
- * .why  = a bare `from '<x>'` scan also reads prose (`a role from 'bad password'`) as an import; a
- *         `.js` template loads its deps by `require`
+ * .what = list the package names a template imports, from its import/export statements only
+ * .why  = a bare `from '<x>'` scan also reads prose (`a role from 'bad password'`) as an import
  */
 const getAllImportedPackages = (input: { source: string }): string[] =>
   [
     ...input.source.matchAll(
-      /^\s*(?:import|export)\b[^'"`;]*?\bfrom\s+['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]|\brequire\(\s*['"]([^'"]+)['"]\s*\)/gm,
+      /^\s*(?:import|export)\b[^'"`;]*?\bfrom\s+['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]/gm,
     ),
   ]
-    .map((match) => asPackageName({ specifier: (match[1] ?? match[2] ?? match[3])! }))
+    .map((match) => asPackageName({ specifier: (match[1] ?? match[2])! }))
     .filter((name): name is string => name !== null);
 
 /**
@@ -146,19 +143,17 @@ describe('every bare import in a best-practice template is declared within its u
               "export { d } from 'pkg-d';",
               "import x from './local';",
               "import y from 'node:fs';",
-              "const { e } = require('pkg-e');",
-              "const f = require('./local-f');",
               "  // a role from 'bad password' is refused",
               "throw new Error(`denied from 'psql absent'`);",
             ].join('\n'),
           }).sort(),
-        ).toEqual(['@scope/pkg-b', 'pkg-a', 'pkg-c', 'pkg-d', 'pkg-e']);
+        ).toEqual(['@scope/pkg-b', 'pkg-a', 'pkg-c', 'pkg-d']);
       });
     });
   });
 
-  USECASES.forEach((usecase, index) => {
-    given(`[case${index + 1}] the ${usecase} usecase`, () => {
+  USECASES.forEach((usecase) => {
+    given(`[case] the ${usecase} usecase`, () => {
       const scene = useBeforeAll(() => ({
         gaps: getAllImportGaps({
           practices: getAllPracticesForUsecase({
