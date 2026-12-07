@@ -21,7 +21,8 @@
 #   - stdout carries the answer alone: from, loads, and version; the banner goes to
 #     stderr, so stdout pipes clean
 #   - from and loads are the realpaths of --from and the dep's package.json, trimmed
-#     of the git root where they sit under it, so a path reads the same on any clone
+#     of the git root (the cwd, outside a repo) where they sit under it, so a path
+#     reads the same on any clone; the root itself reads as .
 #   - exit 0 = found; 1 = malfunction, a fault other than an absent dep
 #     (node's own error is printed); 2 = bad input, or the dep is not reachable from --from
 ######################################################################
@@ -43,6 +44,8 @@ require_value() {
 asRepoRelative() {
   local path="${1#path=}"
   local root="${2#root=}"
+  if [[ -n "$root" && "$path" == "$root" ]]; then echo "."; return; fi
+  if [[ -z "$root" ]]; then echo "$path"; return; fi
   echo "${path#"$root"/}"
 }
 
@@ -107,10 +110,20 @@ if [[ "$LOOKUP_EXIT" -ne 0 ]]; then
 fi
 
 # name the two fields the lookup printed: the package.json realpath, then the version
-mapfile -t FIELDS <<< "$FOUND"
-PKG_REAL="${FIELDS[0]}"
-VERSION="${FIELDS[1]}"
-ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+{ IFS= read -r PKG_REAL; IFS= read -r VERSION; } <<< "$FOUND"
+
+# locate the git root, to trim display paths; outside a repo the cwd is the root, any other git fault is a malfunction
+ROOT_STATUS=0
+ROOT="$(LC_ALL=C git rev-parse --show-toplevel 2>&1)" || ROOT_STATUS=$?
+if [[ $ROOT_STATUS -ne 0 && "$ROOT" == *"not a git repository"* ]]; then
+  ROOT="$(pwd -P)"
+elif [[ $ROOT_STATUS -ne 0 ]]; then
+  echo "$ROOT" >&2
+  echo "💥 MalfunctionError: git rev-parse failed" >&2
+  echo "   └─ fix: read the git error above" >&2
+  exit 1
+fi
+if [[ -n "$ROOT" ]]; then ROOT="$(realpath "$ROOT")"; fi
 
 # the banner goes to stderr, so stdout carries the answer alone and pipes clean
 {

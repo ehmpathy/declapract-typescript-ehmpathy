@@ -2016,6 +2016,7 @@ describe('repo skills', () => {
         expect(result.status).toEqual(2);
         expect(result.stderr).toContain("✋ ConstraintError: 'no-such-dep' is not reachable");
         expect(result.stderr).toContain('fix: install the dep, or check the --from path');
+        expect(result.stdout).toEqual('');
         expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — an absent dep');
       });
     });
@@ -2029,6 +2030,7 @@ describe('repo skills', () => {
         expect(result.status).toEqual(2);
         expect(result.stderr).toContain('✋ ConstraintError: --from');
         expect(result.stderr).toContain('fix: pass a file or dir that exists');
+        expect(result.stdout).toEqual('');
         expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — an absent --from');
       });
     });
@@ -2042,6 +2044,7 @@ describe('repo skills', () => {
         expect(result.status).toEqual(1);
         expect(result.stderr).toContain('💥 MalfunctionError');
         expect(result.stderr).not.toContain('is not reachable');
+        expect(result.stdout).toEqual('');
         expect(result.stderr).toContain('Invalid package config'); // node's own error reaches stderr, above the fix line
         expect(asMasked({ text: result.stderr }).split('\n').filter((line) => line.startsWith('💥') || line.includes('└─ fix:'))).toMatchSnapshot('dep.copy.get — a package.json that is not json');
       });
@@ -2073,6 +2076,7 @@ describe('repo skills', () => {
       then('a ConstraintError says both flags are required, exit 2', () => {
         expect(result.status).toEqual(2);
         expect(result.stderr).toContain('✋ ConstraintError: --from and --dep are both required');
+        expect(result.stdout).toEqual('');
         expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — a flag is absent');
       });
     });
@@ -2097,6 +2101,7 @@ describe('repo skills', () => {
       then('a ConstraintError names the flag, never a bare exit 1', () => {
         expect(result.status).toEqual(2);
         expect(result.stderr).toContain('✋ ConstraintError: --from needs a value (see --help)');
+        expect(result.stdout).toEqual('');
         expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — a value flag with no value');
       });
     });
@@ -2109,6 +2114,7 @@ describe('repo skills', () => {
       then('a ConstraintError names the flag that lacks its value, exit 2', () => {
         expect(result.status).toEqual(2);
         expect(result.stderr).toContain('✋ ConstraintError: --from needs a value (see --help)');
+        expect(result.stdout).toEqual('');
         expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — a flag where a value belongs');
       });
     });
@@ -2121,6 +2127,7 @@ describe('repo skills', () => {
       then('a ConstraintError names the arg and points at --help, exit 2', () => {
         expect(result.status).toEqual(2);
         expect(result.stderr).toContain("✋ ConstraintError: unknown arg '--frm'");
+        expect(result.stdout).toEqual('');
         expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — an unknown arg');
       });
     });
