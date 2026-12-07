@@ -1446,3 +1446,17 @@ exports[`repo skills given: [case10] declapract.walk, in a scene whose declaprac
 🐢 bummer dude...
 "
 `;
+
+exports[`repo skills given: [case12] dep.copy.get, in a git repo run from a subdir below the git root when: [t2] the file is a symlink in the repo whose realpath sits outside the git root then: the paths are echoed untrimmed, as absolute realpaths, exit 0: dep.copy.get — outside the git root, stderr 1`] = `
+"🐢 lets peek...
+
+🐚 dep.copy.get --from <dir>/link/use.ts --dep fake-dep
+"
+`;
+
+exports[`repo skills given: [case12] dep.copy.get, in a git repo run from a subdir below the git root when: [t2] the file is a symlink in the repo whose realpath sits outside the git root then: the paths are echoed untrimmed, as absolute realpaths, exit 0: dep.copy.get — outside the git root, stdout 1`] = `
+"from: <ext>/skills/use.ts
+loads: <ext>/node_modules/fake-dep/package.json
+version: 3.0.0
+"
+`;

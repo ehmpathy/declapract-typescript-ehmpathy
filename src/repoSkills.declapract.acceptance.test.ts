@@ -1967,9 +1967,17 @@ describe('repo skills', () => {
         .replaceAll(realpathSync(scene.dir), '<dir>')
         .replaceAll(scene.dir, '<dir>');
 
+    /**
+     * .what = the env that bounds the git search to the scene, as the other no-repo cases do
+     * .why  = the case reads outside a git repo; a temp dir nested in a checkout must not change that
+     */
+    const asEnvNoRepo = () => ({
+      GIT_CEILING_DIRECTORIES: path.dirname(scene.dir),
+    });
+
     when('[t0] the dep is asked from the root dir', () => {
       const result = useBeforeAll(async () =>
-        runSkill({ skill: 'dep.copy.get', args: ['--from', scene.dir, '--dep', 'fake-dep'], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+        runSkill({ skill: 'dep.copy.get', args: ['--from', scene.dir, '--dep', 'fake-dep'], cwd: realpathSync(scene.dir), stdin: null, env: asEnvNoRepo() }),
       );
 
       then('it names the root copy, version 2.0.0, exit 0', () => {
@@ -1993,7 +2001,7 @@ describe('repo skills', () => {
           args: ['--from', path.join(scene.dir, 'link', 'use.ts'), '--dep', 'fake-dep'],
           cwd: realpathSync(scene.dir),
           stdin: null,
-          env: {},
+          env: asEnvNoRepo(),
         }),
       );
 
@@ -2014,7 +2022,7 @@ describe('repo skills', () => {
 
     when('[t2] the dep is absent', () => {
       const result = useBeforeAll(async () =>
-        runSkill({ skill: 'dep.copy.get', args: ['--from', scene.dir, '--dep', 'no-such-dep'], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+        runSkill({ skill: 'dep.copy.get', args: ['--from', scene.dir, '--dep', 'no-such-dep'], cwd: realpathSync(scene.dir), stdin: null, env: asEnvNoRepo() }),
       );
 
       then('a ConstraintError names the dep and the fix, exit 2', () => {
@@ -2028,7 +2036,7 @@ describe('repo skills', () => {
 
     when('[t3] the --from path is absent', () => {
       const result = useBeforeAll(async () =>
-        runSkill({ skill: 'dep.copy.get', args: ['--from', path.join(scene.dir, 'no', 'such'), '--dep', 'fake-dep'], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+        runSkill({ skill: 'dep.copy.get', args: ['--from', path.join(scene.dir, 'no', 'such'), '--dep', 'fake-dep'], cwd: realpathSync(scene.dir), stdin: null, env: asEnvNoRepo() }),
       );
 
       then('a ConstraintError names the fix, not only the symptom, exit 2', () => {
@@ -2042,7 +2050,7 @@ describe('repo skills', () => {
 
     when('[t4] the dep is found but its package.json is not json', () => {
       const result = useBeforeAll(async () =>
-        runSkill({ skill: 'dep.copy.get', args: ['--from', path.join(scene.dir, 'bad'), '--dep', 'broken-dep'], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+        runSkill({ skill: 'dep.copy.get', args: ['--from', path.join(scene.dir, 'bad'), '--dep', 'broken-dep'], cwd: realpathSync(scene.dir), stdin: null, env: asEnvNoRepo() }),
       );
 
       then('it is a MalfunctionError, exit 1, never the "not reachable" ConstraintError', () => {
@@ -2077,7 +2085,7 @@ describe('repo skills', () => {
           args: ['--skill', 'dep.copy.get', '--repo', '.this', '--role', 'any', '--from', scene.dir, '--dep', 'fake-dep'],
           cwd: realpathSync(scene.dir),
           stdin: null,
-          env: {},
+          env: asEnvNoRepo(),
         }),
       );
 
@@ -2095,7 +2103,7 @@ describe('repo skills', () => {
 
     when('[t6] a flag is absent', () => {
       const result = useBeforeAll(async () =>
-        runSkill({ skill: 'dep.copy.get', args: ['--dep', 'fake-dep'], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+        runSkill({ skill: 'dep.copy.get', args: ['--dep', 'fake-dep'], cwd: realpathSync(scene.dir), stdin: null, env: asEnvNoRepo() }),
       );
 
       then('a ConstraintError says both flags are required, exit 2', () => {
@@ -2108,7 +2116,7 @@ describe('repo skills', () => {
 
     when('[t7] help is asked', () => {
       const result = useBeforeAll(async () =>
-        runSkill({ skill: 'dep.copy.get', args: ['--help'], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+        runSkill({ skill: 'dep.copy.get', args: ['--help'], cwd: realpathSync(scene.dir), stdin: null, env: asEnvNoRepo() }),
       );
 
       then('it prints the header, exit 0', () => {
@@ -2120,7 +2128,7 @@ describe('repo skills', () => {
 
     when('[t8] a value flag is the last arg, with no value', () => {
       const result = useBeforeAll(async () =>
-        runSkill({ skill: 'dep.copy.get', args: ['--from'], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+        runSkill({ skill: 'dep.copy.get', args: ['--from'], cwd: realpathSync(scene.dir), stdin: null, env: asEnvNoRepo() }),
       );
 
       then('a ConstraintError names the flag, never a bare exit 1', () => {
@@ -2133,7 +2141,7 @@ describe('repo skills', () => {
 
     when('[t9] a flag arrives where a value belongs', () => {
       const result = useBeforeAll(async () =>
-        runSkill({ skill: 'dep.copy.get', args: ['--from', '--dep', 'fake-dep'], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+        runSkill({ skill: 'dep.copy.get', args: ['--from', '--dep', 'fake-dep'], cwd: realpathSync(scene.dir), stdin: null, env: asEnvNoRepo() }),
       );
 
       then('a ConstraintError names the flag that lacks its value, exit 2', () => {
@@ -2146,7 +2154,7 @@ describe('repo skills', () => {
 
     when('[t10] an unknown arg is given', () => {
       const result = useBeforeAll(async () =>
-        runSkill({ skill: 'dep.copy.get', args: ['--frm', scene.dir], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+        runSkill({ skill: 'dep.copy.get', args: ['--frm', scene.dir], cwd: realpathSync(scene.dir), stdin: null, env: asEnvNoRepo() }),
       );
 
       then('a ConstraintError names the arg and points at --help, exit 2', () => {
@@ -2172,13 +2180,27 @@ describe('repo skills', () => {
       };
       await put({ rel: 'pkgs/pkg-a/node_modules/fake-dep/package.json', content: JSON.stringify({ name: 'fake-dep', version: '1.0.0' }) });
       await put({ rel: 'pkgs/pkg-a/skills/use.ts', content: '// a skill file\n' });
-      return { dir };
+
+      // a second tree outside the repo, reached through a symlink inside it
+      const ext = genTempDir({ slug: 'skill-dep-copy-get-outside' });
+      await fs.mkdir(path.join(ext, 'skills'), { recursive: true });
+      await fs.mkdir(path.join(ext, 'node_modules', 'fake-dep'), { recursive: true });
+      await fs.writeFile(path.join(ext, 'skills', 'use.ts'), '// a skill file\n');
+      await fs.writeFile(
+        path.join(ext, 'node_modules', 'fake-dep', 'package.json'),
+        JSON.stringify({ name: 'fake-dep', version: '3.0.0' }),
+      );
+      await fs.mkdir(path.join(dir, 'link'), { recursive: true });
+      await fs.symlink(path.join(ext, 'skills', 'use.ts'), path.join(dir, 'link', 'use.ts'));
+      return { dir, ext };
     });
 
     const asMasked = (input: { text: string }): string =>
       stripVTControlCharacters(input.text)
         .replaceAll(realpathSync(scene.dir), '<dir>')
-        .replaceAll(scene.dir, '<dir>');
+        .replaceAll(scene.dir, '<dir>')
+        .replaceAll(realpathSync(scene.ext), '<ext>')
+        .replaceAll(scene.ext, '<ext>');
 
     when('[t0] the dep is asked from a subdir of the repo', () => {
       const result = useBeforeAll(async () =>
@@ -2229,6 +2251,27 @@ describe('repo skills', () => {
         expect(result.stdout).toEqual('');
         expect(result.stderr).toContain('💥 MalfunctionError: git rev-parse failed');
         expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — git rev-parse failed');
+      });
+    });
+
+    when('[t2] the file is a symlink in the repo whose realpath sits outside the git root', () => {
+      const result = useBeforeAll(async () =>
+        runSkill({
+          skill: 'dep.copy.get',
+          args: ['--from', path.join(scene.dir, 'link', 'use.ts'), '--dep', 'fake-dep'],
+          cwd: realpathSync(scene.dir),
+          stdin: null,
+          env: {},
+        }),
+      );
+
+      then('the paths are echoed untrimmed, as absolute realpaths, exit 0', () => {
+        expect(result.status).toEqual(0);
+        expect(asMasked({ text: result.stdout })).toContain('from: <ext>/skills/use.ts');
+        expect(asMasked({ text: result.stdout })).toContain('loads: <ext>/node_modules/fake-dep/package.json');
+        expect(result.stdout).toContain('version: 3.0.0');
+        expect(asMasked({ text: result.stdout })).toMatchSnapshot('dep.copy.get — outside the git root, stdout');
+        expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — outside the git root, stderr');
       });
     });
   });
