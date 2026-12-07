@@ -30,6 +30,10 @@ two reviewers raised the split in three rounds, and both name the pin test as ow
 
 open items in the skill, all moot under B: the root of `--from` (take the git root with `-C` on the `--from` dir), the `exports`-hidden package.json case, a git scene and a `rev-parse` shim case, the `require_value` extraction, the `--help` marker range.
 
+## polish on the skill, left with it (the i003 nitpicks of l1)
+
+the `--help` extract as a named helper; the lookup dir as a named transformer (`asFromDir`); node-to-bash fields read by name rather than by line order; the case11 `asMasked` renamed. each is a clean edit in a skill that may leave this pr.
+
 ## the round i003 nitpicks of the two enroll lanes
 
 fixed in this pr: the root path reads `.`; error paths assert an empty stdout; the stale vision lines carry the published-version text; the git root lookup and the `mapfile` call follow the paved forms.
