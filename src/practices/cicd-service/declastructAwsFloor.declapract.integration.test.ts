@@ -69,19 +69,17 @@ describe('cicd-service declastruct-aws floor, end to end', () => {
 
       // the scene: a consumer package.json that carries the pins of the case
       const pkgPath = path.join(tempDir, 'package.json');
+      const seeded = JSON.stringify(
+        {
+          name: 'test-project',
+          version: '1.0.0',
+          devDependencies: thisCase.given.devDependencies,
+        },
+        null,
+        2,
+      );
       beforeAll(async () => {
-        await fs.writeFile(
-          pkgPath,
-          JSON.stringify(
-            {
-              name: 'test-project',
-              version: '1.0.0',
-              devDependencies: thisCase.given.devDependencies,
-            },
-            null,
-            2,
-          ),
-        );
+        await fs.writeFile(pkgPath, seeded);
       });
 
       when('[t0] the cicd-service declaration is applied', () => {
@@ -97,6 +95,19 @@ describe('cicd-service declastruct-aws floor, end to end', () => {
           expect(emitted.devDependencies['declastruct-aws']).toEqual(
             thisCase.expect.declastructAws,
           );
+        });
+
+        then('the three pins of the file are as snapped, before and after', () => {
+          // the other keys of the file carry the raw template text of other floors (the absent-key
+          // defect), so the snapshot reads the three pins this test seeds and the apply may touch
+          const asPins = (input: { devDependencies: Record<string, string> }) =>
+            Object.fromEntries(
+              Object.entries(input.devDependencies).filter(([name]) =>
+                ['declastruct-aws', ...Object.keys(OTHER_FLOORS)].includes(name),
+              ),
+            );
+          expect(asPins(JSON.parse(seeded))).toMatchSnapshot('pins before');
+          expect(asPins(emitted)).toMatchSnapshot('pins after');
         });
       });
     }),

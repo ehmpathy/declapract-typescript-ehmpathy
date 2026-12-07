@@ -2051,11 +2051,21 @@ describe('repo skills', () => {
         expect(result.stderr).not.toContain('is not reachable');
         expect(result.stdout).toEqual('');
         expect(result.stderr).toContain('Invalid package config'); // node's own error reaches stderr, above the fix line
-        // the full stderr, masked: the temp dir, the node version line, and the node stack frames vary per host
+        // the stderr, masked: the temp dir reads `<dir>`; the node eval frame, stack, and version lines
+        // vary per host and node release, so they are cut; the error and the skill's own lines stay
         const stderrStable = asMasked({ text: result.stderr })
           .split('\n')
-          .filter((line) => !/^\s+at /.test(line) && !/^Node\.js v/.test(line))
-          .join('\n');
+          .filter(
+            (line) =>
+              !/^\s+at /.test(line) &&
+              !/^Node\.js v/.test(line) &&
+              !/^\[eval\]:\d+$/.test(line) &&
+              !/^\s+throw e;$/.test(line) &&
+              !/^\s+\^$/.test(line) &&
+              !/^}$/.test(line),
+          )
+          .join('\n')
+          .trimStart();
         expect(stderrStable).toMatchSnapshot('dep.copy.get — a package.json that is not json');
       });
     });
@@ -2186,6 +2196,11 @@ describe('repo skills', () => {
         expect(result.stdout).toContain('from: pkgs/pkg-a/skills/use.ts');
         expect(result.stdout).toContain('loads: pkgs/pkg-a/node_modules/fake-dep/package.json');
         expect(asMasked({ text: result.stdout })).toMatchSnapshot('dep.copy.get — git root, from a subdir, stdout');
+      });
+
+      then('the banner is on stderr and stdout carries the answer alone', () => {
+        expect(result.stdout).not.toContain('🐚');
+        expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — git root, from a subdir, stderr');
       });
     });
 
