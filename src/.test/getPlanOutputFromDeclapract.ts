@@ -8,11 +8,13 @@ import { executePlan } from 'declapract';
  * .note = `practice` narrows the plan to one practice, as `executePlan` does at its own boundary; a
  *         caller that clamps one practice names it, since a plan over every practice scans the whole
  *         repo and costs a minute
+ * .note = `options.scope` narrows the plan to one file, and to one practice where named, as
+ *         `executePlan` does; it spreads over `practice`
  */
-export const getPlanOutputFromDeclapract = async (input: {
-  config: string;
-  practice?: string;
-}): Promise<{ lines: string[]; stderr: string }> => {
+export const getPlanOutputFromDeclapract = async (
+  input: { config: string; practice?: string },
+  options?: { scope: { practice?: string; file: string } },
+): Promise<{ lines: string[]; stderr: string }> => {
   const logOriginal = console.log;
   const spyLog = jest.spyOn(console, 'log').mockImplementation((...args) => logOriginal(...args));
   const writes: string[] = [];
@@ -22,7 +24,11 @@ export const getPlanOutputFromDeclapract = async (input: {
   });
 
   // each spy records every call; read them once the plan ends, before the restore clears them
-  const calls = await executePlan({ config: input.config, practice: input.practice })
+  const calls = await executePlan({
+    config: input.config,
+    practice: input.practice,
+    ...options?.scope,
+  })
     .then(() => spyLog.mock.calls.map((args) => args.map(String).join(' ')))
     .finally(() => {
       spyLog.mockRestore();
