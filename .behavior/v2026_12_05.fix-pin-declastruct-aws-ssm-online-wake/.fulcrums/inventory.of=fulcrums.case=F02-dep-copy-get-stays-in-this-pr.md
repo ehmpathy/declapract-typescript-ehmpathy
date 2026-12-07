@@ -24,6 +24,12 @@ clean. the skill has no caller outside its own test and the boot list.
 - keep A: no action
 - choose B: ask the driver to split; the pin pr becomes one line
 
+## the driver's read after round i004
+
+two reviewers raised the split in three rounds, and both name the pin test as owed. the driver leans to B at 60/40 now (confidence in A fell to 40%). the split is a clean rework but a large hand edit (the `[case11]` block, 98 snapshot lines, the boot entry), and the driver has no paved restore. the recommendation to the commander: choose B, then the pin pr is one line, and the skill, its test, the git-root scene, and the pin test ride a second pr.
+
+open items in the skill, all moot under B: the root of `--from` (take the git root with `-C` on the `--from` dir), the `exports`-hidden package.json case, a git scene and a `rev-parse` shim case, the `require_value` extraction, the `--help` marker range.
+
 ## the round i003 nitpicks of the two enroll lanes
 
 fixed in this pr: the root path reads `.`; error paths assert an empty stdout; the stale vision lines carry the published-version text; the git root lookup and the `mapfile` call follow the paved forms.
