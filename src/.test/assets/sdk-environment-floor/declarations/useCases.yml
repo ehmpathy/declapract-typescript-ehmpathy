@@ -1,0 +1,11 @@
+# minimal use case for the every-declarer cell of the sdk-environment floor test
+#
+# .why = an adopter of lambda-service runs every practice that declares sdk-environment at
+#        once. this use case carries exactly those declarers, so the cell observes their
+#        joint verdict on one package.json without a plan of the whole usecase. the test
+#        asserts this list equals the declarers it reads from the templates
+use-cases:
+  sdk-environment-declarers:
+    practices:
+      - environments
+      - logs
