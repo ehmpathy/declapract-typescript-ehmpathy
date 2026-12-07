@@ -128,7 +128,7 @@ if [[ -n "$ROOT" ]]; then ROOT="$(realpath "$ROOT")"; fi
 
 # the banner goes to stderr, so stdout carries the answer alone and pipes clean
 {
-  echo "🐢 sweet"
+  echo "🐢 lets peek..."
   echo ""
   echo "🐚 dep.copy.get --from $FROM --dep $DEP"
 } >&2

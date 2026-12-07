@@ -5,3 +5,5 @@
 | F01-ghlitch-floor-out-of-this-pr | the ci tunnel path needs a ghlitch floor raise; keep it out of this pr | clean | ruled A (S01) | 60% |
 | F02-dep-copy-get-stays-in-this-pr | the dep.copy.get skill stays in this pr; pin test and grant note are follow-ups | clean | open; driver leans to split (B), commander rules | 40% |
 | F03-the-wake-contract-is-tested-in-declastruct-aws | the wake and the grant error are tested in declastruct-aws, not in this pr | clean | open; driver took B, commander rules | 80% |
+| F04-the-absent-key-cell-waits-for-the-engine-repair | the absent-key cell of the pin test waits for the engine repair | clean | open; driver took B, commander rules | 70% |
+| F05-the-outside-root-path-has-no-fixture | the outside-root pass-through of dep.copy.get has no fixture; leave it | clean | open; driver took B, commander rules | 65% |
