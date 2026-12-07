@@ -1936,4 +1936,192 @@ describe('repo skills', () => {
       });
     });
   });
+
+  given('[case11] dep.copy.get, in a scene of two copies of one dep', () => {
+    /**
+     * .what = a tree with a root copy (2.0.0) and a nested copy (1.0.0) of `fake-dep`, a symlinked file
+     *         whose realpath sits beside the nested copy, and a dep whose package.json is not json
+     * .why  = the skill's reason to exist: a skill reached through a symlink loads the copy beside its
+     *         realpath, never the root copy. only a tree with both copies proves which one is read
+     */
+    const scene = useBeforeAll(async () => {
+      const dir = genTempDir({ slug: 'skill-dep-copy-get' });
+      const put = async (input: { rel: string; content: string }) => {
+        await fs.mkdir(path.dirname(path.join(dir, input.rel)), { recursive: true });
+        await fs.writeFile(path.join(dir, input.rel), input.content);
+      };
+      await put({ rel: 'node_modules/fake-dep/package.json', content: JSON.stringify({ name: 'fake-dep', version: '2.0.0' }) });
+      await put({ rel: 'pkgs/pkg-a/node_modules/fake-dep/package.json', content: JSON.stringify({ name: 'fake-dep', version: '1.0.0' }) });
+      await put({ rel: 'pkgs/pkg-a/skills/use.ts', content: '// a skill file\n' });
+      await fs.mkdir(path.join(dir, 'link'), { recursive: true });
+      await fs.symlink('../pkgs/pkg-a/skills/use.ts', path.join(dir, 'link', 'use.ts'));
+      await put({ rel: 'bad/node_modules/broken-dep/package.json', content: '{ not json' });
+      return { dir };
+    });
+
+    /**
+     * .what = masks the temp dir, in its link and real forms, so a snapshot reads the same on every host
+     */
+    const asMasked = (input: { text: string }): string =>
+      stripVTControlCharacters(input.text)
+        .replaceAll(realpathSync(scene.dir), '<dir>')
+        .replaceAll(scene.dir, '<dir>');
+
+    when('[t0] the dep is asked from the root dir', () => {
+      const result = useBeforeAll(async () =>
+        runSkill({ skill: 'dep.copy.get', args: ['--from', scene.dir, '--dep', 'fake-dep'], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+      );
+
+      then('it names the root copy, version 2.0.0, exit 0', () => {
+        expect(result.status).toEqual(0);
+        expect(result.stdout).toContain('version: 2.0.0');
+        expect(result.stdout).toContain('node_modules/fake-dep/package.json');
+        expect(asMasked({ text: result.stdout })).toMatchSnapshot('dep.copy.get — the root copy, stdout');
+      });
+
+      then('the banner is on stderr and stdout carries the answer alone', () => {
+        expect(result.stdout).not.toContain('🐢');
+        expect(result.stdout).not.toContain('🐚');
+        expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — the root copy, stderr');
+      });
+    });
+
+    when('[t1] the dep is asked from a symlinked file whose realpath has its own copy', () => {
+      const result = useBeforeAll(async () =>
+        runSkill({
+          skill: 'dep.copy.get',
+          args: ['--from', path.join(scene.dir, 'link', 'use.ts'), '--dep', 'fake-dep'],
+          cwd: realpathSync(scene.dir),
+          stdin: null,
+          env: {},
+        }),
+      );
+
+      then('it names the nested copy beside the realpath, version 1.0.0, never the root 2.0.0', () => {
+        expect(result.status).toEqual(0);
+        expect(result.stdout).toContain('version: 1.0.0');
+        expect(result.stdout).not.toContain('version: 2.0.0');
+        expect(result.stdout).toContain('pkgs/pkg-a/skills/use.ts');
+        expect(result.stdout).toContain('pkgs/pkg-a/node_modules/fake-dep/package.json');
+        expect(asMasked({ text: result.stdout })).toMatchSnapshot('dep.copy.get — the nested copy via a symlink, stdout');
+      });
+    });
+
+    when('[t2] the dep is absent', () => {
+      const result = useBeforeAll(async () =>
+        runSkill({ skill: 'dep.copy.get', args: ['--from', scene.dir, '--dep', 'no-such-dep'], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+      );
+
+      then('a ConstraintError names the dep and the fix, exit 2', () => {
+        expect(result.status).toEqual(2);
+        expect(result.stderr).toContain("✋ ConstraintError: 'no-such-dep' is not reachable");
+        expect(result.stderr).toContain('fix: install the dep, or check the --from path');
+        expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — an absent dep');
+      });
+    });
+
+    when('[t3] the --from path is absent', () => {
+      const result = useBeforeAll(async () =>
+        runSkill({ skill: 'dep.copy.get', args: ['--from', path.join(scene.dir, 'no', 'such'), '--dep', 'fake-dep'], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+      );
+
+      then('a ConstraintError names the fix, not only the symptom, exit 2', () => {
+        expect(result.status).toEqual(2);
+        expect(result.stderr).toContain('✋ ConstraintError: --from');
+        expect(result.stderr).toContain('fix: pass a file or dir that exists');
+        expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — an absent --from');
+      });
+    });
+
+    when('[t4] the dep is found but its package.json is not json', () => {
+      const result = useBeforeAll(async () =>
+        runSkill({ skill: 'dep.copy.get', args: ['--from', path.join(scene.dir, 'bad'), '--dep', 'broken-dep'], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+      );
+
+      then('it is a MalfunctionError, exit 1, never the "not reachable" ConstraintError', () => {
+        expect(result.status).toEqual(1);
+        expect(result.stderr).toContain('💥 MalfunctionError');
+        expect(result.stderr).not.toContain('is not reachable');
+        expect(asMasked({ text: result.stderr }).split('\n').filter((line) => line.startsWith('💥') || line.includes('└─ fix:'))).toMatchSnapshot('dep.copy.get — a package.json that is not json');
+      });
+    });
+
+    when('[t5] rhx forwards its own selectors', () => {
+      const result = useBeforeAll(async () =>
+        runSkill({
+          skill: 'dep.copy.get',
+          args: ['--skill', 'dep.copy.get', '--repo', '.this', '--role', 'any', '--from', scene.dir, '--dep', 'fake-dep'],
+          cwd: realpathSync(scene.dir),
+          stdin: null,
+          env: {},
+        }),
+      );
+
+      then('the skill ignores them and answers, exit 0', () => {
+        expect(result.status).toEqual(0);
+        expect(result.stdout).toContain('version: 2.0.0');
+        expect(asMasked({ text: result.stdout })).toMatchSnapshot('dep.copy.get — rhx selectors forwarded, stdout');
+      });
+    });
+
+    when('[t6] a flag is absent', () => {
+      const result = useBeforeAll(async () =>
+        runSkill({ skill: 'dep.copy.get', args: ['--dep', 'fake-dep'], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+      );
+
+      then('a ConstraintError says both flags are required, exit 2', () => {
+        expect(result.status).toEqual(2);
+        expect(result.stderr).toContain('✋ ConstraintError: --from and --dep are both required');
+        expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — a flag is absent');
+      });
+    });
+
+    when('[t7] help is asked', () => {
+      const result = useBeforeAll(async () =>
+        runSkill({ skill: 'dep.copy.get', args: ['--help'], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+      );
+
+      then('it prints the header, exit 0', () => {
+        expect(result.status).toEqual(0);
+        expect(result.stdout).toContain('.what = report which copy of a dependency node loads from a given file');
+        expect(result.stdout).toMatchSnapshot('dep.copy.get — help');
+      });
+    });
+
+    when('[t8] a value flag is the last arg, with no value', () => {
+      const result = useBeforeAll(async () =>
+        runSkill({ skill: 'dep.copy.get', args: ['--from'], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+      );
+
+      then('a ConstraintError names the flag, never a bare exit 1', () => {
+        expect(result.status).toEqual(2);
+        expect(result.stderr).toContain('✋ ConstraintError: --from needs a value (see --help)');
+        expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — a value flag with no value');
+      });
+    });
+
+    when('[t9] a flag arrives where a value belongs', () => {
+      const result = useBeforeAll(async () =>
+        runSkill({ skill: 'dep.copy.get', args: ['--from', '--dep', 'fake-dep'], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+      );
+
+      then('a ConstraintError names the flag that lacks its value, exit 2', () => {
+        expect(result.status).toEqual(2);
+        expect(result.stderr).toContain('✋ ConstraintError: --from needs a value (see --help)');
+        expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — a flag where a value belongs');
+      });
+    });
+
+    when('[t10] an unknown arg is given', () => {
+      const result = useBeforeAll(async () =>
+        runSkill({ skill: 'dep.copy.get', args: ['--frm', scene.dir], cwd: realpathSync(scene.dir), stdin: null, env: {} }),
+      );
+
+      then('a ConstraintError names the arg and points at --help, exit 2', () => {
+        expect(result.status).toEqual(2);
+        expect(result.stderr).toContain("✋ ConstraintError: unknown arg '--frm'");
+        expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — an unknown arg');
+      });
+    });
+  });
 });
