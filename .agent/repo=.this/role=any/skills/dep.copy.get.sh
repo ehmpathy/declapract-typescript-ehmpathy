@@ -105,7 +105,7 @@ fi
 # any other fault is a malfunction; node's own error is printed above
 if [[ "$LOOKUP_EXIT" -ne 0 ]]; then
   echo "💥 MalfunctionError: the lookup of '$DEP' from '$FROM_REAL' failed (node exit $LOOKUP_EXIT)" >&2
-  echo "   └─ fix: read the node error above; a dep whose exports field hides package.json cannot be read this way" >&2
+  echo "   └─ fix: read the node error above" >&2
   exit 1
 fi
 
