@@ -10,7 +10,7 @@
 #
 # usage:
 #   rhx dep.copy.get --from .agent/repo=ghlitch/role=operator/skills/use.vpc.tunnel.ts --dep declastruct-aws
-#   rhx dep.copy.get --from . --dep declastruct-aws      # as the repo root sees it
+#   rhx dep.copy.get --from . --dep declastruct-aws      # from the repo root
 #
 # options:
 #   --from   a file or dir to look up from (required); symlinks are followed,
@@ -21,7 +21,7 @@
 #   - stdout carries the answer alone: from, loads, and version; the banner goes to
 #     stderr, so stdout pipes clean
 #   - from and loads are the realpaths of --from and the dep's package.json, trimmed
-#     of the git root (the cwd, outside a repo) where they sit under it, so a path
+#     of the git root, or of the cwd outside a repo, where they sit under it, so a path
 #     reads the same on any clone; the root itself reads as .
 #   - exit 0 = found; 1 = malfunction, a fault other than an absent dep
 #     (node's own error is printed); 2 = bad input, or the dep is not reachable from --from

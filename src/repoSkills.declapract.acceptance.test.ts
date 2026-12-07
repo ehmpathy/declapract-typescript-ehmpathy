@@ -2126,14 +2126,33 @@ describe('repo skills', () => {
       });
     });
 
+    when('[t7b] the -h and help aliases are asked', () => {
+      const flagH = useBeforeAll(async () =>
+        runSkill({ skill: 'dep.copy.get', args: ['-h'], cwd: realpathSync(scene.dir), stdin: null, env: asEnvNoRepo() }),
+      );
+      const wordHelp = useBeforeAll(async () =>
+        runSkill({ skill: 'dep.copy.get', args: ['help'], cwd: realpathSync(scene.dir), stdin: null, env: asEnvNoRepo() }),
+      );
+      const flagHelp = useBeforeAll(async () =>
+        runSkill({ skill: 'dep.copy.get', args: ['--help'], cwd: realpathSync(scene.dir), stdin: null, env: asEnvNoRepo() }),
+      );
+
+      then('each prints the same header as --help, exit 0', () => {
+        expect(flagH.status).toEqual(0);
+        expect(wordHelp.status).toEqual(0);
+        expect(flagH.stdout).toEqual(flagHelp.stdout);
+        expect(wordHelp.stdout).toEqual(flagHelp.stdout);
+      });
+    });
+
     when('[t8] a value flag is the last arg, with no value', () => {
       const result = useBeforeAll(async () =>
-        runSkill({ skill: 'dep.copy.get', args: ['--from'], cwd: realpathSync(scene.dir), stdin: null, env: asEnvNoRepo() }),
+        runSkill({ skill: 'dep.copy.get', args: ['--from', scene.dir, '--dep'], cwd: realpathSync(scene.dir), stdin: null, env: asEnvNoRepo() }),
       );
 
       then('a ConstraintError names the flag, never a bare exit 1', () => {
         expect(result.status).toEqual(2);
-        expect(result.stderr).toContain('✋ ConstraintError: --from needs a value');
+        expect(result.stderr).toContain('✋ ConstraintError: --dep needs a value');
         expect(result.stdout).toEqual('');
         expect(asMasked({ text: result.stderr })).toMatchSnapshot('dep.copy.get — a value flag with no value');
       });

@@ -7,3 +7,5 @@
 | F03-the-wake-contract-is-tested-in-declastruct-aws | the wake and the grant error are tested in declastruct-aws, not in this pr | clean | open; driver took B, commander rules | 80% |
 | F04-the-absent-key-cell-waits-for-the-engine-repair | the absent-key cell of the pin test waits for the engine repair | clean | open; driver took B, commander rules | 70% |
 | F05-the-outside-root-path-has-no-fixture | the outside-root pass-through of dep.copy.get has no fixture; leave it | clean | closed: a reviewer showed the fixture; built as `[case12][t2]` | 65% |
+| F06-the-dep-copy-get-output-shape-stays | keep the dep.copy.get output shape as shipped | clean | open; driver took keep, commander rules | 75% |
+| F07-the-self-bump-stays-out-of-the-commits | the local 0.51.3 self-bump stays unstaged | clean | ruled (S01) | 95% |
