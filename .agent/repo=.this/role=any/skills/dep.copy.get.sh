@@ -18,23 +18,46 @@
 #   --dep    the package name to look up (required)
 #
 # guarantee:
-#   - prints the realpath of --from, the dep's package.json realpath, and its version
-#   - exit 0 = found; 2 = bad input, or the dep is not reachable from --from
+#   - stdout carries the answer alone: the realpath of --from, the dep's package.json
+#     realpath, and its version; the banner goes to stderr, so stdout pipes clean
+#   - exit 0 = found; 1 = malfunction, a fault other than an absent dep
+#     (node's own error is printed); 2 = bad input, or the dep is not reachable from --from
 ######################################################################
 set -euo pipefail
 
+# reject a flag that arrives with no value, before `shift 2` fails silent under set -e
+# usage: require_value flag=<flag> value=<value>
+require_value() {
+  local flag="${1#flag=}"
+  local value="${2#value=}"
+  if [[ -z "$value" || "$value" == --* ]]; then
+    echo "✋ ConstraintError: $flag needs a value (see --help)" >&2
+    exit 2
+  fi
+}
+
+# trim the repo root from a path, for display only
+# usage: asRepoRelative path=<path> root=<root>
+asRepoRelative() {
+  local path="${1#path=}"
+  local root="${2#root=}"
+  echo "${path#"$root"/}"
+}
+
+# parse args; rhx forwards its own selectors, which this skill ignores
 FROM=""
 DEP=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --from) FROM="${2:-}"; shift 2 ;;
-    --dep) DEP="${2:-}"; shift 2 ;;
-    --skill|--repo|--role) shift 2 ;; # rhx forwards its own selectors; not ours to read
-    --help|-h|help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --from) require_value flag="$1" value="${2:-}"; FROM="$2"; shift 2 ;;
+    --dep) require_value flag="$1" value="${2:-}"; DEP="$2"; shift 2 ;;
+    --skill|--repo|--role) require_value flag="$1" value="${2:-}"; shift 2 ;; # rhx forwards its own selectors; not ours to read
+    --help|-h|help) sed -n '3,/^######/{/^######/!p}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "✋ ConstraintError: unknown arg '$1'" >&2; echo "   └─ fix: run with --help" >&2; exit 2 ;;
   esac
 done
 
+# fail fast on bad input, each with its fix
 if [[ -z "$FROM" || -z "$DEP" ]]; then
   echo "✋ ConstraintError: --from and --dep are both required" >&2
   echo "   └─ e.g. rhx dep.copy.get --from . --dep declastruct-aws" >&2
@@ -42,34 +65,59 @@ if [[ -z "$FROM" || -z "$DEP" ]]; then
 fi
 if [[ ! -e "$FROM" ]]; then
   echo "✋ ConstraintError: --from '$FROM' does not exist" >&2
+  echo "   └─ fix: pass a file or dir that exists, e.g. --from ." >&2
   exit 2
 fi
 
+# follow symlinks, as node does, to the dir the lookup starts from
 FROM_REAL="$(realpath "$FROM")"
 FROM_DIR="$FROM_REAL"
 [[ -d "$FROM_DIR" ]] || FROM_DIR="$(dirname "$FROM_REAL")"
 
 # ask node's own module lookup, from the file's own dir
+# only an absent module exits 3; any other fault throws, and node exits 1 with its own error
+LOOKUP_EXIT=0
 FOUND="$(DEP="$DEP" FROM_DIR="$FROM_DIR" node -e '
   const fs = require("fs");
   try {
     const pkg = require.resolve(process.env.DEP + "/package.json", { paths: [process.env.FROM_DIR] });
     const real = fs.realpathSync(pkg);
-    console.log(real + "\t" + JSON.parse(fs.readFileSync(real, "utf8")).version);
-  } catch (e) { process.exit(3); }
-')" || {
+    console.log(real);
+    console.log(JSON.parse(fs.readFileSync(real, "utf8")).version);
+  } catch (e) {
+    if (e.code === "MODULE_NOT_FOUND") process.exit(3);
+    throw e;
+  }
+')" || LOOKUP_EXIT=$?
+
+# an absent dep is the caller's to fix
+if [[ "$LOOKUP_EXIT" -eq 3 ]]; then
   echo "✋ ConstraintError: '$DEP' is not reachable from '$FROM_REAL'" >&2
   echo "   └─ fix: install the dep, or check the --from path" >&2
   exit 2
-}
+fi
 
-PKG_REAL="${FOUND%%$'\t'*}"
-VERSION="${FOUND##*$'\t'}"
+# any other fault is a malfunction; node's own error is printed above
+if [[ "$LOOKUP_EXIT" -ne 0 ]]; then
+  echo "💥 MalfunctionError: the lookup of '$DEP' from '$FROM_REAL' failed (node exit $LOOKUP_EXIT)" >&2
+  echo "   └─ fix: read the node error above; a dep whose exports field hides package.json cannot be read this way" >&2
+  exit 1
+fi
+
+# name the two fields the lookup printed: the package.json realpath, then the version
+mapfile -t FIELDS <<< "$FOUND"
+PKG_REAL="${FIELDS[0]}"
+VERSION="${FIELDS[1]}"
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 
-echo "🐢 sweet"
-echo ""
-echo "🐚 dep.copy.get --from $FROM --dep $DEP"
-echo "   ├─ from (realpath): ${FROM_REAL#"$ROOT"/}"
-echo "   ├─ loads: ${PKG_REAL#"$ROOT"/}"
-echo "   └─ version: $VERSION"
+# the banner goes to stderr, so stdout carries the answer alone and pipes clean
+{
+  echo "🐢 sweet"
+  echo ""
+  echo "🐚 dep.copy.get --from $FROM --dep $DEP"
+} >&2
+
+# the answer, on stdout; the repo root is trimmed from paths for display only
+echo "from (realpath): $(asRepoRelative path="$FROM_REAL" root="$ROOT")"
+echo "loads: $(asRepoRelative path="$PKG_REAL" root="$ROOT")"
+echo "version: $VERSION"
