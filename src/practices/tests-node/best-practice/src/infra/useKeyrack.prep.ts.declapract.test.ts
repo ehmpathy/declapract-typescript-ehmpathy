@@ -36,6 +36,11 @@ import {
 const asExec = (fn: () => string): typeof execFileSync =>
   fn as unknown as typeof execFileSync;
 
+// the same cast for a stub that reads the options the export passes to `exec`
+const asExecThatReadsOptions = (
+  fn: (cmd: string, args: string[], options: { env?: NodeJS.ProcessEnv }) => string,
+): typeof execFileSync => fn as unknown as typeof execFileSync;
+
 /**
  * .what = an error in the shape execFileSync throws: a message plus the fields node sets on it
  * .why  = the export's fault classifier reads `code`, `signal`, and `status`; a fixture that sets
@@ -201,6 +206,40 @@ describe('exportAwsCredentialsFromSsoProfile', () => {
         expect(error).toBe(killFault);
         expect(error.message).not.toContain('stalled past');
         expect(error).not.toBeInstanceOf(ConstraintError);
+      });
+    });
+  });
+
+  /**
+   * .what = clamps #916 [i2]: the export's child env never carries the ec2 metadata bar.
+   * .why  = a bar the parent env already set would fail an imds profile's export, and the failure reads
+   *         as a stale login. the child gets its own env, so the bar is off it whatever the parent set.
+   * .teeth = pass the caller's env as is, with no strip, and [case6][t0] reddens.
+   */
+  given('[case6] a parent env that already bars the ec2 metadata service', () => {
+    when('[t0] the export runs', () => {
+      const env: NodeJS.ProcessEnv = {
+        AWS_EC2_METADATA_DISABLED: 'true',
+        AWS_REGION: 'us-east-1',
+      };
+      const envsSeenByChild: Array<NodeJS.ProcessEnv | undefined> = [];
+      const execThatLogsEnv = asExecThatReadsOptions((_cmd, _args, options) => {
+        envsSeenByChild.push(options.env);
+        return 'export AWS_ACCESS_KEY_ID=AKIAEXAMPLE';
+      });
+      exportAwsCredentialsFromSsoProfile(
+        { profile: 'my-sso-profile' },
+        { exec: execThatLogsEnv, env },
+      );
+
+      then('the child env has no bar, and keeps the other keys', () => {
+        expect(envsSeenByChild).toHaveLength(1);
+        expect(envsSeenByChild[0]).not.toHaveProperty('AWS_EC2_METADATA_DISABLED');
+        expect(envsSeenByChild[0]).toHaveProperty('AWS_REGION', 'us-east-1');
+      });
+
+      then('the caller env is untouched', () => {
+        expect(env.AWS_EC2_METADATA_DISABLED).toEqual('true');
       });
     });
   });
@@ -408,6 +447,17 @@ describe('isAwsAuthDeclared', () => {
  *         a suite passed against resources it never meant to touch.
  * .teeth = drop the `AWS_EC2_METADATA_DISABLED` line and [case1]/[case3] redden; drop the strict-mode
  *          gate and [case1]'s mode assertion reddens; widen the bar past the aws gate and [case2] reddens.
+ *
+ * .what = clamps #916 ([case6]): the bar is absent at the cred export and present after it. it cites
+ *         [i1] (the bar is set on return, with no profile key left) and [i2] (the export never runs
+ *         under a bar useKeyrack set) of `1.vision.experience.case=_.md`.
+ * .why  = on an ehmpath host the keyrack profile reads its creds from the ec2 metadata service
+ *         (`credential_source = Ec2InstanceMetadata`), so an aws child that inherits the bar fails
+ *         the export itself.
+ * .teeth = move the bar line above the export and [case6][t0] reddens at the call-time read. the
+ *          order is depth: the export child's own env, clamped in `exportAwsCredentialsFromSsoProfile`
+ *          [case6], is the guard the real export rests on, and [t2] clamps that `useKeyrack` hands
+ *          the export the env it mutates.
  */
 describe('useKeyrack', () => {
   // an in-memory view of the two files useKeyrack reads, so the gate runs with no fs boundary
@@ -570,6 +620,144 @@ describe('useKeyrack', () => {
       then('keyrack and the metadata bar are skipped, as before', () => {
         expect(stub.calls).toEqual([]);
         expect(env.AWS_EC2_METADATA_DISABLED).toBeUndefined();
+      });
+    });
+  });
+
+  given('[case6] a repo that declares an aws account, on a profile whose creds come from imds', () => {
+    when('[t0] useKeyrack runs with no static creds in env', () => {
+      const env: NodeJS.ProcessEnv = { AWS_PROFILE: 'my-sso-profile' };
+      const barAtExport: Array<string | undefined> = [];
+      useKeyrack(
+        { env: 'test' },
+        {
+          env,
+          cwd: '/repo',
+          keyrack: genKeyrackStub().keyrack,
+          readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'awsAccountId: 123' }),
+          // read the env at call time: the order proof, since the strip clamps the child's own env
+          exportCreds: () => {
+            barAtExport.push(env.AWS_EC2_METADATA_DISABLED);
+            return { AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE' };
+          },
+        },
+      );
+
+      then('the export ran once, with no bar in its env', () => {
+        expect(barAtExport).toEqual([undefined]);
+      });
+
+      then('the bar is present after the export', () => {
+        expect(env.AWS_EC2_METADATA_DISABLED).toEqual('true');
+        expect(env.AWS_ACCESS_KEY_ID).toEqual('AKIAEXAMPLE');
+        expect(env.AWS_PROFILE).toBeUndefined();
+      });
+    });
+
+    when('[t1] static creds are already in env', () => {
+      const env: NodeJS.ProcessEnv = { AWS_ACCESS_KEY_ID: 'AKIASHELL' };
+      const exportedProfiles: string[] = [];
+      useKeyrack(
+        { env: 'test' },
+        {
+          env,
+          cwd: '/repo',
+          keyrack: genKeyrackStub().keyrack,
+          readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'awsAccountId: 123' }),
+          exportCreds: (input) => {
+            exportedProfiles.push(input.profile);
+            return { AWS_ACCESS_KEY_ID: 'AKIAOTHER' };
+          },
+        },
+      );
+
+      then('no export runs, and the bar is set', () => {
+        expect(exportedProfiles).toEqual([]);
+        expect(env.AWS_EC2_METADATA_DISABLED).toEqual('true');
+      });
+    });
+
+    when('[t2] the parent env already carries the bar, and no static creds', () => {
+      const env: NodeJS.ProcessEnv = {
+        AWS_PROFILE: 'my-sso-profile',
+        AWS_EC2_METADATA_DISABLED: 'true',
+      };
+      const barsSeenByChild: Array<string | undefined> = [];
+      useKeyrack(
+        { env: 'test' },
+        {
+          env,
+          cwd: '/repo',
+          keyrack: genKeyrackStub().keyrack,
+          readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'awsAccountId: 123' }),
+          exportCreds: (_input, exportContext) => {
+            barsSeenByChild.push(exportContext?.env?.AWS_EC2_METADATA_DISABLED);
+            return { AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE' };
+          },
+        },
+      );
+
+      then('useKeyrack hands the export its own env, the one it mutates', () => {
+        expect(barsSeenByChild).toEqual(['true']);
+      });
+
+      then('the creds are spliced, the profile is gone, and the bar is set', () => {
+        expect(env.AWS_ACCESS_KEY_ID).toEqual('AKIAEXAMPLE');
+        expect(env.AWS_PROFILE).toBeUndefined();
+        expect(env.AWS_EC2_METADATA_DISABLED).toEqual('true');
+      });
+    });
+
+    when('[t3] useKeyrack runs a second time after the export', () => {
+      const env: NodeJS.ProcessEnv = { AWS_PROFILE: 'my-sso-profile' };
+      const exportedProfiles: string[] = [];
+      const context = {
+        env,
+        cwd: '/repo',
+        keyrack: genKeyrackStub().keyrack,
+        readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'awsAccountId: 123' }),
+        exportCreds: (input: { profile: string }) => {
+          exportedProfiles.push(input.profile);
+          return { AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE' };
+        },
+      };
+      useKeyrack({ env: 'test' }, context);
+      const after1 = { ...env };
+      useKeyrack({ env: 'test' }, context);
+
+      then('the first call exported once, and the second exports no more', () => {
+        expect(exportedProfiles).toEqual(['my-sso-profile']);
+      });
+
+      then('the second run changes zero keys (idempotent)', () => {
+        expect(env).toEqual(after1);
+      });
+    });
+
+    when('[t4] the export fails', () => {
+      const env: NodeJS.ProcessEnv = { AWS_PROFILE: 'my-sso-profile' };
+      const error = getError(() =>
+        useKeyrack(
+          { env: 'test' },
+          {
+            env,
+            cwd: '/repo',
+            keyrack: genKeyrackStub().keyrack,
+            readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'awsAccountId: 123' }),
+            exportCreds: () => {
+              throw new Error('stale sso login');
+            },
+          },
+        ),
+      );
+
+      then('the failure reaches the caller', () => {
+        expect(error).toBeInstanceOf(Error);
+        expect((error as Error).message).toContain('stale sso login');
+      });
+
+      then('the process is still barred, so a caller that carries on never meets the instance role', () => {
+        expect(env.AWS_EC2_METADATA_DISABLED).toEqual('true');
       });
     });
   });

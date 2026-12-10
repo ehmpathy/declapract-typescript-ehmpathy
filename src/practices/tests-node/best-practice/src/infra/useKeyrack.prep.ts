@@ -47,6 +47,23 @@ const asCredentialsRecordFromExportLines = (input: {
       .map(([, key, value]) => [key!, value!] as const),
   );
 
+// the one env key that bars the ec2 metadata service; the strip and the set both read it, so they cannot drift
+const AWS_EC2_METADATA_BAR_KEY = 'AWS_EC2_METADATA_DISABLED';
+
+/**
+ * .what = copy an env without the ec2 metadata bar.
+ * .why  = the export child must reach the metadata service, since a keyrack profile on an ehmpath host
+ *         reads its creds from it (`credential_source = Ec2InstanceMetadata`). a bar the parent env
+ *         already carries would fail the export, and the failure reads as a stale login.
+ */
+const asEnvWithoutEc2MetadataBar = (input: {
+  env: NodeJS.ProcessEnv;
+}): NodeJS.ProcessEnv => {
+  const envChild = { ...input.env };
+  delete envChild[AWS_EC2_METADATA_BAR_KEY];
+  return envChild;
+};
+
 // an sso refresh is network-bound (identity-provider round-trip); a slow-but-valid refresh must not
 // read as a dead login. bound it generously, and name the budget so it is not a silent magic number.
 const SSO_EXPORT_TIMEOUT_MS = 30000;
@@ -57,19 +74,25 @@ const SSO_EXPORT_TIMEOUT_MS = 30000;
  * .why  = static creds in env pin every aws caller in the suite (sdk-aws-lambda's v3 LambdaClient,
  *         and any v2 client a consumer still holds) to the keyrack profile's access, whether or not
  *         the sdk can derive sso from a profile. this is the pure, injectable core of that export. it is a pure fn with the `exec` boundary injected,
- *         so the failure path andthe all-clear path are both clamped + snapped.
+ *         so the failure path and the all-clear path are both clamped + snapped.
  * .note = a failed export is caller-must-fix (a stale/absent sso login), so it throws a
- *         `ConstraintError` (exit 2) that namesthe fix and preserves the real cause on the chain —
+ *         `ConstraintError` (exit 2) that names the fix and preserves the real cause on the chain —
  *         a consumer can machine-distinguish "not logged in" from a malfunction a retry would fix
  *         (a caller-must-fix ConstraintError, exit 2, over a server malfunction). the profile is passed as an
  *         argv element, never interpolated into a shell string, so a profile with shell
  *         metacharacters cannot be interpreted (no injection).
+ * .note = the child gets its own env, the caller's env without `AWS_EC2_METADATA_DISABLED`, so the
+ *         export reaches the metadata service whatever bar the parent env carries. this makes the
+ *         env the child reads an explicit input, never a hidden inherit of `process.env`.
  */
 export const exportAwsCredentialsFromSsoProfile = (
   input: { profile: string },
-  context: { exec?: typeof execFileSync } = {},
+  context: { exec?: typeof execFileSync; env?: NodeJS.ProcessEnv } = {},
 ): Record<string, string> => {
   const exec = context.exec ?? execFileSync;
+  const envChild = asEnvWithoutEc2MetadataBar({
+    env: context.env ?? process.env,
+  });
 
   // shell out to the aws cli for the profile's static creds; a failure here is caller-must-fix.
   // an iife keeps the result a const (no `let` reassignment across the try) per immutable-vars.
@@ -91,7 +114,7 @@ export const exportAwsCredentialsFromSsoProfile = (
           '--format',
           'env',
         ],
-        { encoding: 'utf8', timeout: SSO_EXPORT_TIMEOUT_MS },
+        { encoding: 'utf8', timeout: SSO_EXPORT_TIMEOUT_MS, env: envChild },
       ) as string;
     } catch (error) {
       // a catch binds `unknown` under strictest, and `cause` is typed `Error`; narrow, never
@@ -128,12 +151,33 @@ export const exportAwsCredentialsFromSsoProfile = (
 };
 
 /**
+ * .what = remove both aws profile keys from `env`, so the sdk prefers the static creds.
+ * .why  = both aws sdks prefer a profile over static creds when both are set. AWS_DEFAULT_PROFILE is
+ *         the v2 sdk's fallback name for AWS_PROFILE. the splice and the shell-creds path both owe
+ *         this removal, so it has one home.
+ */
+const clearAwsProfileKeysFromEnv = (context: { env: NodeJS.ProcessEnv }): void => {
+  delete context.env.AWS_PROFILE;
+  delete context.env.AWS_DEFAULT_PROFILE;
+};
+
+/**
+ * .what = bar the ec2 metadata service in `env`, so the instance role can never stand in for keyrack creds.
+ * .why  = with the bar set, the sdk credential chain cannot fall through to a dev box's instance role
+ *         and pass against resources the test never meant to touch. it lands after the
+ *         cred export, since an imds profile fails the export under a bar.
+ */
+const setAwsEc2MetadataBarIntoEnv = (context: { env: NodeJS.ProcessEnv }): void => {
+  context.env[AWS_EC2_METADATA_BAR_KEY] = 'true';
+};
+
+/**
  * .what = splice the sso profile's static creds into `env` and remove AWS_PROFILE, so every aws
  *         caller in the suite authenticates with those creds.
  * .why  = both aws sdks prefer AWS_PROFILE over static env creds when both are present: v3's
  *         default provider skips `fromEnv` once AWS_PROFILE is set (sdk-aws-lambda's LambdaClient is
  *         v3), and v2 cannot derive an sso profile from AWS_PROFILE at all. a splice of static creds
- *         anda removal of AWS_PROFILE makes both use them. this is the single practice-owned guard,
+ *         and a removal of AWS_PROFILE makes both use them. this is the single practice-owned guard,
  *         so every repo that invokes lambdas in tests inherits it rather than rediscovers it after
  *         an opaque credential failure. it is shared by both jest envs (acceptance + integration)
  *         via useKeyrack, so the gap is guarded once.
@@ -159,18 +203,16 @@ export const spliceAwsStaticCredsIntoEnv = (
   const exportCreds = context.exportCreds ?? exportAwsCredentialsFromSsoProfile;
 
   // splice only the `AWS_`-prefixed creds — never an arbitrary key the cli happens to emit
-  const creds = exportCreds({ profile: input.profile });
+  const creds = exportCreds({ profile: input.profile }, { env: context.env });
   for (const [key, value] of Object.entries(creds))
     if (key.startsWith(AWS_CRED_KEY_PREFIX)) context.env[key] = value;
 
   // the sdk prefers a profile over static creds when both are set, so remove both profile keys
-  // now that creds are spliced (AWS_DEFAULT_PROFILE is the v2 sdk's fallback name for it)
-  delete context.env.AWS_PROFILE;
-  delete context.env.AWS_DEFAULT_PROFILE;
+  clearAwsProfileKeysFromEnv({ env: context.env });
 };
 
 /**
- * .what = read the sso profile from `env.AWS_PROFILE`, or throw a ConstraintError that namesthe fix.
+ * .what = read the sso profile from `env.AWS_PROFILE`, or throw a ConstraintError that names the fix.
  * .why  = both aws jest envs need an sso profile, which keyrack.source sets from the consumer's
  *         `.agent/keyrack.yml`. when that manifest never declares AWS_PROFILE, keyrack sets no key
  *         and this guard fires — so the error must name the exact key to add, not blame
@@ -230,16 +272,23 @@ const asKeyrackEnv = (input: { access: string }): 'test' | 'prep' | 'prod' => {
  *   2. skip if the consumer declares no `.agent/keyrack.yml`
  *   3. keyrack.source for the access (sets AWS_PROFILE)
  *   4. pin ACCESS for sdk-environment, `test` included
- *   5. if static creds are already present, clear AWS_PROFILE so the sdk prefers them, and return
- *   6. else, when the consumer requires aws auth, export the sso profile's static creds via the
- *      shared static-cred guard
+ *   5. when the consumer requires aws auth and no static creds are present, export the sso
+ *      profile's static creds via the shared static-cred guard
+ *   6. clear AWS_PROFILE and AWS_DEFAULT_PROFILE so the sdk prefers the static creds, then bar the
+ *      ec2 metadata service
  * .note = `mode` defaults to `lenient` (the org useKeyrack default). when the repo declares aws
  *         auth, keyrack is sourced `strict` regardless, so an absent aws key fails loud.
  * .note = when the repo declares aws auth, the ec2 metadata service is barred
  *         (`AWS_EC2_METADATA_DISABLED=true`), so the sdk credential chain can never fall through to a
  *         dev box's instance role and pass against resources the test never meant to touch.
- *         the bar lands after keyrack.source, so keyrack's own vault read is untouched; it lands
- *         before the static-creds return, so every aws path carries it.
+ *         the bar lands after keyrack.source and after the cred export, so neither keyrack's vault
+ *         read nor the export meets it, on the first call in a process. an imds profile fails the
+ *         export under a bar, so the export gets a child env without the bar. that strip is the
+ *         guard the export rests on, since it also keeps a bar the parent env set off the export.
+ *         the order is depth. the bar is set in a `finally`, so a failed export still leaves the
+ *         process barred. one call on the joined path means no sdk caller runs before the bar.
+ * .note = the strip overrides a parent bar for the export child alone. a profile that reads imds is
+ *         the only one a bar can break, so the override cannot cancel a bar anyone wants there.
  * .note = called once per run from the `jest.*.prepare.ts` globalSetup; jest workers fork
  *         after globalSetup, so they inherit the env it sets. `provision/schema/connection.config.js`
  *         and each operator command call it too, so it lives in `src/infra/`.
@@ -300,24 +349,23 @@ export const useKeyrack = (
   processEnv.ACCESS = env;
   if (!requiresAwsAuth) return;
 
-  // bar the ec2 metadata service, so the instance role can never stand in for keyrack creds
-  processEnv.AWS_EC2_METADATA_DISABLED = 'true';
+  try {
+    // export the sso profile's static creds before the bar, since an imds profile fails under one
+    if (!processEnv.AWS_ACCESS_KEY_ID) {
+      const awsSsoProfile = getOneAwsSsoProfileFromEnv({}, { env: processEnv });
+      spliceAwsStaticCredsIntoEnv(
+        { profile: awsSsoProfile },
+        { env: processEnv, exportCreds: context.exportCreds },
+      );
+    }
 
-  // static creds already present (e.g. exported in the shell) — clear AWS_PROFILE so the sdk prefers
-  // the static creds (v2 and v3 both prefer AWS_PROFILE over static creds when both are set), then return
-  if (processEnv.AWS_ACCESS_KEY_ID) {
-    delete processEnv.AWS_PROFILE;
-    delete processEnv.AWS_DEFAULT_PROFILE;
-    return;
+    // clear both profile keys, since the sdk prefers a profile over static creds
+    clearAwsProfileKeysFromEnv({ env: processEnv });
+  } finally {
+    // bar the ec2 metadata service on every exit, so a caller that catches a failed export still
+    // never meets the instance role in place of keyrack creds
+    setAwsEc2MetadataBarIntoEnv({ env: processEnv });
   }
-
-  // read the sso profile keyrack.source set (throws an error that namesthe keyrack fix if absent),
-  // then splice its static creds into the env for every aws caller in the suite
-  const awsSsoProfile = getOneAwsSsoProfileFromEnv({}, { env: processEnv });
-  spliceAwsStaticCredsIntoEnv(
-    { profile: awsSsoProfile },
-    { env: processEnv, exportCreds: context.exportCreds },
-  );
 };
 
 // the `awsAccountId:` key at the head of its own line: group 1 = its indent, group 2 = the text after
