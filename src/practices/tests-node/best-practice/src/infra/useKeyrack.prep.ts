@@ -156,7 +156,9 @@ export const exportAwsCredentialsFromSsoProfile = (
  *         the v2 sdk's fallback name for AWS_PROFILE. the splice and the shell-creds path both owe
  *         this removal, so it has one home.
  */
-const clearAwsProfileKeysFromEnv = (context: { env: NodeJS.ProcessEnv }): void => {
+const clearAwsProfileKeysFromEnv = (context: {
+  env: NodeJS.ProcessEnv;
+}): void => {
   delete context.env.AWS_PROFILE;
   delete context.env.AWS_DEFAULT_PROFILE;
 };
@@ -167,7 +169,9 @@ const clearAwsProfileKeysFromEnv = (context: { env: NodeJS.ProcessEnv }): void =
  *         and pass against resources the test never meant to touch. it lands after the
  *         cred export, since an imds profile fails the export under a bar.
  */
-const setAwsEc2MetadataBarIntoEnv = (context: { env: NodeJS.ProcessEnv }): void => {
+const setAwsEc2MetadataBarIntoEnv = (context: {
+  env: NodeJS.ProcessEnv;
+}): void => {
   context.env[AWS_EC2_METADATA_BAR_KEY] = 'true';
 };
 
