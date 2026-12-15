@@ -1,0 +1,15 @@
+slug: 'drive-usekeyrack-bar-after-export'
+source: 'peer:human'
+status:
+  choice: 'blocked'
+  reason: '1.vision reviewed clean (both peer lanes approved, all self-reviews promised); halted on human approval of 1.vision'
+updatedAt: '2026-12-09'
+why:
+  ask: 'hi, please drive'
+  purpose: 'every ehmpath host fails integration + acceptance because useKeyrack bars imds before the keyrack cred export; repos patch it locally and each upgrade erases the patch'
+  benefit: 'repos that take tests-node run their suites on ehmpath hosts with no local patch'
+what:
+  outcome: 'useKeyrack sets the metadata bar after the cred export, clamped by a test, released to npm'
+how:
+  task: 'drive the bound route: vision, execution, verification'
+  gate: 'clamp test red before and green after; route passes; release lands on npm'
