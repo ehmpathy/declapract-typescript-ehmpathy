@@ -1,0 +1,34 @@
+# declapract check semantics
+
+a `check` in a `.declapract.ts` means opposite things by directory:
+
+| directory | throw means | return means |
+|---|---|---|
+| `best-practice/` | practice violated (flag it) | practice followed (pass) |
+| `bad-practices/` | pattern not found (skip) | pattern found (flag it, offer fix) |
+
+```ts
+// best-practice: throw on violation
+export const check: FileCheckFunction = (contents) => {
+  if (contents !== expected) throw new Error('best practice violated: ...');
+};
+// bad-practice: return on detection
+export const check: FileCheckFunction = (contents) => {
+  if (contents?.includes('bad-pattern')) return;
+  throw new Error('does not match bad practice');
+};
+```
+
+## the cli verbs are NOT `check` and `fix`
+`check` / `fix` name a declaration's two exports; they are not commands. `declapract check` and `declapract fix` exit `error: unknown command`. the cli has four:
+
+| command | does | drives |
+|---|---|---|
+| `plan` | previews what must change | every `check` |
+| `apply` | applies fixes where a check failed | `fix` |
+| `validate` | validates the declarations | — |
+| `compile` | compiles declarations for npm | — |
+
+prose may say check/fix; a doc that tells a human what to type says plan/apply. `apply --practice` / `--file` scope which declarations run, never which part of a file lands: a declared file applies whole (`declapract-default-check-equals.md`).
+
+full brief, with the incident and the upstream api wish: `declapract-check-semantics.md`

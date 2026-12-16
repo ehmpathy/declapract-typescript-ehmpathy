@@ -1,0 +1,14 @@
+slug: 'drive-absorb-813-855'
+source: 'peer:human'
+status:
+  choice: 'inflight'
+  reason: 'driving 1.vision'
+why:
+  ask: 'hi, please drive'
+  purpose: 'the route absorbs practice tasks 813-855 into one pr'
+  benefit: 'every open task is fixed or left open with a reason; adopters stop to hit those defects'
+what:
+  outcome: 'one pr into main, suites green, triage file linked first'
+how:
+  task: 'drive the route stone by stone: vision, execution, verification'
+  gate: 'route.drive reports no next stone and the pr is open with green ci'

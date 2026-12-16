@@ -1,0 +1,9 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`node package.json extant name read given: [case1] a package.json that is not json then: the read fails loud with a ConstraintError that names the fix: the refusal a consumer reads 1`] = `
+"✋ ConstraintError: package.json could not be parsed as json, so its name could not be kept
+
+{
+  "hint": "fix the json syntax of package.json (the cause names the position), then rerun the plan"
+}"
+`;

@@ -41,14 +41,18 @@ const isTsNodeStillUsed = (input: {
     return true;
 
   // a root jest .ts config that jest would load via ts-node
-  return readdirSync(root)
-    .filter((name) => /^jest\..*\.ts$/.test(name))
-    .some(
-      (name) =>
-        !readFileSync(path.join(root, name), 'utf-8').includes(
-          '@jest-config-loader',
-        ),
-    );
+  return (
+    readdirSync(root)
+      // configs only (#818): a setup file such as `jest.unit.env.ts` is not a config, never
+      // carries the pragma, and would read as a ts-node use in every repo the tests practice builds
+      .filter((name) => /^jest(\..+)?\.config\.ts$/.test(name))
+      .some(
+        (name) =>
+          !readFileSync(path.join(root, name), 'utf-8').includes(
+            '@jest-config-loader',
+          ),
+      )
+  );
 };
 
 interface PackageJsonDeps {

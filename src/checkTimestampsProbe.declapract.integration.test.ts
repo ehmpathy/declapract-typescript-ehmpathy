@@ -117,7 +117,7 @@ describe('check.timestamps.probe', () => {
       });
       then('it prints the halt a dev sees, with the case line', () => {
         expect(result.stdout).toContain(
-          '✋ ConstraintError: timestamps are forbidden in tracked files',
+          '✋ ConstraintError: timestamps are forbidden in staged files',
         );
         expect(result.stdout).toContain('   ├─ file: case.0001.md:1\n');
       });

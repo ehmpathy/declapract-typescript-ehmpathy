@@ -1,16 +1,15 @@
-import { FileCheckType, type FileFixFunction } from 'declapract';
+import { genDirMoveDeclaration } from '../../../../../../../../utils/genDirMoveDeclaration';
 
-export const check = FileCheckType.EXISTS; // if we see that files with this path exist, its bad practice
-
-export const fix: FileFixFunction = (contents, context) => {
-  return {
-    contents:
-      contents?.replace(
-        "export * from './domainObjects';", // if it has this, we want to replace it
-        "export * from './';",
-      ) ?? null,
-    relativeFilePath: context.relativeFilePath
+/**
+ * .what = moves any /model/domainObjects/* and /model/* to /domain.objects/*
+ * .note = the oldest barrel forwards `./domainObjects`, a dir the move flattens, so that forward
+ *         becomes `./`
+ */
+export const { check, fix } = genDirMoveDeclaration({
+  asPathMoved: ({ relativeFilePath }) =>
+    relativeFilePath
       .replace(/\/model\/domainObjects\//g, '/domain.objects/')
       .replace(/\/model\//g, '/domain.objects/'),
-  };
-};
+  asContentsMoved: ({ contents }) =>
+    contents.replace("export * from './domainObjects';", "export * from './';"),
+});

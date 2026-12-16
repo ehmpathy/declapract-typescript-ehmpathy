@@ -1,16 +1,10 @@
-import { FileCheckType, type FileFixFunction } from 'declapract';
+import { genDirMoveDeclaration } from '../../../../../../../../utils/genDirMoveDeclaration';
 
-export const check = FileCheckType.EXISTS; // if a file exists with this path pattern, then it's bad practice
-
-export const fix: FileFixFunction = (contents, context) => {
-  // move any /services/* to /domain.operations/* (services = business logic)
-  const newPath = context.relativeFilePath.replace(
-    /\/services\//g,
-    '/domain.operations/',
-  );
-
-  return {
-    contents: contents ?? null,
-    relativeFilePath: newPath,
-  };
-};
+/**
+ * .what = moves any /services/* to /domain.operations/* (services = business logic)
+ */
+export const { check, fix } = genDirMoveDeclaration({
+  asPathMoved: ({ relativeFilePath }) =>
+    relativeFilePath.replace(/\/services\//g, '/domain.operations/'),
+  asContentsMoved: null,
+});

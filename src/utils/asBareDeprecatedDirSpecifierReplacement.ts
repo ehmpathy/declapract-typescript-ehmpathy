@@ -13,15 +13,6 @@ const DEPRECATED_DIR_REPLACEMENTS: Record<string, string> = {
 };
 
 /**
- * .what = the module specifiers of a file — static, side-effect, dynamic, and require forms.
- * .note = group 2 = the quote, group 3 = the specifier.
- * .note = global (`/g`), so `.test()` and `.exec()` carry `lastIndex` across calls; use it only via
- *         `.replace` / `.matchAll`, or copy it with `new RegExp(MODULE_SPECIFIER_PATTERN)` first.
- */
-export const MODULE_SPECIFIER_PATTERN =
-  /(\bfrom\s+|\bimport\s+|\bimport\s*\(\s*|\brequire\s*\(\s*)(['"])([^'"\n]+)\2/g;
-
-/**
  * .what = the replacement for a module specifier that ends at a deprecated src dir's barrel
  *         (`'@/src/domain'`, `'../../domain'`), or null when the specifier is not such a one.
  * .why  = ONE specifier set for the old-import-paths check AND fix (#655, #671), so the check
@@ -54,30 +45,3 @@ export const asBareDeprecatedDirSpecifierReplacement = (input: {
   if (!into) return null;
   return input.specifier.replace(/[^/]+$/, into);
 };
-
-/**
- * .what = a file's contents with each bare deprecated-dir barrel specifier repointed.
- */
-export const withBareDeprecatedDirSpecifiersRepointed = (input: {
-  contents: string;
-  relativeFilePath: string | null;
-}): string =>
-  input.contents.replace(
-    MODULE_SPECIFIER_PATTERN,
-    (whole, prefix: string, quote: string, specifier: string) => {
-      const replacement = asBareDeprecatedDirSpecifierReplacement({
-        specifier,
-        relativeFilePath: input.relativeFilePath,
-      });
-      return replacement ? `${prefix}${quote}${replacement}${quote}` : whole;
-    },
-  );
-
-/**
- * .what = whether a file holds any bare deprecated-dir barrel specifier.
- */
-export const hasBareDeprecatedDirSpecifier = (input: {
-  contents: string;
-  relativeFilePath: string | null;
-}): boolean =>
-  withBareDeprecatedDirSpecifiersRepointed(input) !== input.contents;
