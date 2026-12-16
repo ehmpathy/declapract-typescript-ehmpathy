@@ -396,6 +396,42 @@ describe('check.timestamps guard', () => {
       { form: 'a dash meridiem clock', content: 'at ９-０５ pm\n' },
       { form: 'a 12-hour basic meridiem clock', content: 'at １１４２pm\n' },
       { form: 'a dotted meridiem clock', content: 'at １.４２ pm\n' },
+      { form: 'an upper-case hour-only meridiem after a blank', content: 'at ４AM\n' },
+      { form: 'an hour-only meridiem with a blank before the marker', content: 'at ４ AM\n' },
+      { form: 'a colon clock after a word, the control', content: 'deploy freeze from ０４:００\n' },
+      // a known false halt (the compact-zoned letter mask), pinned so no edit moves it by accident: a base64 run shaped like a masked compact clock with a zone letter
+      { form: 'a base64 run shaped like a masked compact clock, the known false halt', content: 'sha512-aT０q４kZ=\n' },
+      // why a dash stays out of the edge: a dash joins a real hour range, so a clock after a dash or an underscore must halt
+      { form: 'a dash-joined meridiem hour range', content: 'open ９-４pm\n' },
+      { form: 'a meridiem hour after an underscore', content: '_４pm\n' },
+      // a known false halt (base64url), pinned for the same reason as the compact-zoned one: a dash cannot join the edge, so a base64url token with an hour after an underscore still halts
+      { form: 'a base64url run with a meridiem shape after an underscore, the known false halt', content: 'sha512-ab_４AM-cd\n' },
+      // the colon forms the accepted loss relies on: a colon meridiem clock halts through FORM_COLON whatever sits before it
+      { form: 'a colon meridiem clock glued to a word', content: 'at４:３０pm\n' },
+      { form: 'a colon meridiem clock after a path slash', content: '/４:３０pm\n' },
+      // the scan runs under LC_ALL=C, so a non-ascii byte before the hour is still an edge
+      { form: 'a meridiem hour after a cjk word', content: '下午４pm\n' },
+      { form: 'a meridiem hour after a curly quote', content: '“４pm”\n' },
+      // a real clock still halts on the same line as an integrity hash, and on a line after one
+      {
+        form: 'a real clock on the same line as an integrity hash',
+        content: 'integrity: sha512-6Pesp1w0DEX1N550i/uGV/TqucVL4AM/pgThFSN/Qq9si1/DF9aIHs1BxD8V/QU0HoeHO6cQRTAuYnLPKq1e4g== at ４pm\n',
+      },
+      {
+        form: 'a real clock on the line before an integrity hash',
+        content: 'sync at ４pm\nintegrity: sha512-6Pesp1w0DEX1N550i/uGV/TqucVL4AM/pgThFSN/Qq9si1/DF9aIHs1BxD8V/QU0HoeHO6cQRTAuYnLPKq1e4g==\n',
+      },
+      { form: 'a real stamp right after an algorithm name and a dash', content: 'sha256-２０２６-１２-１５T１２:３０:００Z.log\n' },
+      { form: 'a real meridiem clock right after an upper-case algorithm name', content: 'SHA512-４AM/abcdef\n' },
+      { form: 'a hard-wrapped base64 line that starts with a meridiem hour, a known false halt', content: '４AM/xyzabc+def\n' },
+      // other punctuation before the hour halts, so a later edit cannot widen the edge to it by accident
+      { form: 'a bold meridiem hour', content: '**４pm**\n' },
+      { form: 'a hash-prefixed meridiem hour', content: '#４pm\n' },
+      { form: 'a dash-prefixed meridiem hour', content: '-４pm\n' },
+      { form: 'a tilde-prefixed meridiem hour', content: '~４pm\n' },
+      { form: 'a meridiem after a key equals', content: 'time=４pm\n' },
+      { form: 'a quoted meridiem', content: '"４pm"\n' },
+      { form: 'a parenthesized meridiem', content: '(４pm)\n' },
       { form: 'a basic clock with the GMT zone', content: 'at ０９４２ GMT\n' },
       { form: 'a zoned hour-only iso stamp', content: 'at ２０２６-１１-２５T１３Z\n' },
       { form: 'a filename stamp, dashes throughout', content: 'log: run.２０２６-１１-２５-１３-４２-０７.log\n' },
@@ -527,6 +563,44 @@ describe('check.timestamps guard', () => {
       { form: 'a hash with a zoned shape inside', content: 'sha a1b2c1342Zf9\n' },
       { form: 'base64 with a zoned shape inside', content: 'blob Ab1342Z+q\n' },
       { form: 'a plural of PM', content: '3 PMs joined\n' },
+      // #1056: a meridiem shape inside a base64 integrity hash is no clock
+      {
+        form: 'a sha512 integrity hash with a meridiem shape after a letter (bl@2.2.1)',
+        content:
+          '    resolution: {integrity: sha512-6Pesp1w0DEX1N550i/uGV/TqucVL4AM/pgThFSN/Qq9si1/DF9aIHs1BxD8V/QU0HoeHO6cQRTAuYnLPKq1e4g==}\n',
+      },
+      { form: 'base64 with a meridiem shape after a slash', content: 'blob Ab/4AM/xYz\n' },
+      { form: 'base64 with a meridiem shape after a plus', content: 'blob Ab+12pm=\n' },
+      // an integrity hash that opens with an hour: the dash after the algorithm name is part of the token
+      { form: 'an integrity hash that opens with a meridiem shape and a slash', content: 'integrity: sha512-4AM/xyzabc\n' },
+      { form: 'an integrity hash that opens with a meridiem shape and a plus', content: 'integrity: sha512-9pm+xyzabc\n' },
+      { form: 'a sha1 hash that opens with a meridiem shape', content: 'sha1-４AM/abcdef=\n' },
+      // the strip touches only a hash that opens with an hour and a meridiem: a compact zoned run after the dash stays as the old hook read it
+      { form: 'a sha512 hash that opens with a compact zoned shape', content: 'integrity: sha512-１３４２Z/abcdef==\n' },
+      // two accepted passes the header names: a colon or a digit before the hour reads as a token byte
+      { form: 'a meridiem hour after a colon, a key and value', content: 'time:4pm\n' },
+      { form: 'a meridiem hour after a digit run', content: 'x94pm\n' },
+      { form: 'base64 with a digit before a meridiem hour', content: 'blob abc9X4am+xyz\n' },
+      { form: 'base64 with an h join inside a meridiem shape', content: 'blob abcQ4h30am/xyz\n' },
+      // the report came from lockfiles, so the same line is staged under the lockfile names, with the hash after other lines
+      {
+        form: 'the bl@2.2.1 integrity line in a pnpm-lock.yaml, after other lines',
+        file: 'pnpm-lock.yaml',
+        content:
+          "lockfileVersion: '9.0'\n\npackages:\n\n  bl@2.2.1:\n    resolution: {integrity: sha512-6Pesp1w0DEX1N550i/uGV/TqucVL4AM/pgThFSN/Qq9si1/DF9aIHs1BxD8V/QU0HoeHO6cQRTAuYnLPKq1e4g==}\n",
+      },
+      {
+        form: 'the bl@2.2.1 integrity line in a package-lock.json, after other lines',
+        file: 'package-lock.json',
+        content:
+          '{\n  "packages": {\n    "node_modules/bl": {\n      "version": "2.2.1",\n      "integrity": "sha512-6Pesp1w0DEX1N550i/uGV/TqucVL4AM/pgThFSN/Qq9si1/DF9aIHs1BxD8V/QU0HoeHO6cQRTAuYnLPKq1e4g=="\n    }\n  }\n}\n',
+      },
+      // the accepted loss of the base64 edge, locked so no edit moves it by accident: a prose meridiem hour glued to a word or placed after `/` or `+` reads as a token
+      { form: 'a meridiem hour glued to a word', content: 'at4pm\n' },
+      { form: 'a meridiem hour glued to a lead v', content: 'v4pm\n' },
+      { form: 'a meridiem hour glued to a lead T', content: 'T4pm\n' },
+      { form: 'a meridiem hour after a path slash', content: '/meetings/4pm\n' },
+      { form: 'a meridiem hour after a plus', content: '+4pm\n' },
       { form: 'an aspect ratio', content: 'aspect 16:9\n' },
       { form: 'a one-digit line:col ref', content: 'see foo.ts:9:15\n' },
       { form: 'a bare 24:00, as a score', content: 'score 24:00\n' },
@@ -567,9 +641,9 @@ describe('check.timestamps guard', () => {
       { form: 'a T-prefixed id after a dot, no zone', content: 'see build.T1342\n' },
       { form: 'a T-prefixed id glued to a word, no zone', content: 'see runT1342\n' },
     ];
-    passTable.forEach((row, index) => {
-      when(`[t${index}] the guard runs on ${row.form}`, () => {
-        const result = runGuard({ dir: genStagedRepo({ 'doc.md': row.content }) });
+    passTable.forEach((entry, index) => {
+      when(`[t${index}] the guard runs on ${entry.form}`, () => {
+        const result = runGuard({ dir: genStagedRepo({ [entry.file ?? 'doc.md']: entry.content }) });
 
         then('it allows the commit with exit 0, silent', () => {
           expect(result.code).toEqual(0);
@@ -667,7 +741,7 @@ describe('check.timestamps guard', () => {
       then('it exits 1, with a MalfunctionError header on stderr', () => {
         expect(result.code).toEqual(1);
         expect(result.stderr).toContain(
-          '💥 MalfunctionError: check.timestamps could not mask durations before the timestamp scan',
+          '💥 MalfunctionError: check.timestamps could not mask tokens before the timestamp scan',
         );
       });
       then('the fault output, the hook lines alone, matches snapshot', () => {
@@ -973,7 +1047,7 @@ describe('check.timestamps guard', () => {
 
       then('it halts as a malfunction (exit 1) at the duration strip, never scans a blank blob', () => {
         expect(result.code).toEqual(1);
-        expect(result.stderr).toContain('💥 MalfunctionError: check.timestamps could not mask durations before the timestamp scan');
+        expect(result.stderr).toContain('💥 MalfunctionError: check.timestamps could not mask tokens before the timestamp scan');
         expect(result.stderr).toContain('   ├─ file: readme.md');
         expect(asGuardOwnStderr({ stderr: result.stderr })).toMatchSnapshot(
           'check.timestamps malfunction — strip',

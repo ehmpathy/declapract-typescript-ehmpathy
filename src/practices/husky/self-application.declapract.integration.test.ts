@@ -24,7 +24,7 @@ const read = (filePath: string) => fs.readFileSync(filePath, 'utf-8');
 describe('husky self-application', () => {
   given('[case1] this repo consumes its own husky practice', () => {
     when('[t0] its .husky hook files are compared to the declared contents', () => {
-      then('check.timestamps.sh equals the template', () => {
+      then('check.timestamps.sh equals the template; after a hook edit, `rhx husky.lock.restamp` copies it', () => {
         expect(read(path.join(repoRoot, '.husky/check.timestamps.sh'))).toEqual(
           read(path.join(templateDir, 'check.timestamps.sh')),
         );
@@ -49,7 +49,7 @@ describe('husky self-application', () => {
         expect(template).not.toMatch(/^[^#\n]*\bnvm use\b/m);
       });
 
-      then('check.timestamps.lock.sh equals the stamped declaration', async () => {
+      then('check.timestamps.lock.sh equals the stamped declaration; a mismatch is fixed by `rhx husky.lock.restamp`', async () => {
         const expected = await genLockContents(
           // the lock's contents fn reads no context
           undefined as never,
