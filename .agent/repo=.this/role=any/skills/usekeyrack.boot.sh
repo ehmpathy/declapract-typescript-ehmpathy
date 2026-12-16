@@ -114,7 +114,7 @@ done
 
 # the boot, as the shipped template runs it. esbuild-register is looked up from
 # this repo, so the scratch dir may sit anywhere
-TEMPLATE="$ROOT/src/practices/tests-node/best-practice/src/.test/useKeyrack.ts"
+TEMPLATE="$ROOT/src/practices/tests-node/best-practice/src/infra/useKeyrack.prep.ts"
 ESBUILD_REGISTER="$(node -p "require.resolve('esbuild-register')")"
 # the values ride argv, never the js source, so a quote in a path or flag cannot break the parse
 COMMAND="const [template, env, owner, mode] = process.argv.slice(1); require(template).useKeyrack({ env, owner, mode })"

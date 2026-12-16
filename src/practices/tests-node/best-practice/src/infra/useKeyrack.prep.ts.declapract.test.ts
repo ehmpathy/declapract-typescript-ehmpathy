@@ -943,7 +943,6 @@ describe('useKeyrack', () => {
     });
   });
 
-<<<<<<< HEAD:src/practices/tests-node/best-practice/src/infra/useKeyrack.prep.ts.declapract.test.ts
   given('[case13] a repo that declares an aws account, on a profile whose creds come from imds', () => {
     when('[t0] useKeyrack runs with no static creds in env', () => {
       const env: NodeJS.ProcessEnv = { AWS_PROFILE: 'my-sso-profile' };
@@ -1360,7 +1359,7 @@ describe('useKeyrack, the ACCESS pin', () => {
     });
   });
 
-  given('[case6] strict keyrack refuses: a key is unfilled under declared aws auth', () => {
+  given('[case6] strict keyrack refuses: an own key is unfilled under declared aws auth', () => {
     when('[t0] a bare call runs', () => {
       const env: NodeJS.ProcessEnv = {};
       const refusal = new Error('some keys were not granted, yet are strictly required');
@@ -1372,15 +1371,18 @@ describe('useKeyrack, the ACCESS pin', () => {
           keyrack: {
             source: (input) => {
               modesSourced.push(input.mode);
-              throw refusal;
+              if (input.mode === 'strict') throw refusal;
             },
           },
-          readText: asReadText({ [KEYRACK_YML]: 'org: ehmpathy', [USE_YML]: 'awsAccountId: 123' }),
+          readText: asReadText({
+            [KEYRACK_YML]: 'org: ehmpathy\nenv.all:\n  - AWS_PROFILE\nenv.test: null',
+            [USE_YML]: 'awsAccountId: 123',
+          }),
         }),
       );
 
-      then('keyrack was sourced strict', () => {
-        expect(modesSourced).toEqual(['strict']);
+      then('the merged manifest was sourced lenient, then the own key strict', () => {
+        expect(modesSourced).toEqual(['lenient', 'strict']);
       });
 
       then("keyrack's refusal reaches the caller unchanged, before any access is pinned", () => {

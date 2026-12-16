@@ -383,7 +383,8 @@ export const useKeyrack = (
   // under strict, gate each key the repo itself declares, by name; an absent own key refuses.
   // a refusal here names a key the repo's own tests read: set it in keyrack, never relax the mode
   if (mode === 'strict')
-    for (const key of keysOwn) keyrackSdk.source({ env, owner, key, mode: 'strict' });
+    for (const key of keysOwn)
+      keyrackSdk.source({ env, owner, key, mode: 'strict' });
 
   // pin ACCESS for sdk-environment on every access, `test` included, so it never falls to the aws
   // account alias, which reads a test account shared with prep as `prep`
@@ -488,8 +489,8 @@ export const getAllOwnKeyrackManifestPaths = (input: {
       `keyrack manifest extends must be a list of paths: ${input.manifest.path}. list each extend on its own line, as \`- <path>\``,
       { path: input.manifest.path },
     );
-  return Array.from(extendsValue, (path) => posix.normalize(path)).filter((path) =>
-    path.startsWith(KEYRACK_OWN_EXTEND_PREFIX),
+  return Array.from(extendsValue, (path) => posix.normalize(path)).filter(
+    (path) => path.startsWith(KEYRACK_OWN_EXTEND_PREFIX),
   );
 };
 
@@ -524,29 +525,36 @@ const getOneKeyrackManifestByPath = (
  *         hydrated the same manifests and refused any shape keyrack rejects.
  */
 const getAllOwnKeyrackManifests = (
-  input: { manifest: { path: string; text: string }; cwd: string; pathsAbove: string[] },
+  input: {
+    manifest: { path: string; text: string };
+    cwd: string;
+    pathsAbove: string[];
+  },
   context: { readText: (input: { path: string }) => string | null },
 ): Array<{ path: string; text: string }> => {
-  const manifestsNested = getAllOwnKeyrackManifestPaths({ manifest: input.manifest }).flatMap(
-    (path) => {
-      // refuse an extend back into the chain, as keyrack does
-      if (input.pathsAbove.includes(path))
-        throw new ConstraintError(
-          `circular extends in keyrack manifest: ${input.manifest.path} extends ${path}, already in the chain. drop that extend from ${input.manifest.path}`,
-          { path, extendedBy: input.manifest.path, pathsAbove: input.pathsAbove },
-        );
-
-      // read it, then walk its own extends in turn
-      return getAllOwnKeyrackManifests(
-        {
-          manifest: getOneKeyrackManifestByPath({ path, cwd: input.cwd }, context),
-          cwd: input.cwd,
-          pathsAbove: [...input.pathsAbove, path],
-        },
-        context,
+  const manifestsNested = getAllOwnKeyrackManifestPaths({
+    manifest: input.manifest,
+  }).flatMap((path) => {
+    // refuse an extend back into the chain, as keyrack does
+    if (input.pathsAbove.includes(path))
+      throw new ConstraintError(
+        `circular extends in keyrack manifest: ${input.manifest.path} extends ${path}, already in the chain. drop that extend from ${input.manifest.path}`,
+        { path, extendedBy: input.manifest.path, pathsAbove: input.pathsAbove },
       );
-    },
-  );
+
+    // read it, then walk its own extends in turn
+    return getAllOwnKeyrackManifests(
+      {
+        manifest: getOneKeyrackManifestByPath(
+          { path, cwd: input.cwd },
+          context,
+        ),
+        cwd: input.cwd,
+        pathsAbove: [...input.pathsAbove, path],
+      },
+      context,
+    );
+  });
   return [input.manifest, ...manifestsNested];
 };
 
@@ -608,8 +616,9 @@ export const getAllKeyrackKeyNamesForEnv = (input: {
   env: string;
 }): string[] => {
   const names = input.manifests.flatMap((manifest) =>
-    Array.from(getAllKeyrackEntriesForEnv({ manifest, env: input.env }), (entry) =>
-      asKeyrackKeyNameFromEntry({ entry, path: manifest.path }),
+    Array.from(
+      getAllKeyrackEntriesForEnv({ manifest, env: input.env }),
+      (entry) => asKeyrackKeyNameFromEntry({ entry, path: manifest.path }),
     ),
   );
   return [...new Set(names)];
@@ -627,7 +636,11 @@ const getAllOwnKeyrackKeyNames = (
 ): string[] =>
   getAllKeyrackKeyNamesForEnv({
     manifests: getAllOwnKeyrackManifests(
-      { manifest: input.manifest, cwd: input.cwd, pathsAbove: [input.manifest.path] },
+      {
+        manifest: input.manifest,
+        cwd: input.cwd,
+        pathsAbove: [input.manifest.path],
+      },
       context,
     ),
     env: input.env,
@@ -642,7 +655,8 @@ const getAllOwnKeyrackKeyNames = (
 const isYamlValueDeclared = (input: { value: unknown }): boolean => {
   if (input.value === null || input.value === undefined) return false;
   if (typeof input.value === 'string') return input.value.trim() !== '';
-  if (typeof input.value === 'object') return Object.keys(input.value).length > 0;
+  if (typeof input.value === 'object')
+    return Object.keys(input.value).length > 0;
   return true;
 };
 
