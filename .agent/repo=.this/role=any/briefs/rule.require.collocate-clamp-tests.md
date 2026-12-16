@@ -7,8 +7,8 @@ inside `best-practice/`, at the same path — and is named for the file it clamp
 `<clamped-file-basename-with-ext>.declapract[.integration].test.ts`.
 
 ```
-best-practice/src/.test/useKeyrack.ts
-best-practice/src/.test/useKeyrack.ts.declapract.test.ts              # clamps ./useKeyrack.ts
+best-practice/src/infra/useKeyrack.prep.ts
+best-practice/src/infra/useKeyrack.prep.ts.declapract.test.ts         # clamps ./useKeyrack.prep.ts
 best-practice/src/.test/useWakeOfLivedb.ts
 best-practice/src/.test/useWakeOfLivedb.ts.declapract.integration.test.ts  # clamps ./useWakeOfLivedb.ts
 ```
@@ -72,9 +72,9 @@ src/practices/tests-node/useKeyrack.declapract.test.ts        # far from the fil
 ### 👍 good — collocated inside best-practice, named for its subject
 
 ```
-src/practices/tests-node/best-practice/src/.test/useKeyrack.ts
-src/practices/tests-node/best-practice/src/.test/useKeyrack.ts.declapract.test.ts
-src/practices/tests-node/best-practice/src/.test/__snapshots__/useKeyrack.ts.declapract.test.ts.snap
+src/practices/tests-node/best-practice/src/infra/useKeyrack.prep.ts
+src/practices/tests-node/best-practice/src/infra/useKeyrack.prep.ts.declapract.test.ts
+src/practices/tests-node/best-practice/src/infra/__snapshots__/useKeyrack.prep.ts.declapract.test.ts.snap
 ```
 
 ### 👍 good — an executeApply pipeline test stays at the practice root

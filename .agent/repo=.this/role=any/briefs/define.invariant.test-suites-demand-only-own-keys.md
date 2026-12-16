@@ -72,4 +72,4 @@ a role a repo extends for its agents (a reviewer brain, a dispatcher token) is n
 - a strict boot that refuses on a role-only key = **blocker**
 - a strict boot that passes with an own key absent and unwaived = **blocker**
 - a role key stays injected into `process.env` when granted: that injection is rhachet's bulk source, unchanged by the gate; proven here only for an `os.envvar` grant (case13 [t1]), never for a vault grant
-- proven in `src/practices/tests-node/useKeyrack-own-key-gate.declapract.integration.test.ts` (real keyrack) and `src/practices/tests-node/best-practice/src/.test/useKeyrack.ts.declapract.test.ts` (calls)
+- proven in `src/practices/tests-node/useKeyrack-own-key-gate.declapract.integration.test.ts` (real keyrack) and `src/practices/tests-node/best-practice/src/infra/useKeyrack.prep.ts.declapract.test.ts` (calls)

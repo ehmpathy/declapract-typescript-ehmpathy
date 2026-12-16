@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { MalfunctionError } from 'helpful-errors';
 import { genTempDir, given, then, useBeforeAll, when } from 'test-fns';
 
-import { getAllKeyrackKeyNamesForEnv } from './best-practice/src/.test/useKeyrack';
+import { getAllKeyrackKeyNamesForEnv } from './best-practice/src/infra/useKeyrack.prep';
 
 /**
  * .what = proves the own-key gate of the shipped `useKeyrack` template against REAL rhachet
@@ -34,7 +34,7 @@ import { getAllKeyrackKeyNamesForEnv } from './best-practice/src/.test/useKeyrac
  *         stderr equal to stdout, then snaps stdout once.
  */
 
-const TEMPLATE = join(__dirname, 'best-practice/src/.test/useKeyrack.ts');
+const TEMPLATE = join(__dirname, 'best-practice/src/infra/useKeyrack.prep.ts');
 const ESBUILD_REGISTER = require.resolve('esbuild-register');
 const OWNER = 'declapract-probe';
 
