@@ -14,6 +14,18 @@
 #    needs a clock value builds it from parts at runtime, so no stamp sits in its source.
 #    check.timestamps.lock.sh halts every commit if this file differs from the practice.
 #
+# three known gaps, by design:
+#   - an hour with a meridiem, glued to a letter, digit, `/`, `+`, or `:`, reads as part of a token
+#     (a hash, an id, a base64 blob), so it passes. that keeps a published integrity hash
+#     committable, and it also passes a bare meridiem hour glued to a word or placed after a path
+#     slash, a plus, or a colon. mask or rename such a clock yourself; the hook cannot tell it from a hash
+#   - false halt: a base64 run shaped like a masked compact clock with a zone letter (a lead T,
+#     two masked digit slots, then Z) still halts, since a letter after g reads as a mask
+#   - false halt: a base64url token, or a hard-wrapped base64 line that starts with an hour and a
+#     meridiem, still halts. a dash also joins a real hour range, so `-` stays out of the edge, and
+#     a line start is a real boundary. only the dash after sha1, sha256, sha384, sha512 is a token byte,
+#     in lowercase; an upper-case algorithm name still halts
+#
 # the examples below are symbolic: h, m, s, and the date letters each stand for one digit
 
 # fail fast on errors and unbound vars (safe here: every git read and scan is guarded by `||`,
@@ -116,8 +128,10 @@ FORM_DATE_CLOCK="${DATE_BEFORE}${DATE_JOIN}T?${H24}[:._-]?${MM}([:._-]?${MM})?(-
 # an h or H between two-digit parts: hhhmm, hhHmm. edges keep a duration (hhhmmm) out
 FORM_H_MARK="${EDGE}${H24}[hH]${MM}${EDGE_END}"
 # a meridiem after a 12-hour clock in any join, or an hour alone: h:mm pm, hpm, hh a.m., hhmmpm.
-# the right edge forbids a letter after, so `n PMs` passes
-FORM_MERIDIEM="(^|[^0-9:])${H12}([:.hH-]?${MM}([:.-]?${MM})?)? ?[aApP]\.?[mM]\.?${EDGE_END}"
+# the right edge forbids a letter after, so `n PMs` passes. the left edge is the base64 alphabet
+# (letters, digits, `/`, `+`) plus `:`, so an hour inside a sha512 integrity hash is no clock;
+# `-` stays out, since an hour range with a dash is a real clock
+FORM_MERIDIEM="(^|[^0-9A-Za-z:/+])${H12}([:.hH-]?${MM}([:.-]?${MM})?)? ?[aApP]\.?[mM]\.?${EDGE_END}"
 # iso end of day, hour 24 then zero minutes, when an anchor vouches for it: a lead T, a date
 # before, or a named zone after. a bare one passes, as a score would.
 # `[:]` is a plain colon, kept in a class so this source line holds no end-of-day stamp
@@ -148,6 +162,12 @@ TIMESTAMP_PATTERN="${FORM_T_COLON}|${FORM_T_DASH}|${FORM_COLON}|${FORM_COLON_ZON
 # as a duration.
 DURATION_PATTERN='(^|[^A-Za-z0-9])P([0-9]+[YMWD])*T([0-9]+[HMS])*[0-9][0-9]:[0-9][0-9](:[0-9][0-9])?'
 
+# the dash right after an integrity algorithm name (sha1-, sha256-, sha384-, sha512-) is part of
+# the hash token, never an hour-range join. when a hash opens with an hour and a meridiem, the
+# strip swaps that one dash for a token byte (`+`, in the meridiem edge), so the hash reads as a
+# hash. the strip needs the hour and meridiem, so every other dash and every other form is untouched
+INTEGRITY_PATTERN='(sha(1|256|384|512))-([0-9]{1,2}[aApP][mM])'
+
 # collect staged files (added/copied/modified); skip deletions
 # core.quotepath=off emits a non-ascii path raw, so `git show` below can read it
 # --no-renames lists a moved-and-edited file as added, so its new lines are scanned; T keeps a type change
@@ -169,7 +189,7 @@ while IFS= read -r file; do
   # real stamp still matches (the stamp wins). sed runs alone, so its own status is read.
   # LC_ALL=C reads bytes, never characters: in a utf-8 locale, one byte that is not utf-8
   # makes grep read the file as binary and -I skip it whole, and bsd sed faults on it
-  stripped=$(printf '%s\n' "$content" | LC_ALL=C sed -E "s/$DURATION_PATTERN/\1/g") || timestamps_malfunction what='mask durations before the timestamp scan' tool='sed' file="$file"
+  stripped=$(printf '%s\n' "$content" | LC_ALL=C sed -E "s/$DURATION_PATTERN/\1/g; s/$INTEGRITY_PATTERN/\1+\3/g") || timestamps_malfunction what='mask tokens before the timestamp scan' tool='sed' file="$file"
 
   # scan for a raw timestamp. grep exits 0 on a match, 1 on none, 2 on a fault (a pattern it
   # cannot compile); only a fault halts as a malfunction, so a broken pattern never reads as a
