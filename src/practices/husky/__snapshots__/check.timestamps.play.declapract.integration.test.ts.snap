@@ -16,7 +16,7 @@ exports[`check.timestamps guard given: [case-fault] a read or a scan faults (#78
 `;
 
 exports[`check.timestamps guard given: [case-fault] a read or a scan faults (#789, #802) when: [t2] the guard runs with a sed that exits 2 then: it halts as a malfunction (exit 1) at the duration strip, never scans a blank blob: check.timestamps malfunction — strip 1`] = `
-"💥 MalfunctionError: check.timestamps could not mask durations before the timestamp scan
+"💥 MalfunctionError: check.timestamps could not mask tokens before the timestamp scan
    ├─ file: readme.md
    ├─ why: a failed read or scan halts the commit, never reads as clean
    └─ fix: repair sed (its own words print above), then commit again
@@ -48,7 +48,7 @@ exports[`check.timestamps guard given: [case18] a guard whose pattern grep canno
 `;
 
 exports[`check.timestamps guard given: [case18] a guard whose pattern grep cannot compile when: [t1] the guard runs with a duration pattern sed cannot compile then: the fault output, the hook lines alone, matches snapshot 1`] = `
-"💥 MalfunctionError: check.timestamps could not mask durations before the timestamp scan
+"💥 MalfunctionError: check.timestamps could not mask tokens before the timestamp scan
    ├─ file: notes.md
    ├─ why: a failed read or scan halts the commit, never reads as clean
    └─ fix: repair sed (its own words print above), then commit again

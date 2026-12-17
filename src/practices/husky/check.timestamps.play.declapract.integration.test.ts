@@ -481,6 +481,14 @@ describe('check.timestamps guard', () => {
       { form: 'a masked compact zoned clock after a dot and T', content: 'snapshot.T１x４２０７z\n' },
       // the known side effect of F17: a bold verse ref reads as a masked clock and halts
       { form: 'a bold verse ref, the F17 side effect', content: 'see **１２:３**\n' },
+      // the ratio strip acts on a bare pair after the word ratio; a clock still halts beside it
+      { form: 'a ratio pair then a second colon, a clock', content: 'ratio ９:１６:３０\n' },
+      { form: 'a clock after more than two words past the ratio word', content: 'the ratio check ran at ９:１５ today\n' },
+      { form: 'a ratio pair then a real clock on the line', content: 'ratio is ９:１６ at ９:１５\n' },
+      { form: 'a one-digit clock, no ratio word, and a paren after', content: 'meet at ９:１６ (+-1%)\n' },
+      // the hex-letter edge: a clock glued to a letter outside a-f, or beside a fingerprint, halts
+      { form: 'a one-digit clock glued to a non-hex letter', content: 'Fri９:１５\n' },
+      { form: 'a real clock beside a hex fingerprint', content: 'sha1 fingerprint ４A:３F:D８:０７:０９ at ０９:１５\n' },
     ].map((row) => ({ ...row, content: asAsciiDigits(row.content) }));
     haltTable.forEach((row, index) => {
       when(`[t${index}] the guard runs on ${row.form}`, () => {
@@ -566,6 +574,22 @@ describe('check.timestamps guard', () => {
       // compact-clock look-alikes: no zone, so a ticket id stays legal wherever it sits
       { form: 'a T-prefixed id after a dot, no zone', content: 'see build.T1342\n' },
       { form: 'a T-prefixed id glued to a word, no zone', content: 'see runT1342\n' },
+      // an aspect ratio after the word ratio (the generated-proto doc line, and its look-alikes)
+      { form: 'a ratio line from a generated proto doc', content: '   * ratio must be ９:１６ (+-1%). Combined with `marketing_images`,\n' },
+      { form: 'a ratio after a colon', content: 'the aspect ratio: ９:１６\n' },
+      { form: 'two ratios', content: 'aspect ratios ９:１６ and ４:５\n' },
+      { form: 'a two-digit ratio', content: 'ratio of １０:１６\n' },
+      { form: 'a capitalized ratio word', content: 'Ratio ９:１６\n' },
+      // the accepted loss of the ratio strip: a clock within two words of the word ratio passes
+      { form: 'the accepted loss: a clock one word after the ratio word', content: 'ratio at ９:１５\n' },
+      { form: 'the accepted loss: a meridiem clock right after the ratio word', content: 'ratio ０９:１５ AM\n' },
+      // a colon-joined hex fingerprint: the one-digit hour never reads after a hex letter
+      { form: 'a sha1 fingerprint tail, as in a key resource doc', content: '   * fingerprint ４A:３F:２１:９C:B７:５E:１０:AA:６３:D２:８F:１９:C４:０B:７７:E１:３D:D８:０７:０９\n' },
+      { form: 'a fingerprint tail alone', content: '６B:F８:０７:０９\n' },
+      { form: 'a one-digit pair after a hex letter, the shared bytes', content: 'B８:０７:０９\n' },
+      // the accepted loss of the hex-letter edge: a one-digit clock glued to a hex letter passes
+      { form: 'the accepted loss: a clock glued to a lowercase hex letter', content: 'e９:１５\n' },
+      { form: 'the accepted loss: a clock after a word that ends in a hex letter', content: 'at a９:１５\n' },
     ];
     passTable.forEach((row, index) => {
       when(`[t${index}] the guard runs on ${row.form}`, () => {
@@ -667,7 +691,7 @@ describe('check.timestamps guard', () => {
       then('it exits 1, with a MalfunctionError header on stderr', () => {
         expect(result.code).toEqual(1);
         expect(result.stderr).toContain(
-          '💥 MalfunctionError: check.timestamps could not mask durations before the timestamp scan',
+          '💥 MalfunctionError: check.timestamps could not mask tokens before the timestamp scan',
         );
       });
       then('the fault output, the hook lines alone, matches snapshot', () => {
@@ -973,7 +997,7 @@ describe('check.timestamps guard', () => {
 
       then('it halts as a malfunction (exit 1) at the duration strip, never scans a blank blob', () => {
         expect(result.code).toEqual(1);
-        expect(result.stderr).toContain('💥 MalfunctionError: check.timestamps could not mask durations before the timestamp scan');
+        expect(result.stderr).toContain('💥 MalfunctionError: check.timestamps could not mask tokens before the timestamp scan');
         expect(result.stderr).toContain('   ├─ file: readme.md');
         expect(asGuardOwnStderr({ stderr: result.stderr })).toMatchSnapshot(
           'check.timestamps malfunction — strip',
