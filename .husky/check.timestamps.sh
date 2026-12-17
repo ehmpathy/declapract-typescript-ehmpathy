@@ -93,8 +93,10 @@ FORM_T_DASH="T${H24}-${MM}(-${MM})?([^0-9]|$)"
 # digit or colon before the hour, so a `file.ts:ll:cc` line:col ref and a `pppp:pppp` port
 # map pass; the right edge forbids a digit after, so a longer number never reads as a clock.
 # a one-digit hour also needs no `[` before it, so a slice items[1:nn] passes; a bracketed
-# log clock [hh:mm:ss] still halts
-FORM_COLON="((^|[^0-9:])${H24}|(^|[^0-9:[])[0-9]):${MM}(:${MM})?([^0-9]|$)"
+# log clock [hh:mm:ss] still halts. a hex letter a-f before a one-digit hour passes too, so the
+# tail of a colon-joined hex fingerprint (...:Dh:mm:ss) is no clock; a real one-digit clock
+# glued to a hex letter passes with it, and the hook cannot tell the two apart
+FORM_COLON="((^|[^0-9:])${H24}|(^|[^0-9:[A-Fa-f])[0-9]):${MM}(:${MM})?([^0-9]|$)"
 # colon clock with a named zone needs no left edge: the zone rules out a line:col ref (key:hh:mmZ)
 FORM_COLON_ZONED="(^|[^0-9])${H24}:${MM}(:${MM})?${ZONE_NAMED}${EDGE_END}"
 # any other join with a named zone: hhmmZ, hhmm UTC, hh-mm-ssZ, hhhmmZ, hh.mmZ. token edges keep
@@ -148,6 +150,14 @@ TIMESTAMP_PATTERN="${FORM_T_COLON}|${FORM_T_DASH}|${FORM_COLON}|${FORM_COLON_ZON
 # as a duration.
 DURATION_PATTERN='(^|[^A-Za-z0-9])P([0-9]+[YMWD])*T([0-9]+[HMS])*[0-9][0-9]:[0-9][0-9](:[0-9][0-9])?'
 
+# an aspect ratio (w:hh) has the bytes of a clock. a one- or two-digit pair after the word ratio
+# (or ratios), with at most two lowercase words and an optional colon between, and no colon or
+# digit after the minute, reads as a ratio: the strip swaps its colon for a token byte, so the
+# scan passes it. a second colon after the minute is a clock and still halts, and so does a
+# clock beyond those words. a real clock within two lowercase words after the word ratio passes
+# with it, and the hook cannot tell the two apart
+RATIO_PATTERN='([Rr]atios?:?( [a-z]+){0,2}:? [0-9]{1,2}):([0-5][0-9])([^:0-9]|$)'
+
 # collect staged files (added/copied/modified); skip deletions
 # core.quotepath=off emits a non-ascii path raw, so `git show` below can read it
 # --no-renames lists a moved-and-edited file as added, so its new lines are scanned; T keeps a type change
@@ -169,7 +179,7 @@ while IFS= read -r file; do
   # real stamp still matches (the stamp wins). sed runs alone, so its own status is read.
   # LC_ALL=C reads bytes, never characters: in a utf-8 locale, one byte that is not utf-8
   # makes grep read the file as binary and -I skip it whole, and bsd sed faults on it
-  stripped=$(printf '%s\n' "$content" | LC_ALL=C sed -E "s/$DURATION_PATTERN/\1/g") || timestamps_malfunction what='mask durations before the timestamp scan' tool='sed' file="$file"
+  stripped=$(printf '%s\n' "$content" | LC_ALL=C sed -E "s/$DURATION_PATTERN/\1/g; s/$RATIO_PATTERN/\1+\3\4/g") || timestamps_malfunction what='mask tokens before the timestamp scan' tool='sed' file="$file"
 
   # scan for a raw timestamp. grep exits 0 on a match, 1 on none, 2 on a fault (a pattern it
   # cannot compile); only a fault halts as a malfunction, so a broken pattern never reads as a
