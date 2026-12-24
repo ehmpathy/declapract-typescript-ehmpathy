@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { given, then, when } from 'test-fns';
+import { given, then, useThen, when } from 'test-fns';
 
 /**
  * .what = integration test for the check.secrets husky guard (#514)
@@ -21,7 +21,7 @@ const asFakeKey = (input: { prefix: string; tail: string; length: number }) =>
   input.prefix + input.tail.repeat(input.length);
 
 // build a fresh temp git repo with the given files staged
-const genStagedRepo = (files: Record<string, string>): string => {
+const genStagedRepo = (files: Record<string, string | Buffer>): string => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-secrets-'));
   execFileSync('git', ['init', '-q'], { cwd: dir });
   for (const [name, content] of Object.entries(files)) {
@@ -117,6 +117,28 @@ describe('check.secrets guard', () => {
       });
       then('the halt output matches snapshot', () => {
         expect(result.stderr).toMatchSnapshot('check.secrets halt output');
+      });
+    });
+  });
+
+  // #819: a blob grep calls binary (a nul byte) hid its key from a scan that skipped binary
+  given('[case1b] a key in a blob grep calls binary (#819)', () => {
+    const key = asFakeKey({ prefix: 'fw_', tail: 'aB3', length: 10 });
+
+    when('[t0] the guard runs', () => {
+      const result = useThen('the guard scans the staged blob', async () =>
+        runGuard({
+          dir: genStagedRepo({
+            'blob.bin': Buffer.concat([Buffer.from([0, 1, 2, 0]), Buffer.from(`\nKEY='${key}'\n`)]),
+          }),
+        }),
+      );
+
+      then('[#819] it halts with exit 2, names the shape and line, never the key', () => {
+        expect(result.code).toEqual(2);
+        expect(result.stderr).toContain('   ├─ shape: fireworks key');
+        expect(result.stderr).toContain('   ├─ file: blob.bin:2');
+        expect(result.stderr).not.toContain(key);
       });
     });
   });

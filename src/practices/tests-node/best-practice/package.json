@@ -1,6 +1,7 @@
 {
   "devDependencies": {
     "@swc/core": "@declapract{check.minVersion('1.15.3')}",
-    "@swc/jest": "@declapract{check.minVersion('0.2.39')}"
+    "@swc/jest": "@declapract{check.minVersion('0.2.39')}",
+    "yaml": "@declapract{check.minVersion('2.9.1')}"
   }
 }

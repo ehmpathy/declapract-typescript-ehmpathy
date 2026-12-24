@@ -173,7 +173,8 @@ export { helpers } from './utils/helpers';`);
     expect(result).toMatchSnapshot();
   });
 
-  it('should not modify non-index files in domain/', async () => {
+  it('should repoint a non-index file in domain/ so each import names the same module', async () => {
+    // domain/utils.ts → domain.objects/utils.ts, and domain/objects/User → domain.objects/User
     const contents = `import { User } from './objects/User';`;
     const context = {
       relativeFilePath: 'src/domain/utils.ts',
@@ -182,7 +183,7 @@ export { helpers } from './utils/helpers';`);
     const result = await fix(contents, context);
 
     expect(result.relativeFilePath).toEqual('src/domain.objects/utils.ts');
-    expect(result.contents).toEqual(contents); // unchanged
+    expect(result.contents).toEqual(`import { User } from './User';`);
     expect(result).toMatchSnapshot();
   });
 
@@ -250,6 +251,31 @@ import { User } from './User';`);
       expect(result).toMatchSnapshot();
     });
 
+    it('[#848.4] should fix a bare .. specifier for files in domain/objects/', async () => {
+      const contents = `import { Quote } from '..';
+import type { Wave } from '../';
+export { Deep } from '../..';
+import { calculate } from '../../logic/calculate';
+import { odd } from '..foo';`;
+      const context = {
+        relativeFilePath: 'src/domain/objects/Invoice.ts',
+      } as any;
+
+      const result = await fix(contents, context);
+
+      expect(result.contents).toEqual(`import { Quote } from '.';
+import type { Wave } from './';
+export { Deep } from '..';
+import { calculate } from '../logic/calculate';
+import { odd } from '..foo';`);
+
+      // idempotent: the output is a fixed point at its relocated path (no depth to rewrite twice)
+      const twice = await fix(result.contents!, {
+        relativeFilePath: result.relativeFilePath,
+      } as any);
+      expect(twice.contents).toEqual(result.contents);
+    });
+
     it('should not modify ./ imports (same directory)', async () => {
       const contents = `import { User } from './User';`;
       const context = {
@@ -291,10 +317,10 @@ export * from './types';`);
       expect(result).toMatchSnapshot();
     });
 
-    it('should NOT modify relative imports for nested files in domain/objects/nested/', async () => {
-      // nested files stay at the same depth when domain/objects/ → domain.objects/
-      // domain/objects/nested/Deep.ts → domain.objects/nested/Deep.ts
-      // import ../User still points to domain.objects/User.ts - correct!
+    it('should repoint relative imports for nested files in domain/objects/nested/, at every depth', async () => {
+      // domain/objects/nested/Deep.ts → domain.objects/nested/Deep.ts: one dir up, as a direct child moves
+      // '../User' (old domain/objects/User → domain.objects/User) still names its module, so it stays
+      // '../../constants' (old domain/constants → domain.objects/constants) now reads '../constants'
       const contents = `import { User } from '../User';
 import { constants } from '../../constants';`;
       const context = {
@@ -303,13 +329,43 @@ import { constants } from '../../constants';`;
 
       const result = await fix(contents, context);
 
-      // path changes but imports stay the same
       expect(result.relativeFilePath).toEqual(
         'src/domain.objects/nested/Deep.ts',
       );
       expect(result.contents).toEqual(`import { User } from '../User';
-import { constants } from '../../constants';`);
+import { constants } from '../constants';`);
       expect(result).toMatchSnapshot();
+    });
+
+    it('should repoint a nested barrel in domain/objects/sub/, as any nested file', async () => {
+      // .teeth = a barrel-only branch that repoints direct children alone leaves '../../constants',
+      //          which names src/constants after the move; the adopter's build breaks
+      const contents = `export * from './Leaf';
+export { constants } from '../../constants';`;
+      const result = await fix(contents, {
+        relativeFilePath: 'src/domain/objects/sub/index.ts',
+      } as any);
+
+      expect(result.relativeFilePath).toEqual('src/domain.objects/sub/index.ts');
+      expect(result.contents).toEqual(`export * from './Leaf';
+export { constants } from '../constants';`);
+    });
+
+    it('should repoint require and jest.mock specifiers, and leave every other string as written', async () => {
+      // .teeth = an `import|export … '…'` scan rewrote `export const OUT = '../out'` and skipped
+      //          `require` and `jest.mock`, so a test's mock named a module that moved away
+      const contents = `export const OUT = '../out';
+const { constants } = require('../constants');
+jest.mock('../constants');
+const lazy = () => import('../constants');`;
+      const result = await fix(contents, {
+        relativeFilePath: 'src/domain/objects/Invoice.ts',
+      } as any);
+
+      expect(result.contents).toEqual(`export const OUT = '../out';
+const { constants } = require('./constants');
+jest.mock('./constants');
+const lazy = () => import('./constants');`);
     });
   });
 
@@ -339,6 +395,12 @@ export * from './constants';`,
         description: 'a nested file under domain/objects/nested/',
         relativeFilePath: 'src/domain/objects/nested/Deep.ts',
         contents: `import { User } from '../User';`,
+      },
+      {
+        description: 'a nested barrel under domain/objects/sub/',
+        relativeFilePath: 'src/domain/objects/sub/index.ts',
+        contents: `export * from './Leaf';
+export { constants } from '../../constants';`,
       },
       {
         description: 'a _topublish package domain dir',

@@ -24,10 +24,29 @@ exports[`check.timestamps guard given: [case-fault] a read or a scan faults (#78
 `;
 
 exports[`check.timestamps guard given: [case1] a non-code file with an iso timestamp when: [t0] the guard runs then: the halt output, its instant masked, matches snapshot: check.timestamps halt output 1`] = `
-"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
+"✋ ConstraintError: timestamps are forbidden in staged files
    ├─ why: a timestamp is a privacy leak, and churns every diff
    ├─ file: snapshot.json:1
-   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   └─ 🥥 did you know? mask the clock (for a stamped log path in a doc, cite the log by its role)
+"
+`;
+
+exports[`check.timestamps guard given: [case1b] the refusal text (#836, #844) when: [t0.1] an integration or acceptance .snap file has a clock then: [#836][#844] the acceptance .snap refusal matches snapshot: check.timestamps halt output — an acceptance .snap file 1`] = `
+"✋ ConstraintError: timestamps are forbidden in staged files
+   ├─ why: a timestamp is a privacy leak, and churns every diff
+   ├─ file: a.acceptance.test.ts.snap:1
+   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   └─ 🥥 did you know? mask the clock in the test, then run \`rhx git.repo.test --what acceptance --against local --env test --mode apply --resnap\`
+"
+`;
+
+exports[`check.timestamps guard given: [case1b] the refusal text (#836, #844) when: [t0] a .snap file has a clock then: [#836][#844] the .snap refusal a human reads matches snapshot: check.timestamps halt output — a .snap file 1`] = `
+"✋ ConstraintError: timestamps are forbidden in staged files
+   ├─ why: a timestamp is a privacy leak, and churns every diff
+   ├─ file: a.test.ts.snap:1
+   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   └─ 🥥 did you know? mask the clock in the test, then run \`rhx git.repo.test --what unit --mode apply --resnap\`
 "
 `;
 
@@ -56,65 +75,73 @@ exports[`check.timestamps guard given: [case18] a guard whose pattern grep canno
 `;
 
 exports[`check.timestamps guard given: [case21] a file with a newly-caught form, per form family when: [t0] the guard runs on a bare zoned basic clock then: the halt output matches snapshot 1`] = `
-"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
+"✋ ConstraintError: timestamps are forbidden in staged files
    ├─ why: a timestamp is a privacy leak, and churns every diff
    ├─ file: yield.md:1
-   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   └─ 🥥 did you know? mask the clock (for a stamped log path in a doc, cite the log by its role)
 "
 `;
 
 exports[`check.timestamps guard given: [case21] a file with a newly-caught form, per form family when: [t1] the guard runs on a zoned colon clock after a colon edge then: the halt output matches snapshot 1`] = `
-"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
+"✋ ConstraintError: timestamps are forbidden in staged files
    ├─ why: a timestamp is a privacy leak, and churns every diff
    ├─ file: yield.md:1
-   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   └─ 🥥 did you know? mask the clock (for a stamped log path in a doc, cite the log by its role)
 "
 `;
 
 exports[`check.timestamps guard given: [case21] a file with a newly-caught form, per form family when: [t2] the guard runs on a date then a bare clock then: the halt output matches snapshot 1`] = `
-"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
+"✋ ConstraintError: timestamps are forbidden in staged files
    ├─ why: a timestamp is a privacy leak, and churns every diff
    ├─ file: yield.md:1
-   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   └─ 🥥 did you know? mask the clock (for a stamped log path in a doc, cite the log by its role)
 "
 `;
 
 exports[`check.timestamps guard given: [case21] a file with a newly-caught form, per form family when: [t3] the guard runs on a one-digit colon (a ratio, F1) then: the halt output matches snapshot 1`] = `
-"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
+"✋ ConstraintError: timestamps are forbidden in staged files
    ├─ why: a timestamp is a privacy leak, and churns every diff
    ├─ file: yield.md:1
-   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   └─ 🥥 did you know? mask the clock (for a stamped log path in a doc, cite the log by its role)
 "
 `;
 
 exports[`check.timestamps guard given: [case21] a file with a newly-caught form, per form family when: [t4] the guard runs on an hour-only meridiem (F2) then: the halt output matches snapshot 1`] = `
-"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
+"✋ ConstraintError: timestamps are forbidden in staged files
    ├─ why: a timestamp is a privacy leak, and churns every diff
    ├─ file: yield.md:1
-   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   └─ 🥥 did you know? mask the clock (for a stamped log path in a doc, cite the log by its role)
 "
 `;
 
 exports[`check.timestamps guard given: [case21] a file with a newly-caught form, per form family when: [t5] the guard runs on a date then a number then: the halt output matches snapshot 1`] = `
-"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
+"✋ ConstraintError: timestamps are forbidden in staged files
    ├─ why: a timestamp is a privacy leak, and churns every diff
    ├─ file: yield.md:1
-   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   └─ 🥥 did you know? mask the clock (for a stamped log path in a doc, cite the log by its role)
 "
 `;
 
 exports[`check.timestamps guard given: [case26] a moved file, edited to hold a clock, staged as a rename when: [t0] the guard runs then: it halts with exit 2 and names the moved file and the line: check.timestamps halt output — rename 1`] = `
-"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
+"✋ ConstraintError: timestamps are forbidden in staged files
    ├─ why: a timestamp is a privacy leak, and churns every diff
    ├─ file: moved.md:41
-   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   └─ 🥥 did you know? mask the clock (for a stamped log path in a doc, cite the log by its role)
 "
 `;
 
 exports[`check.timestamps guard given: [case27] a line that holds both a clock and a key when: [t0] the guard runs then: it halts with exit 2 and names the file and line only, so the key never reaches a log: check.timestamps halt output — clock beside a key 1`] = `
-"✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
+"✋ ConstraintError: timestamps are forbidden in staged files
    ├─ why: a timestamp is a privacy leak, and churns every diff
    ├─ file: debug.md:2
-   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   └─ 🥥 did you know? mask the clock (for a stamped log path in a doc, cite the log by its role)
 "
 `;

@@ -1,19 +1,13 @@
-import { FileCheckType, type FileFixFunction } from 'declapract';
+import { genDirMoveDeclaration } from '../../../../../../../../utils/genDirMoveDeclaration';
 
-// if files exist in any /data/, this is a bad practice
-export const check = FileCheckType.EXISTS;
-
-export const fix: FileFixFunction = (contents, context) => {
-  // move any /data/dao/* to /access/daos/*
-  // move any /data/clients/* to /access/sdks/*
-  // move other /data/* to /access/*
-  const newPath = context.relativeFilePath
-    .replace(/\/data\/dao\//g, '/access/daos/')
-    .replace(/\/data\/clients\//g, '/access/sdks/')
-    .replace(/\/data\//g, '/access/');
-
-  return {
-    contents: contents ?? null,
-    relativeFilePath: newPath,
-  };
-};
+/**
+ * .what = moves any /data/dao/* to /access/daos/*, /data/clients/* to /access/sdks/*, other /data/* to /access/*
+ */
+export const { check, fix } = genDirMoveDeclaration({
+  asPathMoved: ({ relativeFilePath }) =>
+    relativeFilePath
+      .replace(/\/data\/dao\//g, '/access/daos/')
+      .replace(/\/data\/clients\//g, '/access/sdks/')
+      .replace(/\/data\//g, '/access/'),
+  asContentsMoved: null,
+});

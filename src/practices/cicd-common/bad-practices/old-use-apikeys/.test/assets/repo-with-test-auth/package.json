@@ -1,0 +1,9 @@
+{
+  "name": "test-project",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "npm run test:unit",
+    "test:auth": "source .agent/repo=.this/role=any/skills/use.apikeys.sh && echo ok",
+    "test:unit": "jest"
+  }
+}

@@ -9,8 +9,9 @@ import { check, fix } from './package.json.declapract';
  *        so an absent or non-boolean value backfills to `true`, and an explicit one is never touched
  * .teeth = let the fix overwrite an explicit `false` and the [case5] rows redden
  */
-const checkContext = {} as FileCheckContext; // .note = check reads only contents
-const fixContext = {} as FileFixContext; // .note = fix reads only contents
+// .note = a service signal, so the fail-closed `true` backfill applies to the cases below
+const checkContext = { projectPractices: ['cicd-service'] } as FileCheckContext;
+const fixContext = { projectPractices: ['cicd-service'] } as FileFixContext;
 
 const asJson = (pkg: Record<string, unknown>) => `${JSON.stringify(pkg, null, 2)}\n`;
 const runFix = async (contents: string) =>
@@ -102,6 +103,53 @@ describe('implicit-package-privacy', () => {
         });
     }),
   );
+
+  given('[#814][#817] a package with a public sign and no private key', () => {
+    const publicSignals = [
+      {
+        description: 'publishConfig.access is public',
+        pkg: { name: 'pkg-x', version: '1.0.0', publishConfig: { access: 'public' } },
+        practices: [] as string[],
+      },
+      {
+        description: 'the cicd-package practice is in play',
+        pkg: { name: 'pkg-x', version: '1.0.0' },
+        practices: ['cicd-package'],
+      },
+      {
+        description: 'cicd-service is in play, but publishConfig.access is public',
+        pkg: { name: 'pkg-x', version: '1.0.0', publishConfig: { access: 'public' } },
+        practices: ['cicd-service'],
+      },
+    ];
+    publicSignals.forEach((thisCase) =>
+      when(`${thisCase.description}`, () => {
+        const contents = asJson(thisCase.pkg);
+        const checkCtx = { projectPractices: thisCase.practices } as FileCheckContext;
+        const fixCtx = { projectPractices: thisCase.practices } as FileFixContext;
+
+        // a practice never writes `"private": false`: public is the owner's own opt-in
+        // (rule.forbid.fail-open-publicity). nor `true`: that would block its publish (#814)
+        then('the check does not detect it, and the fix writes neither value', async () => {
+          const error = await getError(async () => check(contents, checkCtx));
+          expect(error.message).toContain('no signal reads');
+          expect((await fix(contents, fixCtx)).contents).toEqual(contents);
+        });
+      }),
+    );
+  });
+
+  given('[#814][#817] a package with no private key and no signal', () => {
+    const contents = asJson({ name: 'pkg-x', version: '1.0.0' });
+    const checkCtx = { projectPractices: ['node'] } as FileCheckContext;
+    const fixCtx = { projectPractices: ['node'] } as FileFixContext;
+
+    then('the check does not detect it, and the fix leaves it as is', async () => {
+      const error = await getError(async () => check(contents, checkCtx));
+      expect(error.message).toContain('no signal reads');
+      expect((await fix(contents, fixCtx)).contents).toEqual(contents);
+    });
+  });
 
   given('[case6] no package.json', () => {
     then('the check does not detect it', async () => {

@@ -1,0 +1,28 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`node package.json scoped name (#815) given: [#815] a repo whose package name is scoped and whose repo slug is not when: [t1] the fix is applied then: the package.json before and after apply matches snapshot: package.json — after 1`] = `
+"{
+  "name": "@ehmpathy/svc-example",
+  "version": "1.0.0",
+  "author": "ehmpathy",
+  "repository": "ehmpathy/svc-example",
+  "homepage": "https://github.com/ehmpathy/svc-example",
+  "bugs": "https://github.com/ehmpathy/svc-example/issues",
+  "scripts": {
+    "fix": "npm run fix:format && npm run fix:lint",
+    "prepare": "if [ -e .git ] && [ -z \\"\${CI:-}\\" ]; then npm run prepare:husky && npm run prepare:rhachet; fi",
+    "prepush": "npm run test && npm run build",
+    "preversion": "npm run prepush",
+    "postversion": "git push origin HEAD --tags --no-verify"
+  }
+}
+"
+`;
+
+exports[`node package.json scoped name (#815) given: [#815] a repo whose package name is scoped and whose repo slug is not when: [t1] the fix is applied then: the package.json before and after apply matches snapshot: package.json — before 1`] = `
+"{
+  "name": "@ehmpathy/svc-example",
+  "version": "1.0.0"
+}
+"
+`;

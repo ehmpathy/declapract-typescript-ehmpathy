@@ -18,10 +18,11 @@ exports[`check.timestamps.probe given: [case1] a cases file with one clock and o
    └─ hook: src/practices/husky/best-practice/.husky/check.timestamps.sh
 
 $ git commit  # pre-commit: check.timestamps, exit 2
-✋ ConstraintError: timestamps are forbidden in tracked files, prose and docs included
+✋ ConstraintError: timestamps are forbidden in staged files
    ├─ why: a timestamp is a privacy leak, and churns every diff
    ├─ file: case.0001.md:1
-   └─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   ├─ fix: remove them, or mask each one (e.g. [time]); zero exceptions
+   └─ 🥥 did you know? mask the clock (for a stamped log path in a doc, cite the log by its role)
 
 halt	paged at [timestamp]
 pass	shipped on 2026-11-25
