@@ -1,0 +1,68 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`vpc tunnel close guard: every tunnel open in a shipped template has an always-run close given: [case2] the close steps as a whole when: [t0] each close step is read from its template then: the close steps match snapshot, so a reworded step reddens: vpc tunnel close steps 1`] = `
+[
+  {
+    "site": "cicd-service/.deploy-sls.yml/assure",
+    "step": {
+      "continue-on-error": true,
+      "if": "always() && contains(fromJSON('["success","failure","cancelled"]'), steps.vpc-tunnel-open.outcome)",
+      "name": "vpc:tunnel:close",
+      "run": "npx rhx use.vpc.tunnel --env \${{ inputs.access }} --close",
+      "timeout-minutes": 2,
+    },
+  },
+  {
+    "site": "cicd-service/.sql-schema-control.yml/plan",
+    "step": {
+      "continue-on-error": true,
+      "if": "always() && contains(fromJSON('["success","failure","cancelled"]'), steps.vpc-tunnel-open.outcome)",
+      "name": "vpc:tunnel:close",
+      "run": "npx rhx use.vpc.tunnel --env \${{ inputs.access }} --close",
+      "timeout-minutes": 2,
+    },
+  },
+  {
+    "site": "cicd-service/.sql-schema-control.yml/apply",
+    "step": {
+      "continue-on-error": true,
+      "if": "always() && contains(fromJSON('["success","failure","cancelled"]'), steps.vpc-tunnel-open.outcome)",
+      "name": "vpc:tunnel:close",
+      "run": "npx rhx use.vpc.tunnel --env \${{ inputs.access }} --close",
+      "timeout-minutes": 2,
+    },
+  },
+]
+`;
+
+exports[`vpc tunnel close guard: every tunnel open in a shipped template has an always-run close given: [case2] the close steps as a whole when: [t0] each close step is read from its template then: the steps from the open to the close match snapshot, so the close shows last, after the alarm: vpc tunnel open-to-close steps 1`] = `
+[
+  {
+    "site": "cicd-service/.deploy-sls.yml/assure",
+    "steps": [
+      "vpc:tunnel:open",
+      "test:acceptance",
+      "alarm on failure",
+      "vpc:tunnel:close",
+    ],
+  },
+  {
+    "site": "cicd-service/.sql-schema-control.yml/plan",
+    "steps": [
+      "vpc:tunnel:open",
+      "plan",
+      "evaluate plan",
+      "has changes planned?",
+      "vpc:tunnel:close",
+    ],
+  },
+  {
+    "site": "cicd-service/.sql-schema-control.yml/apply",
+    "steps": [
+      "vpc:tunnel:open",
+      "apply",
+      "vpc:tunnel:close",
+    ],
+  },
+]
+`;
