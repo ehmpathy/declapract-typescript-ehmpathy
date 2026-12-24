@@ -1,0 +1,664 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`sdk-environment floor, per declarer practice given: [case1] an adopter of environments pinned below the floor, at 0.1.5 when: [t1] the adopter applies, applies again, then plans again then: every output matches snapshot: environments adopter below the floor 1`] = `
+{
+  "1.planBefore": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [FIX_AUTOMATIC] package.json
+    ✕ practice:environments.best-practice (fix:appliable)
+      - Expected toContain
+      + Received relevantKeys
+        {
+          "dependencies": {
+            "@aws-sdk/client-account": "3.1042.0",
+            "@aws-sdk/client-iam": "3.1042.0",
+      -     "sdk-environment": "a version greater than or equal to '0.1.7'"
+      +     "sdk-environment": "0.1.5"
+          }
+        }",
+  "2.onceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "3.twiceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "4.planAfter": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+}
+`;
+
+exports[`sdk-environment floor, per declarer practice given: [case1] an adopter of logs pinned below the floor, at 0.1.5 when: [t1] the adopter applies, applies again, then plans again then: every output matches snapshot: logs adopter below the floor 1`] = `
+{
+  "1.planBefore": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [FIX_AUTOMATIC] package.json
+    ✕ practice:logs.best-practice (fix:appliable)
+      - Expected toContain
+      + Received relevantKeys
+        {
+          "dependencies": {
+      -     "sdk-environment": "a version greater than or equal to '0.1.7'",
+      +     "sdk-environment": "0.1.5",
+            "sdk-logs": "0.9.2"
+          }
+        }",
+  "2.onceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "3.twiceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "4.planAfter": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+}
+`;
+
+exports[`sdk-environment floor, per declarer practice given: [case2] an adopter of environments on a range below the floor, at ^0.1.5 when: [t0] the adopter plans, then applies then: every output matches snapshot: environments adopter on a range 1`] = `
+{
+  "1.planBefore": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [FIX_AUTOMATIC] package.json
+    ✕ practice:environments.best-practice (fix:appliable)
+      - Expected toContain
+      + Received relevantKeys
+        {
+          "dependencies": {
+            "@aws-sdk/client-account": "3.1042.0",
+            "@aws-sdk/client-iam": "3.1042.0",
+      -     "sdk-environment": "a version greater than or equal to '0.1.7'"
+      +     "sdk-environment": "^0.1.5"
+          }
+        }",
+  "2.onceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "3.twiceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "4.planAfter": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+}
+`;
+
+exports[`sdk-environment floor, per declarer practice given: [case2] an adopter of logs on a range below the floor, at ^0.1.5 when: [t0] the adopter plans, then applies then: every output matches snapshot: logs adopter on a range 1`] = `
+{
+  "1.planBefore": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [FIX_AUTOMATIC] package.json
+    ✕ practice:logs.best-practice (fix:appliable)
+      - Expected toContain
+      + Received relevantKeys
+        {
+          "dependencies": {
+      -     "sdk-environment": "a version greater than or equal to '0.1.7'",
+      +     "sdk-environment": "^0.1.5",
+            "sdk-logs": "0.9.2"
+          }
+        }",
+  "2.onceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "3.twiceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "4.planAfter": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+}
+`;
+
+exports[`sdk-environment floor, per declarer practice given: [case3] an adopter of environments with no sdk-environment at all when: [t0] the adopter plans, then applies then: every output matches snapshot: environments adopter with no sdk-environment 1`] = `
+{
+  "1.planBefore": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [FIX_AUTOMATIC] package.json
+    ✕ practice:environments.best-practice (fix:appliable)
+      - Expected toContain
+      + Received relevantKeys
+        {
+          "dependencies": {
+            "@aws-sdk/client-account": "3.1042.0",
+      -     "@aws-sdk/client-iam": "3.1042.0",
+      -     "sdk-environment": "a version greater than or equal to '0.1.7'"
+      +     "@aws-sdk/client-iam": "3.1042.0"
+          }
+        }",
+  "2.onceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "@declapract{check.minVersion('0.1.7')}",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "3.twiceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "4.planAfter": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+}
+`;
+
+exports[`sdk-environment floor, per declarer practice given: [case3] an adopter of logs with no sdk-environment at all when: [t0] the adopter plans, then applies then: every output matches snapshot: logs adopter with no sdk-environment 1`] = `
+{
+  "1.planBefore": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [FIX_AUTOMATIC] package.json
+    ✕ practice:logs.best-practice (fix:appliable)
+      - Expected toContain
+      + Received relevantKeys
+        {
+          "dependencies": {
+      -     "sdk-environment": "a version greater than or equal to '0.1.7'",
+            "sdk-logs": "0.9.2"
+          }
+        }",
+  "2.onceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "@declapract{check.minVersion('0.1.7')}",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "3.twiceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "4.planAfter": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+}
+`;
+
+exports[`sdk-environment floor, per declarer practice given: [case4] an adopter of environments pinned at the floor when: [t0] the adopter plans, then applies then: every output matches snapshot: environments adopter at the floor 1`] = `
+{
+  "1.planBefore": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+  "2.onceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "3.twiceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "4.planAfter": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+}
+`;
+
+exports[`sdk-environment floor, per declarer practice given: [case4] an adopter of logs pinned at the floor when: [t0] the adopter plans, then applies then: every output matches snapshot: logs adopter at the floor 1`] = `
+{
+  "1.planBefore": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+  "2.onceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "3.twiceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "4.planAfter": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+}
+`;
+
+exports[`sdk-environment floor, per declarer practice given: [case5] an adopter of environments pinned above the floor when: [t0] the adopter plans, then applies then: every output matches snapshot: environments adopter above the floor 1`] = `
+{
+  "1.planBefore": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+  "2.onceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.8",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "3.twiceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.8",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "4.planAfter": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+}
+`;
+
+exports[`sdk-environment floor, per declarer practice given: [case5] an adopter of logs pinned above the floor when: [t0] the adopter plans, then applies then: every output matches snapshot: logs adopter above the floor 1`] = `
+{
+  "1.planBefore": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+  "2.onceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.8",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "3.twiceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.8",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "4.planAfter": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+}
+`;
+
+exports[`sdk-environment floor, per declarer practice given: [case6] an adopter of environments with sdk-environment linked from a local checkout when: [t0] the adopter plans, then applies then: every output matches snapshot: environments adopter linked 1`] = `
+{
+  "1.planBefore": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+  "2.onceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "link:../sdk-environment",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "3.twiceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "link:../sdk-environment",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "4.planAfter": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+}
+`;
+
+exports[`sdk-environment floor, per declarer practice given: [case6] an adopter of logs with sdk-environment linked from a local checkout when: [t0] the adopter plans, then applies then: every output matches snapshot: logs adopter linked 1`] = `
+{
+  "1.planBefore": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+  "2.onceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "link:../sdk-environment",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "3.twiceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "link:../sdk-environment",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "4.planAfter": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+}
+`;
+
+exports[`sdk-environment floor, per declarer practice given: [case7] an adopter of environments with sdk-environment below the floor under devDependencies when: [t0] the adopter plans, then applies then: every output matches snapshot: environments adopter with a devDependencies pin 1`] = `
+{
+  "1.planBefore": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [FIX_AUTOMATIC] package.json
+    ✕ practice:environments.best-practice (fix:appliable)
+      - Expected toContain
+      + Received relevantKeys
+        {
+          "dependencies": {
+            "@aws-sdk/client-account": "3.1042.0",
+      -     "@aws-sdk/client-iam": "3.1042.0",
+      -     "sdk-environment": "a version greater than or equal to '0.1.7'"
+      +     "@aws-sdk/client-iam": "3.1042.0"
+          }
+        }",
+  "2.onceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "@declapract{check.minVersion('0.1.7')}",
+      "sdk-logs": "0.9.2",
+    },
+    "devDependencies": {
+      "sdk-environment": "0.1.5",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "3.twiceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "devDependencies": {
+      "sdk-environment": "0.1.5",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "4.planAfter": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+}
+`;
+
+exports[`sdk-environment floor, per declarer practice given: [case7] an adopter of logs with sdk-environment below the floor under devDependencies when: [t0] the adopter plans, then applies then: every output matches snapshot: logs adopter with a devDependencies pin 1`] = `
+{
+  "1.planBefore": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [FIX_AUTOMATIC] package.json
+    ✕ practice:logs.best-practice (fix:appliable)
+      - Expected toContain
+      + Received relevantKeys
+        {
+          "dependencies": {
+      -     "sdk-environment": "a version greater than or equal to '0.1.7'",
+            "sdk-logs": "0.9.2"
+          }
+        }",
+  "2.onceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "@declapract{check.minVersion('0.1.7')}",
+      "sdk-logs": "0.9.2",
+    },
+    "devDependencies": {
+      "sdk-environment": "0.1.5",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "3.twiceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "devDependencies": {
+      "sdk-environment": "0.1.5",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "4.planAfter": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+}
+`;
+
+exports[`sdk-environment floor, per declarer practice given: [case8] an adopter of every declarer at once, as a lambda-service repo runs given: [case8.1] pinned below the floor, at 0.1.5 when: [t0] the adopter plans, then applies then: every output matches snapshot: every declarer, below the floor 1`] = `
+{
+  "1.planBefore": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [FIX_AUTOMATIC] package.json
+    ✕ practice:environments.best-practice (fix:appliable)
+      - Expected toContain
+      + Received relevantKeys
+        {
+          "dependencies": {
+            "@aws-sdk/client-account": "3.1042.0",
+            "@aws-sdk/client-iam": "3.1042.0",
+      -     "sdk-environment": "a version greater than or equal to '0.1.7'"
+      +     "sdk-environment": "0.1.5"
+          }
+        }
+    ✕ practice:logs.best-practice (fix:appliable)
+      - Expected toContain
+      + Received relevantKeys
+        {
+          "dependencies": {
+      -     "sdk-environment": "a version greater than or equal to '0.1.7'",
+      +     "sdk-environment": "0.1.5",
+            "sdk-logs": "0.9.2"
+          }
+        }",
+  "2.onceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "3.twiceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "4.planAfter": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+}
+`;
+
+exports[`sdk-environment floor, per declarer practice given: [case8] an adopter of every declarer at once, as a lambda-service repo runs given: [case8.2] with no sdk-environment at all when: [t0] the adopter plans, then applies twice then: every output matches snapshot: every declarer, with no sdk-environment 1`] = `
+{
+  "1.planBefore": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [FIX_AUTOMATIC] package.json
+    ✕ practice:environments.best-practice (fix:appliable)
+      - Expected toContain
+      + Received relevantKeys
+        {
+          "dependencies": {
+            "@aws-sdk/client-account": "3.1042.0",
+      -     "@aws-sdk/client-iam": "3.1042.0",
+      -     "sdk-environment": "a version greater than or equal to '0.1.7'"
+      +     "@aws-sdk/client-iam": "3.1042.0"
+          }
+        }
+    ✕ practice:logs.best-practice (fix:appliable)
+      - Expected toContain
+      + Received relevantKeys
+        {
+          "dependencies": {
+      -     "sdk-environment": "a version greater than or equal to '0.1.7'",
+            "sdk-logs": "0.9.2"
+          }
+        }",
+  "2.onceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "3.twiceApplied": {
+    "dependencies": {
+      "@aws-sdk/client-account": "3.1042.0",
+      "@aws-sdk/client-iam": "3.1042.0",
+      "sdk-environment": "0.1.7",
+      "sdk-logs": "0.9.2",
+    },
+    "name": "svc-example",
+    "version": "1.0.0",
+  },
+  "4.planAfter": "🔎 reading configs and declarations...
+🔬️ evaluating project...
+📖 displaying results...
+  * [NO_CHANGE] package.json",
+}
+`;

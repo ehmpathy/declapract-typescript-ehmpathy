@@ -1,0 +1,8 @@
+declarations: './'
+useCase: lambda-service
+# a scoped plan and apply evaluate the whole practice before the `file` filter narrows it; these
+# two are the usecase's baseline, set so a template that adds a variable does not break the run
+# with `Variable … was not defined`.
+variables:
+  projectName: svc-example
+  organizationName: ehmpathy
